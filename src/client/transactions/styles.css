@@ -1,0 +1,30 @@
+.activity, .import { display: grid; gap: var(--space-4); }
+.activity-filters { display: grid; gap: 10px; }
+.tx-groups { display: grid; gap: var(--space-5); }
+.tx-group { display: grid; gap: 6px; }
+.tx-month { margin: 0; color: var(--color-muted); font-size: var(--text-meta); font-weight: var(--weight-bold); letter-spacing: 0.02em; text-transform: uppercase; }
+.tx-list { display: grid; margin: 0; padding: 0 14px; list-style: none; border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); }
+.tx-list li + li { border-top: var(--border-subtle); }
+.tx-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 60px; padding: 10px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tx-row:hover .tx-copy strong { text-decoration: underline; }
+.tx-type { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--color-utility); color: var(--color-muted-strong); font-weight: var(--weight-bold); }
+.tx-type--buy, .tx-type--transfer_in, .tx-type--reward { background: var(--color-accent-soft); color: var(--color-accent); }
+.tx-type--sell, .tx-type--transfer_out { background: var(--color-surface-strong); color: var(--color-text); }
+.tx-type--dividend, .tx-type--interest { background: var(--color-gain-soft); color: var(--color-gain); }
+.tx-copy { display: grid; gap: 2px; min-width: 0; }
+.tx-copy small { overflow: hidden; color: var(--color-muted); font-size: var(--text-caption); text-overflow: ellipsis; white-space: nowrap; }
+.tx-copy .tx-note { font-style: italic; }
+.tx-total { font-weight: var(--weight-medium); }
+.tx-asset-button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; cursor: pointer; }
+.tx-asset-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-sheet-total { margin: 0 0 8px; font-weight: var(--weight-bold); }
+.tx-sheet-total:empty { display: none; }
+
+.import-help summary { display: inline-flex; align-items: center; gap: 6px; color: var(--color-muted-strong); font-size: var(--text-meta); cursor: pointer; }
+.import-sample { overflow-x: auto; padding: 12px; border-radius: var(--radius-md); background: var(--color-utility-soft); font-size: var(--text-caption); }
+.import-preview { padding: 6px 18px; overflow-x: auto; }
+.import-table tbody tr { cursor: default; }
+.import-status { color: var(--color-muted); font-size: var(--text-caption); }
+.import-status--ok { color: var(--color-gain); font-weight: var(--weight-bold); }
+.import-status--error { color: var(--color-danger); font-weight: var(--weight-medium); white-space: normal; }
+.import-row--duplicate td { color: var(--color-muted); }

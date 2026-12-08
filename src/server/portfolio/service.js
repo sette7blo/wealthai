@@ -1,0 +1,168 @@
+// The portfolio: positions replayed from transactions, valued at the latest
+// prices and added up in the base currency. Read only. instruction.md 9.
+import { replay } from '../transactions/ledger.js'
+import { allocation } from './allocation.js'
+
+const EPSILON = 1e-9
+
+function finiteOrNull(value) {
+  return Number.isFinite(value) ? value : null
+}
+
+export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, fxTable, baseCurrency, toAsset, toAccount }) {
+  function compute({ accountId = null } = {}) {
+    const base = baseCurrency()
+    const fx = fxTable()
+    const toBase = (value, currency, date) => fx.convert(value, currency, base, date) ?? Number.NaN
+    const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
+    const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
+    const prices = quotes()
+    const warnings = new Set()
+
+    // Group by account and asset; account-level cash moves keep asset null.
+    const groups = new Map()
+    for (const row of transactionRows()) {
+      if (accountId !== null && Number(row.account_id) !== accountId) continue
+      const key = `${row.account_id}:${row.asset_id ?? ''}`
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key).push(row)
+    }
+
+    const totals = { realizedBase: 0, dividendsBase: 0, withheldBase: 0, incomeBase: 0, feesBase: 0, depositsBase: 0, withdrawalsBase: 0 }
+    const addTotal = (name, value, what) => {
+      if (Number.isFinite(value)) totals[name] += value
+      else warnings.add(`No exchange rate for ${what}`)
+    }
+    const byAsset = new Map()
+
+    for (const rows of groups.values()) {
+      const account = accounts.get(Number(rows[0].account_id))
+      const assetId = rows[0].asset_id === null ? null : Number(rows[0].asset_id)
+      if (assetId === null) {
+        for (const t of rows) {
+          const value = toBase(t.amount - t.fee, t.currency, t.date)
+          if (t.type === 'deposit') addTotal('depositsBase', value, t.currency)
+          if (t.type === 'withdrawal') addTotal('withdrawalsBase', value, t.currency)
+          if (t.type === 'interest') addTotal('incomeBase', value, t.currency)
+          if (t.type === 'fee') {
+            addTotal('feesBase', toBase(t.amount, t.currency, t.date), t.currency)
+            addTotal('realizedBase', -toBase(t.amount, t.currency, t.date), t.currency)
+          }
+        }
+        continue
+      }
+      const asset = assets.get(assetId)
+      const position = replay(rows, { method: account.cost_method, toBase })
+      for (const name of ['realizedBase', 'dividendsBase', 'withheldBase', 'incomeBase', 'feesBase']) addTotal(name, position[name], asset.currency)
+      const holding = byAsset.get(assetId) ?? { asset, quantity: 0, cost: 0, costBase: 0, realizedBase: 0, dividendsBase: 0, accounts: [] }
+      holding.quantity += position.quantity
+      holding.cost += position.cost
+      holding.costBase += position.costBase
+      holding.realizedBase += position.realizedBase
+      holding.dividendsBase += position.dividendsBase
+      if (position.quantity > EPSILON) holding.accounts.push({ accountId: Number(account.id), quantity: position.quantity, costBase: position.costBase })
+      byAsset.set(assetId, holding)
+    }
+
+    const holdings = [...byAsset.values()].map((holding) => {
+      const quote = prices.get(holding.asset.id) ?? null
+      const open = holding.quantity > EPSILON
+      if (open && !quote) warnings.add(`No price for ${holding.asset.symbol}`)
+      const rate = fx.rate(holding.asset.currency, base)
+      if (open && rate === null) warnings.add(`No exchange rate for ${holding.asset.currency}`)
+      const value = quote ? holding.quantity * quote.price : null
+      const valueBase = value !== null && rate !== null ? value * rate : null
+      const previousBase = quote?.previous !== null && quote?.previous !== undefined && rate !== null ? holding.quantity * quote.previous * rate : null
+      return {
+        asset: holding.asset,
+        quantity: holding.quantity,
+        averagePrice: open ? holding.cost / holding.quantity : null,
+        cost: holding.cost,
+        costBase: finiteOrNull(holding.costBase),
+        price: quote?.price ?? null,
+        priceDate: quote?.date ?? null,
+        value,
+        valueBase,
+        unrealizedBase: valueBase !== null && Number.isFinite(holding.costBase) ? valueBase - holding.costBase : null,
+        dayChangeBase: valueBase !== null && previousBase !== null ? valueBase - previousBase : null,
+        realizedBase: finiteOrNull(holding.realizedBase),
+        dividendsBase: finiteOrNull(holding.dividendsBase),
+        accounts: holding.accounts.map((entry) => ({
+          ...entry,
+          costBase: finiteOrNull(entry.costBase),
+          valueBase: quote && rate !== null ? entry.quantity * quote.price * rate : null
+        }))
+      }
+    })
+
+    const open = holdings.filter((holding) => holding.quantity > EPSILON)
+    const sum = (list, name) => list.reduce((total, item) => total + (item[name] ?? 0), 0)
+    const valueBase = sum(open, 'valueBase')
+    for (const holding of open) holding.weight = valueBase > 0 && holding.valueBase !== null ? holding.valueBase / valueBase : null
+    const valued = open.filter((holding) => holding.valueBase !== null && holding.costBase !== null)
+    const costBase = sum(valued, 'costBase')
+    const unrealizedBase = sum(valued, 'unrealizedBase')
+    const names = new Map([...accounts.values()].map((row) => [Number(row.id), row.name]))
+
+    return {
+      baseCurrency: base,
+      asOf: open.reduce((latest, holding) => (holding.priceDate && holding.priceDate > latest ? holding.priceDate : latest), '') || null,
+      holdings: open.sort((a, b) => (b.valueBase ?? -1) - (a.valueBase ?? -1)),
+      closed: holdings.filter((holding) => holding.quantity <= EPSILON),
+      summary: {
+        valueBase,
+        costBase,
+        unrealizedBase,
+        unrealizedPct: costBase > 0 ? unrealizedBase / costBase : null,
+        dayChangeBase: sum(open, 'dayChangeBase'),
+        ...totals,
+        // Everything made: on paper, sold, paid out, minus costs on their own.
+        totalReturnBase: unrealizedBase + totals.realizedBase + totals.dividendsBase + totals.incomeBase
+      },
+      allocation: allocation(open, names),
+      warnings: [...warnings].sort(),
+      names
+    }
+  }
+
+  function summary(options) {
+    const { names, holdings, closed, ...rest } = compute(options)
+    return { ...rest, holdings: holdings.slice(0, 10) }
+  }
+
+  function holdings(options = {}) {
+    const result = compute(options)
+    return { baseCurrency: result.baseCurrency, asOf: result.asOf, holdings: result.holdings, closed: options.closed ? result.closed : [], warnings: result.warnings }
+  }
+
+  // One asset across accounts: the consolidated line and each account's part.
+  function assetPosition(assetId) {
+    const result = compute()
+    const holding = [...result.holdings, ...result.closed].find((entry) => entry.asset.id === assetId) ?? null
+    return { baseCurrency: result.baseCurrency, holding, accounts: holding?.accounts.map((entry) => ({ ...entry, account: toAccount(accountRows().find((row) => Number(row.id) === entry.accountId)) })) ?? [] }
+  }
+
+  // Each account's value, cost and result.
+  function accounts() {
+    const result = compute()
+    const per = new Map()
+    for (const holding of result.holdings) {
+      for (const entry of holding.accounts) {
+        const current = per.get(entry.accountId) ?? { valueBase: 0, costBase: 0, holdings: 0 }
+        current.valueBase += entry.valueBase ?? 0
+        current.costBase += entry.costBase ?? 0
+        current.holdings += 1
+        per.set(entry.accountId, current)
+      }
+    }
+    return {
+      baseCurrency: result.baseCurrency,
+      accounts: accountRows().map((row) => {
+        const figures = per.get(Number(row.id)) ?? { valueBase: 0, costBase: 0, holdings: 0 }
+        return { ...toAccount(row), ...figures, unrealizedBase: figures.valueBase - figures.costBase, share: result.summary.valueBase > 0 ? figures.valueBase / result.summary.valueBase : 0 }
+      })
+    }
+  }
+
+  return { summary, holdings, assetPosition, accounts }
+}

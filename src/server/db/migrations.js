@@ -1,0 +1,162 @@
+// Ordered, append-only list. Never edit a released migration: add a new one.
+// Each runs once inside a transaction and is recorded in schema_migrations.
+export const MIGRATIONS = [
+  {
+    version: 1,
+    name: 'foundation',
+    up(db) {
+      db.exec(`
+        CREATE TABLE settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        CREATE TABLE api_keys (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          prefix TEXT NOT NULL,
+          key_hash TEXT NOT NULL UNIQUE,
+          scope TEXT NOT NULL DEFAULT 'admin',
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          last_used_at TEXT,
+          CHECK (scope IN ('admin', 'read'))
+        );
+      `)
+    }
+  },
+  {
+    version: 2,
+    name: 'portfolio',
+    up(db) {
+      db.exec(`
+        CREATE TABLE accounts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          kind TEXT NOT NULL DEFAULT 'broker',
+          currency TEXT NOT NULL,
+          cost_method TEXT NOT NULL DEFAULT 'average',
+          notes TEXT,
+          archived INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          CHECK (kind IN ('broker', 'exchange', 'wallet', 'bank', 'pension', 'other')),
+          CHECK (cost_method IN ('average', 'fifo')),
+          CHECK (archived IN (0, 1))
+        );
+
+        -- An instrument and where its price comes from. provider_id is the
+        -- Yahoo symbol, the CoinGecko coin id, or the symbol for manual prices.
+        CREATE TABLE assets (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          symbol TEXT NOT NULL,
+          name TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          currency TEXT NOT NULL,
+          provider TEXT NOT NULL,
+          provider_id TEXT NOT NULL,
+          isin TEXT,
+          country TEXT,
+          sector TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          UNIQUE (provider, provider_id),
+          CHECK (kind IN ('stock', 'etf', 'crypto', 'fund', 'bond', 'commodity', 'other')),
+          CHECK (provider IN ('yahoo', 'coingecko', 'manual'))
+        );
+
+        CREATE INDEX assets_symbol ON assets (symbol COLLATE NOCASE);
+
+        -- Amounts are in the transaction currency, which for trades is the
+        -- asset currency. quantity is units for trades and the ratio for a split.
+        CREATE TABLE transactions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          account_id INTEGER NOT NULL REFERENCES accounts (id) ON DELETE RESTRICT,
+          asset_id INTEGER REFERENCES assets (id) ON DELETE RESTRICT,
+          type TEXT NOT NULL,
+          date TEXT NOT NULL,
+          quantity REAL NOT NULL DEFAULT 0,
+          price REAL NOT NULL DEFAULT 0,
+          amount REAL NOT NULL DEFAULT 0,
+          fee REAL NOT NULL DEFAULT 0,
+          currency TEXT NOT NULL,
+          note TEXT,
+          import_ref TEXT,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+          CHECK (type IN ('buy', 'sell', 'dividend', 'interest', 'fee', 'deposit', 'withdrawal', 'transfer_in', 'transfer_out', 'split', 'reward')),
+          CHECK (quantity >= 0 AND price >= 0 AND amount >= 0 AND fee >= 0),
+          UNIQUE (account_id, import_ref)
+        );
+
+        CREATE INDEX transactions_account_date ON transactions (account_id, date);
+        CREATE INDEX transactions_asset_date ON transactions (asset_id, date);
+
+        -- Daily closes in the asset currency.
+        CREATE TABLE prices (
+          asset_id INTEGER NOT NULL REFERENCES assets (id) ON DELETE CASCADE,
+          date TEXT NOT NULL,
+          close REAL NOT NULL,
+          source TEXT NOT NULL,
+          PRIMARY KEY (asset_id, date),
+          CHECK (close >= 0)
+        );
+
+        -- ECB reference rates: one euro is per_eur units of the currency.
+        CREATE TABLE fx_rates (
+          currency TEXT NOT NULL,
+          date TEXT NOT NULL,
+          per_eur REAL NOT NULL,
+          PRIMARY KEY (currency, date),
+          CHECK (per_eur > 0)
+        );
+      `)
+    }
+  }
+]
+
+function ensureMigrationTable(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+  `)
+}
+
+function appliedVersions(db) {
+  const rows = db.prepare('SELECT version FROM schema_migrations').all()
+  return new Set(rows.map((row) => Number(row.version)))
+}
+
+function applyMigration(db, migration) {
+  console.log(`Applying database migration ${migration.version}: ${migration.name}`)
+  db.exec('BEGIN IMMEDIATE')
+  try {
+    migration.up(db)
+    db.prepare('INSERT INTO schema_migrations (version, name) VALUES (?, ?)')
+      .run(migration.version, migration.name)
+    db.exec('COMMIT')
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+export function runMigrations(db, migrations = MIGRATIONS) {
+  ensureMigrationTable(db)
+  const applied = appliedVersions(db)
+  const known = new Set(migrations.map((migration) => migration.version))
+
+  // A database written by a newer Wealthai must not be opened by an older one.
+  for (const version of applied) {
+    if (!known.has(version)) {
+      throw new Error(`Database has migration ${version}, which this version of Wealthai does not know. Upgrade Wealthai.`)
+    }
+  }
+
+  for (const migration of migrations) {
+    if (!applied.has(migration.version)) applyMigration(db, migration)
+  }
+}

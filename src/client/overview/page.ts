@@ -1,0 +1,110 @@
+// Overview: what the portfolio is worth, what it has made and how it is
+// spread. instruction.md 10.1.
+import type { PageContext } from '../app/pages.js'
+import { allocationChart } from '../shared/charts.js'
+import { el } from '../shared/dom.js'
+import { amount, pct, statTile, warningsNote } from '../shared/figures.js'
+import { ApiError } from '../shared/http.js'
+import { money, percent, privacyOn, shortDate, tone } from '../shared/money.js'
+import { pageHeading } from '../shared/page-chrome.js'
+import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
+import { choiceGroup } from '../shared/sheet.js'
+import { getSummary, listAccounts, type Account, type AllocationKey, type Summary } from '../shared/wealth-api.js'
+
+const ALLOCATIONS: Array<[AllocationKey, string]> = [['kind', 'Asset class'], ['account', 'Account'], ['currency', 'Currency'], ['country', 'Country'], ['sector', 'Sector']]
+let lastAllocation: AllocationKey = 'kind'
+
+function hero(data: Summary): HTMLElement {
+  const { summary, baseCurrency } = data
+  const dayPct = summary.valueBase - summary.dayChangeBase > 0 ? summary.dayChangeBase / (summary.valueBase - summary.dayChangeBase) : null
+  const dayTone = tone(summary.dayChangeBase)
+  return el('section', { class: 'overview-hero', 'aria-label': 'Portfolio value' },
+    el('span', { class: 'overview-hero-label', text: `Total value, ${baseCurrency}` }),
+    el('strong', { class: 'overview-hero-value num', text: money(summary.valueBase, baseCurrency) }),
+    el('div', { class: 'overview-hero-change' },
+      el('span', { class: `overview-delta${dayTone ? ` overview-delta--${dayTone}` : ''}` },
+        el('span', { class: 'num', text: money(summary.dayChangeBase, baseCurrency, { signed: true }) }),
+        el('span', { class: 'num', text: percent(dayPct, { signed: true }) })),
+      el('span', { class: 'muted', text: data.asOf ? `today · prices of ${shortDate(data.asOf)}` : 'no prices yet' })))
+}
+
+function stats(data: Summary): HTMLElement {
+  const { summary: s, baseCurrency: c } = data
+  const income = s.dividendsBase + s.incomeBase
+  return el('section', { class: 'stat-grid', 'aria-label': 'Results' },
+    statTile('Invested', amount(s.costBase, c), 'cost of what you hold'),
+    statTile('Unrealized', amount(s.unrealizedBase, c, { signed: true, toned: true }), pct(s.unrealizedPct, { signed: true, toned: true }), 'Value minus cost of what you hold now'),
+    statTile('Realized', amount(s.realizedBase, c, { signed: true, toned: true }), 'from sales, after fees'),
+    statTile('Dividends and income', amount(income, c, { toned: true }), s.withheldBase > 0 ? `${money(s.withheldBase, c)} withheld` : 'after withholding tax'),
+    statTile('Fees', amount(s.feesBase, c), 'trading and account costs'),
+    statTile('Total return', amount(s.totalReturnBase, c, { signed: true, toned: true }), 'unrealized + realized + income'))
+}
+
+function allocationPanel(data: Summary): HTMLElement {
+  const holder = el('div')
+  const draw = (key: AllocationKey): void => {
+    lastAllocation = key
+    const slices = data.allocation[key]
+    holder.replaceChildren(slices.length
+      ? allocationChart(slices, data.baseCurrency, `Allocation by ${ALLOCATIONS.find(([k]) => k === key)?.[1].toLowerCase()}`)
+      : el('p', { class: 'muted', text: 'Nothing valued yet.' }))
+    if ((key === 'country' || key === 'sector') && slices.some((slice) => slice.key === '')) {
+      holder.append(el('p', { class: 'field-hint', text: `Set ${key === 'country' ? 'a country' : 'a sector'} on each asset's page to fill this in.` }))
+    }
+  }
+  draw(lastAllocation)
+  return el('section', { class: 'panel overview-alloc' },
+    el('div', { class: 'panel-head' }, el('h2', { text: 'Allocation' })),
+    choiceGroup('Group by', ALLOCATIONS, lastAllocation, (value) => draw(value as AllocationKey)),
+    holder)
+}
+
+function topHoldings(data: Summary): HTMLElement {
+  const rows = data.holdings.map((holding) => el('li', {},
+    el('a', { class: 'top-holding', href: `/assets/${holding.asset.id}` },
+      el('span', { class: 'asset-cell' }, el('strong', { text: holding.asset.symbol }), el('small', { text: holding.asset.name })),
+      el('span', { class: 'top-holding-figures' },
+        el('span', { class: 'num', text: money(holding.valueBase, data.baseCurrency) }),
+        el('span', { class: 'cell-sub' }, pct(holding.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null, { signed: true, toned: true }), ` · ${percent(holding.weight ?? null)}`)))))
+  return el('section', { class: 'panel overview-top' },
+    el('div', { class: 'panel-head' }, el('h2', { text: 'Largest holdings' }), el('a', { class: 'button button--small button--quiet', href: '/holdings', text: 'All holdings' })),
+    el('ul', { class: 'top-holdings' }, ...rows))
+}
+
+function accountFilter(accounts: Account[], current: number | null, onChange: (id: number | null) => void): HTMLElement | null {
+  const open = accounts.filter((account) => !account.archived)
+  if (open.length < 2) return null
+  return choiceGroup('Accounts', [['all', 'All accounts'], ...open.map((account): [string, string] => [String(account.id), account.name])], current ? String(current) : 'all',
+    (value) => onChange(value === 'all' ? null : Number(value)))
+}
+
+function emptyState(accounts: Account[]): HTMLElement {
+  return accounts.length
+    ? pageEmpty({ eyebrow: 'Almost there', title: 'Add your first trade', description: 'Record a buy, or import a CSV export from your broker. Prices are fetched on their own.', action: { label: 'Add a transaction', href: '/transactions?add=1' }, secondary: { label: 'Import a CSV', href: '/transactions/import' } })
+    : pageEmpty({ eyebrow: 'Welcome', title: 'Start with an account', description: 'An account is a broker, an exchange or a wallet. Add one, then the trades you made in it.', action: { label: 'Add an account', href: '/accounts?add=1' } })
+}
+
+export function renderOverview(main: HTMLElement, context: PageContext): void {
+  const body = el('div', { class: 'overview' }, loadingRegion('Loading the portfolio', 'overview', skeleton({ height: 120 }), skeleton({ height: 88 }), skeleton({ height: 260 })))
+  main.append(pageHeading(context, { title: 'Overview', eyebrow: privacyOn() ? 'Amounts hidden' : 'Portfolio' }), body)
+  let account: number | null = Number(context.query.get('account')) || null
+
+  const load = (): void => {
+    Promise.all([getSummary(account), listAccounts()]).then(([data, accounts]) => {
+      if (!data.holdings.length && data.summary.costBase === 0 && data.summary.realizedBase === 0) {
+        body.replaceChildren(emptyState(accounts))
+        return
+      }
+      body.replaceChildren(
+        accountFilter(accounts, account, (id) => {
+          account = id
+          context.navigate(id ? `/?account=${id}` : '/', { replace: true })
+        }) ?? '',
+        warningsNote(data.warnings) ?? '',
+        hero(data),
+        stats(data),
+        el('div', { class: 'overview-columns' }, allocationPanel(data), topHoldings(data)))
+    }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The portfolio could not be loaded.', load)))
+  }
+  load()
+}

@@ -1,0 +1,7 @@
+.accounts { display: grid; gap: var(--space-4); }
+.account-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-4); }
+.account-title { display: grid; gap: 2px; min-width: 0; }
+.account-title h2 { margin: 0; font-size: var(--text-title); }
+.account-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.account-figures > div { display: grid; gap: 2px; }
+.account-card--archived { opacity: 0.7; }

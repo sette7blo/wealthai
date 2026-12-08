@@ -1,0 +1,17 @@
+{
+  "name": "Wealthai",
+  "short_name": "Wealthai",
+  "description": "Your portfolio, on your own server.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f3f0",
+  "theme_color": "#f3f3f0",
+  "icons": [
+    { "src": "/icons/wealthai-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/wealthai-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/wealthai-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/wealthai-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,96 @@
+// One asset: the position across accounts, its price over time and its
+// transactions. instruction.md 10.3.
+import type { PageContext } from '../app/pages.js'
+import { openTransactionSheet } from '../transactions/transaction-sheet.js'
+import { transactionList } from '../transactions/transaction-list.js'
+import { lineChart } from '../shared/charts.js'
+import { el } from '../shared/dom.js'
+import { amount, pct, statTile } from '../shared/figures.js'
+import { money, percent, quantity } from '../shared/money.js'
+import { iconButton, pageHeading } from '../shared/page-chrome.js'
+import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
+import { choiceGroup } from '../shared/sheet.js'
+import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, type Asset } from '../shared/wealth-api.js'
+import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
+
+const RANGES: Array<[string, string, number | null]> = [['1m', '1M', 31], ['6m', '6M', 183], ['1y', '1Y', 366], ['all', 'All', null]]
+const SOURCES: Record<string, string> = { yahoo: 'Yahoo Finance', coingecko: 'CoinGecko', manual: 'Priced by hand' }
+
+function chartPanel(asset: Asset): HTMLElement {
+  const holder = el('div', {}, skeleton({ height: 220 }))
+  const draw = (key: string): void => {
+    const days = RANGES.find(([id]) => id === key)?.[2] ?? null
+    const from = days ? new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10) : undefined
+    getPrices(asset.id, from).then((prices) => {
+      holder.replaceChildren(lineChart(prices.map((point) => ({ date: point.date, value: point.close })), (value) => money(value, asset.currency, { isPrice: true }), `Price of ${asset.symbol}`))
+    }, (error) => holder.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
+  }
+  draw('1y')
+  return el('section', { class: 'panel' },
+    el('div', { class: 'panel-head' }, el('h2', { text: 'Price' }), choiceGroup('Range', RANGES.map(([key, label]): [string, string] => [key, label]), '1y', draw)),
+    holder)
+}
+
+export function renderAsset(main: HTMLElement, context: PageContext): void {
+  const id = Number(context.params.id)
+  const body = el('div', { class: 'asset-page' }, loadingRegion('Loading the asset', 'asset-page', skeleton({ height: 96 }), skeleton({ height: 260 })))
+  const heading = el('div')
+  main.append(heading, body)
+
+  const load = (): void => {
+    Promise.all([getAsset(id), getAssetPosition(id), listTransactions({ asset: id }), listAccounts(), listAssets(), getProfile()]).then(([asset, position, transactions, accounts, assets, profile]) => {
+      const lookup = { accounts: new Map(accounts.map((entry) => [entry.id, entry])), assets: new Map(assets.map((entry) => [entry.id, entry])) }
+      const base = position.baseCurrency
+      const sheet = (transaction?: typeof transactions[number]): void => openTransactionSheet({
+        accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, transaction, preset: { assetId: asset.id }, onSaved: load
+      })
+      const edit = iconButton('edit', 'Edit details')
+      edit.addEventListener('click', () => openEditAsset(asset, load))
+      const price = iconButton('coins', 'Set a price')
+      price.addEventListener('click', () => openSetPrice(asset, load))
+      const add = iconButton('plus', 'Add a transaction', { primary: true })
+      add.addEventListener('click', () => sheet())
+      const kind = ASSET_KINDS.find(([key]) => key === asset.kind)?.[1] ?? asset.kind
+      heading.replaceChildren(pageHeading(context, { title: asset.symbol, eyebrow: `${kind} · ${asset.currency} · ${SOURCES[asset.provider]}`, back: { href: '/holdings', label: 'Holdings' }, actions: [edit, price, add] }))
+
+      const holding = position.holding
+      const open = holding && holding.quantity > 0
+      const unrealizedPct = holding?.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null
+      const details = [asset.name, asset.isin, asset.country, asset.sector].filter(Boolean).join(' · ')
+      const remove = el('button', { type: 'button', class: 'button button--small button--danger', text: 'Delete asset' })
+      remove.addEventListener('click', async () => {
+        if (!window.confirm(`Delete ${asset.symbol} and its prices?`)) return
+        try {
+          await deleteAsset(asset.id)
+          context.navigate('/holdings')
+        } catch (error) {
+          window.alert(errorText(error))
+        }
+      })
+
+      body.replaceChildren(
+        el('p', { class: 'asset-details muted', text: details }),
+        holding ? el('section', { class: 'stat-grid', 'aria-label': 'Position' },
+          statTile('Value', amount(open ? holding.valueBase : 0, base), open ? `${quantity(holding.quantity)} units` : 'sold out'),
+          statTile('Price', el('span', { class: 'num', text: money(holding.price, asset.currency, { isPrice: true }) }), holding.averagePrice ? `average cost ${money(holding.averagePrice, asset.currency, { isPrice: true })}` : null),
+          statTile('Unrealized', amount(open ? holding.unrealizedBase : 0, base, { signed: true, toned: true }), pct(unrealizedPct, { signed: true, toned: true })),
+          statTile('Realized', amount(holding.realizedBase, base, { signed: true, toned: true }), 'from sales'),
+          statTile('Dividends', amount(holding.dividendsBase, base, { toned: true }), 'after withholding'),
+          statTile('Weight', el('span', { class: 'num', text: percent(holding.weight ?? null) }), 'of the portfolio')) : '',
+        chartPanel(asset),
+        position.accounts.length > 1 ? el('section', { class: 'panel' },
+          el('div', { class: 'panel-head' }, el('h2', { text: 'By account' })),
+          el('table', { class: 'data-table' },
+            el('thead', {}, el('tr', {}, el('th', { text: 'Account' }), el('th', { text: 'Units' }), el('th', { text: `Value, ${base}` }), el('th', { text: 'Unrealized' }))),
+            el('tbody', {}, ...position.accounts.map((entry) => el('tr', {},
+              el('td', { text: entry.account.name }),
+              el('td', { class: 'num', text: quantity(entry.quantity) }),
+              el('td', {}, amount(entry.valueBase, base)),
+              el('td', {}, amount(entry.valueBase !== null && entry.costBase !== null ? entry.valueBase - entry.costBase : null, base, { signed: true, toned: true }))))))) : '',
+        el('section', { class: 'stack' },
+          el('h2', { class: 'asset-section-title', text: 'Transactions' }),
+          transactions.length ? transactionList(transactions, lookup, (t) => sheet(t)) : el('div', { class: 'row' }, el('p', { class: 'muted', text: 'No transactions for this asset.' }), remove)))
+    }, (error) => body.replaceChildren(pageError(errorText(error), load)))
+  }
+  load()
+}

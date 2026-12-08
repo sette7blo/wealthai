@@ -1,0 +1,205 @@
+# Wealthai Product Specification
+
+This is the authoritative description of what Wealthai does. When code and this
+document disagree, fix the code, or update this document in the same change when
+the issue changes product behavior.
+
+## 1. Purpose
+
+Wealthai is a self-hosted portfolio tracker for one household. It records what
+was bought, sold and earned across brokers, exchanges and wallets, prices it
+daily, and shows what the portfolio is worth, what it has made and how it is
+spread. Everything is reachable through a REST API, so scripts and agents can
+read the portfolio (and, with a full-access key, record transactions) the same
+way the web app does.
+
+Wealthai tracks; it does not advise, trade or connect to a broker account.
+
+## 2. Principles
+
+- Transactions are the ledger. Every figure is replayed from them (ADR 003).
+- Totals are in one base currency, converted at ECB rates.
+- Free public sources for prices, behind swappable providers; any price can be
+  set by hand, and a missing price is shown as missing, never as zero.
+- Privacy: only symbols are sent to price sources. Privacy mode hides amounts
+  on screen.
+- No login. Meant for a home network or behind the owner's reverse proxy.
+
+## 3. Profile
+
+- `baseCurrency` (three-letter code, default `EUR`): every total is shown in it.
+- Privacy mode and the theme are per device, kept in the browser.
+
+## 4. Accounts
+
+An account is one place assets are held: a broker, an exchange, a wallet, a
+bank, a pension, or other.
+
+- Fields: name (unique, case ignored), kind, currency, cost method (`average`
+  or `fifo`), notes, archived.
+- The currency is the default for cash moves recorded without one.
+- The cost method decides which cost a sale takes (7.3).
+- An account with transactions cannot be deleted; it can be archived, which
+  hides it from filters and keeps its history and figures.
+
+## 5. Assets
+
+An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
+
+- Fields: symbol, name, kind, currency, provider, provider id, ISIN, country,
+  sector.
+- Providers:
+  - `yahoo`: stocks, ETFs, funds. Found through Yahoo Finance search; name,
+    kind and trading currency come from the source. European listings carry an
+    exchange suffix (`VWCE.DE`).
+  - `coingecko`: coins. Found through CoinGecko search; priced in the currency
+    chosen when added (default USD).
+  - `manual`: described by hand, priced by hand.
+- An asset can be added once per provider id; a second add answers 409 with the
+  id of the existing one.
+- Country and sector are set by hand and feed the allocation (9.3).
+- An asset with transactions cannot be deleted.
+
+## 6. Market data
+
+- Daily closes per asset and daily exchange rates (one euro in each currency,
+  ECB reference rates through the Frankfurter API).
+- A refresh fetches exchange rates, then each priced asset: from its last stored
+  close, or from its first trade when the stored history starts more than a week
+  after it, or the last 30 days for an asset without trades. CoinGecko without a
+  key gives at most 365 days.
+- Refreshes run at startup, every four hours, when an asset is added, and when a
+  transaction is recorded for an asset. Settings can start one. Only one runs at
+  a time; a full refresh asked for during another full one shares it.
+- A failing source never stops the others. The last full run is kept with its
+  errors per asset and shown in Settings.
+- A manual close for a day wins over a fetched one and is never overwritten.
+  Manual closes can be removed.
+- A day without an exchange rate (weekend, holiday) uses the last earlier one.
+- `MARKET_DATA_ENABLED=false` turns fetching and search off; assets are then
+  manual only.
+
+## 7. Transactions
+
+### 7.1 Types
+
+| Type | Asset | Fields | Effect |
+| --- | --- | --- | --- |
+| `buy` | required | quantity, price, fee | adds units; cost = quantity x price + fee |
+| `sell` | required | quantity, price, fee | removes units; realized = quantity x price - fee - cost taken |
+| `transfer_in` | required | quantity, price (value per unit), fee | adds units at that cost |
+| `transfer_out` | required | quantity, fee | removes units at their cost; no gain; the fee is a realized cost |
+| `reward` | required | quantity, price (value per unit) | adds units at that cost; the value counts as income (staking, airdrops) |
+| `split` | required | quantity (the ratio) | multiplies units; cost unchanged |
+| `dividend` | required | amount, fee (withheld tax), currency | income of amount - withheld |
+| `interest` | optional | amount, fee (withheld tax), currency | income of amount - withheld |
+| `fee` | none | amount, currency | a realized cost (custody, account fees) |
+| `deposit` | none | amount, currency | cash in; kept for performance over time |
+| `withdrawal` | none | amount, currency | cash out; kept for performance over time |
+
+- Trades are always in the asset's currency. A dividend defaults to the asset's
+  currency, other cash moves to the account's.
+- Dates cannot be in the future. Amounts and fees are at least 0.
+
+### 7.2 Integrity
+
+No change may leave an account holding less than nothing of an asset on any day.
+Create, edit, delete and import replay the positions they touch first and answer
+400 naming the day and what was held. Editing a trade into another account checks
+both accounts.
+
+### 7.3 Cost methods
+
+- `average`: every unit held costs the same; a sale takes its share of the cost.
+- `fifo`: a sale takes the cost of the oldest units first.
+
+## 8. CSV import
+
+- `POST /api/transactions/import/preview` reads a file into one account without
+  saving; `POST /api/transactions/import` saves it.
+- Columns are found by common names: date, type (or action, side), symbol (or
+  ticker, ISIN, asset, coin), quantity (shares, units), price, amount (total,
+  value), fee (commission, tax, withheld), currency, note. Other columns are
+  listed as not used.
+- Comma or semicolon separated; a semicolon file may use decimal commas. Dates
+  are ISO (`2026-01-15`) or day first (`15/01/2026`, `15.01.2026`).
+- Types accept broker wording (`Market Buy`, `Staking`, `Transfer In`).
+- A symbol must match exactly one added asset by symbol, provider id or ISIN.
+- A trade given as units and total gets its price worked out.
+- Each line gets a fingerprint of its content; a line already imported into the
+  account, or repeated in the file, is a duplicate and is skipped.
+- Lines with errors are named with the reason. Saving refuses a file with any
+  error and adds nothing; a clean file is added in one database transaction.
+- Limits: 2 MB, 5000 lines.
+
+## 9. Portfolio
+
+All figures are replayed from transactions on each request.
+
+### 9.1 Holdings
+
+For each asset, across accounts (or for one account): units, average cost (in
+the asset's currency), cost in the base currency (at the rates of the purchase
+days), latest price and its date, value in the base currency (at today's rate),
+unrealized result, day change (from the previous close), realized result,
+dividends, weight, and each account's part. Sold-out positions are listed apart
+on request. A holding without a price or rate has unknown value and a warning.
+
+### 9.2 Summary
+
+Value, cost, unrealized (and percent of cost), day change, realized, dividends,
+tax withheld, other income, fees, deposits, withdrawals, and total return =
+unrealized + realized + dividends + income.
+
+### 9.3 Allocation
+
+The value split by asset class, currency, account, country and sector, largest
+first, with each share. Assets without a country or sector count as "Not set".
+
+## 10. Web app
+
+Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
+(and the phone top bar) hides amounts and units as dots; percentages and market
+prices stay visible.
+
+### 10.1 Overview (`/`)
+
+Account filter, the total value with the day change, the result tiles (9.2), the
+allocation with a choice of grouping, and the largest holdings. Empty states lead
+to adding an account, then a first transaction.
+
+### 10.2 Holdings (`/holdings`)
+
+The holdings table (9.1) with an account filter; sold positions on request.
+
+### 10.3 Asset (`/assets/:id`)
+
+The position across accounts, a price chart (1M, 6M, 1Y, all) with a hover
+readout, each account's part, the asset's transactions, and sheets to edit its
+details, set a price, or add a transaction.
+
+### 10.4 Activity (`/transactions`)
+
+All transactions, newest first by month, filtered by kind and account; a sheet
+to add, edit or delete one; and the CSV import page (`/transactions/import`)
+with its preview.
+
+### 10.5 Accounts (`/accounts`)
+
+Each account with its value, unrealized result and share, and a sheet to add,
+edit, archive or delete one.
+
+### 10.6 Settings (`/settings`)
+
+Base currency, prices and rates (last run, errors, refresh now), privacy,
+appearance, API keys (read only or full access), backup and restore, about.
+
+## 11. API keys
+
+Keys are created in Settings and shown once. A `read` key may only use GET and
+HEAD, and may not download a backup; anything else answers 403. An `admin` key may do what the web app does.
+
+## 12. Later versions
+
+The order is in `ROADMAP.md`: performance over time periods, dividends calendar
+and ETF look-through, the Adviser (AI over the API), news, reports and alerts.

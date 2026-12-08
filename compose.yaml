@@ -1,0 +1,22 @@
+# Development compose: builds the image from this checkout.
+# Self-hosters use deploy/compose.yaml with the published image instead.
+services:
+  wealthai:
+    build: .
+    image: dockersette/wealthai:latest
+    container_name: wealthai
+    restart: unless-stopped
+    init: true
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      WEALTHAI_HOST: 0.0.0.0
+      WEALTHAI_PORT: "3193"
+      WEALTHAI_DATA_DIR: /data
+    ports:
+      - "3193:3193"
+    # Create ./data before the first start (mkdir -p data): a folder Docker
+    # creates belongs to root, and the image runs as uid 1000.
+    volumes:
+      - ./data:/data

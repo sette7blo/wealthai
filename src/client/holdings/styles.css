@@ -1,0 +1,7 @@
+.holdings { display: grid; gap: var(--space-4); }
+.holdings-panel { padding: 6px 18px; overflow-x: auto; }
+.holdings-closed-title { margin: 0; font-size: var(--text-title); }
+@media (max-width: 719px) {
+  .holdings-table .col-wide { display: none; }
+  .holdings-panel { padding: 4px 14px; }
+}

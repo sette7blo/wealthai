@@ -1,0 +1,60 @@
+/* Figures, tables and charts shared by the portfolio pages. */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.stat-tile { display: grid; gap: 4px; align-content: start; padding: 14px 16px; border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); }
+.stat-label { color: var(--color-muted); font-size: var(--text-meta); font-weight: var(--weight-medium); }
+.stat-value { font-size: var(--text-title); font-weight: var(--weight-bold); }
+.stat-sub { color: var(--color-muted); font-size: var(--text-caption); }
+
+.panel { display: grid; gap: 14px; padding: 18px; border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.panel-head h2 { margin: 0; font-size: var(--text-title); }
+
+.wealth-warnings { display: block; }
+
+.alloc { display: grid; gap: 14px; }
+.alloc-bar { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 4px; }
+.alloc-segment { min-width: 2px; }
+.alloc-table { width: 100%; border-collapse: collapse; font-size: var(--text-meta); }
+.alloc-table th, .alloc-table td { padding: 7px 0; border-top: var(--border-subtle); text-align: left; font-weight: var(--weight-regular); }
+.alloc-table tr:first-child th, .alloc-table tr:first-child td { border-top: 0; }
+.alloc-table td { text-align: right; padding-left: 12px; }
+.alloc-table th { color: var(--color-text); }
+.alloc-name { display: flex; align-items: center; gap: 8px; }
+.alloc-swatch { width: 10px; height: 10px; flex: none; border-radius: 3px; }
+.alloc-value { color: var(--color-muted); }
+
+.line-chart { display: grid; gap: 6px; margin: 0; }
+.line-chart-svg { width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.line-chart-axis { stroke: var(--color-border); stroke-width: 1; }
+.line-chart-line { fill: none; stroke: var(--chart-1); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.line-chart-area { fill: color-mix(in srgb, var(--chart-1) 10%, transparent); }
+.line-chart-hover { opacity: 0; }
+.line-chart-hover--on { opacity: 1; }
+.line-chart-cross { stroke: var(--color-border-strong); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.line-chart-dot { fill: var(--chart-1); stroke: var(--color-surface); stroke-width: 2; }
+.line-chart-readout { display: flex; align-items: baseline; gap: 10px; }
+.line-chart-readout strong { font-size: var(--text-section); }
+.line-chart-readout span, .line-chart-ends { color: var(--color-muted); font-size: var(--text-caption); }
+.line-chart-ends { display: flex; justify-content: space-between; }
+.line-chart-empty { margin: 0; color: var(--color-muted); }
+
+/* Lists of holdings and activity: rows that link somewhere. */
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--text-meta); }
+.data-table th { padding: 8px 10px; color: var(--color-muted); font-weight: var(--weight-medium); text-align: right; white-space: nowrap; border-bottom: var(--border-subtle); }
+.data-table th:first-child, .data-table td:first-child { text-align: left; padding-left: 0; }
+.data-table td { padding: 12px 10px; text-align: right; border-bottom: var(--border-subtle); vertical-align: middle; }
+.data-table tr:last-child td { border-bottom: 0; }
+.data-table tbody tr { cursor: pointer; }
+.data-table tbody tr:hover td { background: var(--color-utility-soft); }
+.asset-cell { display: grid; gap: 2px; min-width: 0; }
+.asset-cell a { color: inherit; font-weight: var(--weight-bold); text-decoration: none; }
+.asset-cell small { overflow: hidden; color: var(--color-muted); text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.cell-sub { display: block; color: var(--color-muted); font-size: var(--text-caption); }
+
+.kind-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--radius-pill); background: var(--color-utility); color: var(--color-muted-strong); font-size: var(--text-caption); font-weight: var(--weight-medium); }
+
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.form-grid .field--wide { grid-column: 1 / -1; }
+@media (max-width: 459px) {
+  .form-grid { grid-template-columns: 1fr; }
+}

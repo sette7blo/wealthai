@@ -1,0 +1,60 @@
+# Wealthai Modules
+
+Where things are. Read the entry for the feature you change, then only its folder.
+
+## Server
+
+| Module | Path | Entry points | Spec |
+| --- | --- | --- | --- |
+| Wiring | `src/server/app.js`, `index.js` | `createApp`, `defaultProviders` | |
+| Config | `src/server/config/` | `loadConfig`, `getCapabilities` | configuration.md |
+| Database | `src/server/db/` | `openDatabase`, `MIGRATIONS`, `inTransaction`, `repositories/*` | |
+| Shared | `src/server/shared/` | `http.js` (errors, JSON, same-origin), `fields.js` (input checks), `static-client.js` | |
+| Profile | `src/server/profile/` | `createProfileService`: `getProfile`, `updateProfile` | instruction.md 3 |
+| Accounts | `src/server/accounts/` | `createAccountService`, `toAccount`, `ACCOUNT_KINDS` | 4 |
+| Assets | `src/server/assets/` | `createAssetService`, `toAsset` | 5 |
+| Market data | `src/server/market-data/` | `createMarketDataService` (`refresh`, `quotes`, `fxTable`, `setPrice`), providers `yahoo.js`, `coingecko.js`, `frankfurter.js`, pure `fx.js` | 6 |
+| Transactions | `src/server/transactions/` | `createTransactionService`; pure `ledger.js` (`replay`), `validation.js`, `csv.js`, `import.js` | 7, 8 |
+| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`); pure `allocation.js` | 9 |
+| Backup | `src/server/backup/` | `createBackupService` | security.md 9 |
+| Auth | `src/server/auth/` | `createAuthService`, `authenticate` | 11 |
+
+## REST API
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/api/version`, `/api/capabilities` | |
+| GET, PATCH | `/api/profile` | `baseCurrency` |
+| GET, POST | `/api/accounts` | |
+| GET, PATCH, DELETE | `/api/accounts/:id` | delete refused with history |
+| GET, POST | `/api/assets` | POST `{ provider, providerId, currency? }` or manual fields |
+| GET, PATCH, DELETE | `/api/assets/:id` | |
+| GET, POST | `/api/assets/:id/prices` | `?from=`; POST sets a manual close |
+| DELETE | `/api/assets/:id/prices/:date` | |
+| GET | `/api/market-data/search` | `?source=yahoo|coingecko&q=` |
+| GET | `/api/market-data/status` | |
+| POST | `/api/market-data/refresh` | |
+| GET | `/api/currencies` | currencies with rates |
+| GET, POST | `/api/transactions` | `?account=&asset=&type=`, newest first |
+| GET, PATCH, DELETE | `/api/transactions/:id` | |
+| POST | `/api/transactions/import/preview`, `/api/transactions/import` | `{ accountId, csv }` |
+| GET | `/api/portfolio/summary` | `?account=` |
+| GET | `/api/portfolio/holdings` | `?account=&closed=1` |
+| GET | `/api/portfolio/accounts` | per-account figures |
+| GET | `/api/portfolio/assets/:id` | one asset across accounts |
+| GET, POST, DELETE | `/api/api-keys`, `/api/api-keys/:id`, `/api/api-keys/current` | POST `{ name, scope }` |
+| GET | `/api/backup` | |
+| POST | `/api/backup/restore` | archive body, confirm header |
+
+## Client
+
+| Feature | Path | Pages |
+| --- | --- | --- |
+| App shell | `src/client/app/` | shell, navigation, privacy switch, theme |
+| Shared | `src/client/shared/` | `wealth-api.ts`, `money.ts`, `figures.ts`, `charts.ts`, sheets, page states |
+| Overview | `src/client/overview/` | `/` |
+| Holdings | `src/client/holdings/` | `/holdings` |
+| Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts` |
+| Transactions | `src/client/transactions/` | `/transactions`, `/transactions/import`; `transaction-sheet.ts`, `transaction-list.ts` |
+| Accounts | `src/client/accounts/` | `/accounts` |
+| Settings | `src/client/settings/` | `/settings` |

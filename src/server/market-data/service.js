@@ -1,0 +1,157 @@
+// Prices and exchange rates: fetched from the providers, kept per day, and
+// read by the portfolio. A failing source never stops the others; its error
+// is kept in the status for Settings. instruction.md 6.
+import { createFxRateRepository } from '../db/repositories/fx-rates.js'
+import { createPriceRepository } from '../db/repositories/prices.js'
+import { createSettingsRepository } from '../db/repositories/settings.js'
+import { httpError } from '../shared/http.js'
+import { isoDate } from './fetch-json.js'
+import { createFxTable } from './fx.js'
+
+const STATUS_KEY = 'marketData.lastRun'
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const SOURCES = new Set(['yahoo', 'coingecko'])
+
+export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, firstTradeDates, earliestTradeDate, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
+  const prices = createPriceRepository(db)
+  const fxRates = createFxRateRepository(db)
+  const settings = createSettingsRepository(db)
+  let running = null
+  let fxCache = null
+  let fxKey = null
+
+  const daysAgo = (days) => isoDate(Date.parse(`${today()}T00:00:00Z`) - days * 86_400_000)
+  const pause = (ms) => (ms ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve())
+
+  function fxTable() {
+    const key = fxRates.fingerprint()
+    if (key !== fxKey) {
+      fxCache = createFxTable(fxRates.all())
+      fxKey = key
+    }
+    return fxCache
+  }
+
+  // The newest close of each asset and the one before it.
+  function quotes() {
+    const map = new Map()
+    for (const row of prices.latestTwo()) {
+      const quote = map.get(row.asset_id)
+      if (!quote) map.set(row.asset_id, { price: row.close, date: row.date, previous: null })
+      else quote.previous = row.close
+    }
+    return map
+  }
+
+  async function refreshFx(errors) {
+    const from = fxRates.lastDate() ?? earliestTradeDate() ?? daysAgo(30)
+    try {
+      fxRates.upsert(await providers.fx.series(from))
+    } catch (error) {
+      errors.push({ assetId: null, symbol: 'Exchange rates', message: error.message })
+    }
+  }
+
+  async function refreshAsset(asset, firstDates, errors) {
+    const provider = providers[asset.provider]
+    if (!provider) return false
+    const firstTrade = firstDates.get(asset.id)
+    const earliest = prices.firstDate(asset.id)
+    // A trade older than the stored history (a backdated entry, an import)
+    // fetches back to it; a week of slack covers weekends and holidays.
+    const behind = firstTrade && earliest && Date.parse(earliest) - Date.parse(firstTrade) > 7 * 86_400_000
+    const from = behind ? firstTrade : prices.lastDate(asset.id) ?? firstTrade ?? daysAgo(30)
+    try {
+      const rows = (await provider.history(asset, from)).filter((row) => row.date >= from && row.date <= today())
+      prices.upsert(asset.id, rows, asset.provider)
+      return true
+    } catch (error) {
+      errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })
+      return false
+    }
+  }
+
+  async function run(assetIds) {
+    const startedAt = new Date().toISOString()
+    const errors = []
+    await refreshFx(errors)
+    const firstDates = new Map(firstTradeDates().map((row) => [row.asset_id, row.date]))
+    const assets = listAssets().filter((asset) => asset.provider !== 'manual' && (!assetIds || assetIds.includes(asset.id)))
+    let updated = 0
+    for (const [index, asset] of assets.entries()) {
+      // CoinGecko's free API allows only a few requests a minute.
+      if (index > 0 && asset.provider === 'coingecko') await pause(pauseMs)
+      if (await refreshAsset(asset, firstDates, errors)) updated++
+    }
+    const status = { startedAt, finishedAt: new Date().toISOString(), assets: assets.length, updated, errors }
+    if (!assetIds) settings.setMany([[STATUS_KEY, status]])
+    return status
+  }
+
+  // One refresh at a time. A full refresh asked for while another full one
+  // runs shares it; anything else waits its turn.
+  let runningFull = null
+  function refresh({ assetIds = null } = {}) {
+    if (!enabled) throw httpError('Market data is turned off (MARKET_DATA_ENABLED=false).', 409)
+    if (!assetIds && runningFull) return runningFull
+    const previous = running ?? Promise.resolve()
+    const next = previous.catch(() => {}).then(() => run(assetIds))
+    const settle = () => {
+      if (running === next) running = null
+      if (runningFull === next) runningFull = null
+    }
+    next.then(settle, settle)
+    running = next
+    if (!assetIds) runningFull = next
+    return next
+  }
+
+  function status() {
+    return { enabled, running: Boolean(running), lastRun: settings.getMany([STATUS_KEY])[STATUS_KEY] ?? null, currencies: fxTable().currencies() }
+  }
+
+  async function search(source, query) {
+    if (!enabled) throw httpError('Market data is turned off; add the asset with a manual price.', 409)
+    if (!SOURCES.has(source)) throw httpError('Search source must be yahoo or coingecko', 400)
+    const text = typeof query === 'string' ? query.trim() : ''
+    if (text.length < 1 || text.length > 60) throw httpError('Search for 1 to 60 characters', 400)
+    return providers[source].search(text)
+  }
+
+  async function describe(provider, providerId, currency) {
+    if (!enabled) throw httpError('Market data is turned off; add the asset with a manual price.', 409)
+    return providers[provider].describe(providerId, currency)
+  }
+
+  function requireAsset(assetId) {
+    const asset = getAsset(assetId)
+    if (!asset) throw httpError('Asset not found', 404)
+    return asset
+  }
+
+  function history(assetId, from) {
+    requireAsset(assetId)
+    if (from !== undefined && from !== null && !DATE.test(from)) throw httpError('from must be a date (YYYY-MM-DD)', 400)
+    return prices.history(assetId, from ?? undefined)
+  }
+
+  // A manual close wins over fetched ones for that day; it is how an asset
+  // without a source gets a price.
+  function setPrice(assetId, input = {}) {
+    requireAsset(assetId)
+    const date = input.date ?? today()
+    if (typeof date !== 'string' || !DATE.test(date) || Number.isNaN(Date.parse(date))) throw httpError('date must be a date (YYYY-MM-DD)', 400)
+    if (date > today()) throw httpError('A price cannot be in the future', 400)
+    const close = Number(input.close)
+    if (!Number.isFinite(close) || close < 0) throw httpError('close must be a number of at least 0', 400)
+    prices.upsert(assetId, [{ date, close }], 'manual')
+    return { date, close, source: 'manual' }
+  }
+
+  function removePrice(assetId, date) {
+    requireAsset(assetId)
+    if (!prices.remove(assetId, date)) throw httpError('No price on that day', 404)
+  }
+
+  return { refresh, status, search, describe, quotes, fxTable, history, setPrice, removePrice }
+}

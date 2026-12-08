@@ -1,0 +1,102 @@
+// Starts the real app on a free port with fake market-data sources, so tests
+// cover the routes and wiring without touching the network.
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { createApp } from '../../src/server/app.js'
+import { loadConfig } from '../../src/server/config/config.js'
+import { openDatabase } from '../../src/server/db/connection.js'
+
+export function quiet(run) {
+  const log = console.log
+  console.log = () => {}
+  try {
+    return run()
+  } finally {
+    console.log = log
+  }
+}
+
+// closes: { 'VWCE.DE': [{ date, close }] }; rates: [{ currency, date, perEur }]
+export function fakeProviders({ closes = {}, rates = [], fail = new Set(), calls = [] } = {}) {
+  const listing = {
+    'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
+    AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
+    bitcoin: { symbol: 'BTC', name: 'Bitcoin', kind: 'crypto' }
+  }
+  const history = (name) => async (asset, from) => {
+    calls.push({ source: name, id: asset.provider_id, from })
+    if (fail.has(asset.provider_id)) throw Object.assign(new Error(`${name}: not found`), { statusCode: 502 })
+    return closes[asset.provider_id] ?? []
+  }
+  return {
+    yahoo: {
+      search: async (query) => Object.entries(listing).filter(([id]) => id !== 'bitcoin' && id.toLowerCase().includes(query.toLowerCase()))
+        .map(([id, entry]) => ({ provider: 'yahoo', providerId: id, symbol: id, name: entry.name, kind: entry.kind, exchange: 'X' })),
+      describe: async (id) => {
+        const entry = listing[id]
+        if (!entry || id === 'bitcoin') throw Object.assign(new Error('Yahoo Finance: not found'), { statusCode: 502 })
+        return { symbol: id, ...entry }
+      },
+      history: history('yahoo')
+    },
+    coingecko: {
+      search: async () => [{ provider: 'coingecko', providerId: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', kind: 'crypto', exchange: '#1' }],
+      describe: async (id, currency) => ({ ...listing[id], currency }),
+      history: history('coingecko')
+    },
+    fx: {
+      series: async (from) => {
+        calls.push({ source: 'fx', from })
+        if (fail.has('fx')) throw Object.assign(new Error('Frankfurter (ECB rates): could not be reached'), { statusCode: 502 })
+        return rates
+      }
+    }
+  }
+}
+
+export async function startApp({ providers = fakeProviders(), env = {}, today = () => '2026-12-08' } = {}) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wealthai-test-'))
+  const db = quiet(() => openDatabase(path.join(directory, 'wealthai.db')))
+  const config = loadConfig({ WEALTHAI_DATA_DIR: directory, ...env })
+  const server = createApp({ config, db, clientDist: path.join(directory, 'missing'), providers, today, pauseMs: 0 })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const base = `http://127.0.0.1:${server.address().port}`
+
+  async function api(method, pathname, body, headers = {}) {
+    const response = await fetch(`${base}${pathname}`, {
+      method,
+      headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body)
+    })
+    const text = await response.text()
+    let json = null
+    try { json = text ? JSON.parse(text) : null } catch { json = null }
+    return { status: response.status, json, headers: response.headers }
+  }
+
+  async function ok(method, pathname, body) {
+    const result = await api(method, pathname, body)
+    if (result.status >= 400) throw new Error(`${method} ${pathname} -> ${result.status} ${JSON.stringify(result.json)}`)
+    return result.json
+  }
+
+  async function close() {
+    await new Promise((resolve) => server.close(resolve))
+    db.close()
+    fs.rmSync(directory, { recursive: true, force: true })
+  }
+
+  return { api, ok, base, db, server, directory, close }
+}
+
+export async function withApp(options, run) {
+  if (typeof options === 'function') return withApp({}, options)
+  const app = await startApp(options)
+  try {
+    return await run(app)
+  } finally {
+    await app.close()
+  }
+}

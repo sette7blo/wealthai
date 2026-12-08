@@ -1,0 +1,163 @@
+import http from 'node:http'
+
+import { getCapabilities } from './config/capabilities.js'
+import { createAuthService } from './auth/service.js'
+import { createAuthRoutes } from './auth/routes.js'
+import { createProfileService } from './profile/service.js'
+import { createProfileRoutes } from './profile/routes.js'
+import { createAccountService, toAccount } from './accounts/service.js'
+import { createAccountRoutes } from './accounts/routes.js'
+import { createAssetService, toAsset } from './assets/service.js'
+import { createAssetRoutes } from './assets/routes.js'
+import { createTransactionService } from './transactions/service.js'
+import { createTransactionRoutes } from './transactions/routes.js'
+import { createMarketDataService } from './market-data/service.js'
+import { createMarketDataRoutes } from './market-data/routes.js'
+import { createYahooProvider } from './market-data/yahoo.js'
+import { createCoinGeckoProvider } from './market-data/coingecko.js'
+import { createFrankfurterProvider } from './market-data/frankfurter.js'
+import { createPortfolioService } from './portfolio/service.js'
+import { createPortfolioRoutes } from './portfolio/routes.js'
+import { createBackupService } from './backup/service.js'
+import { createBackupRoutes } from './backup/routes.js'
+import { assertSameOriginWrite, httpError, sendJson } from './shared/http.js'
+import { handleStaticClientRoute } from './shared/static-client.js'
+
+const READ_METHODS = new Set(['GET', 'HEAD'])
+
+export function defaultProviders(config, fetchImpl = fetch) {
+  return {
+    yahoo: createYahooProvider(fetchImpl),
+    coingecko: createCoinGeckoProvider(fetchImpl, { apiKey: config.marketData.coingeckoApiKey }),
+    fx: createFrankfurterProvider(fetchImpl)
+  }
+}
+
+// Builds the HTTP server for an open database. Feature routes are tried in
+// order; each returns true when it handled the request. Features meet only
+// here: one gets another's functions passed in, never imports its internals.
+export function createApp({ config, db, clientDist, providers = defaultProviders(config), today, pauseMs }) {
+  const authRoutes = createAuthRoutes(createAuthService(db))
+  const profileService = createProfileService(db)
+  const clock = today ?? (() => new Date().toISOString().slice(0, 10))
+
+  // Built after the services they call, on first use.
+  let transactionService
+  let marketDataService
+  const accountService = createAccountService(db, { countTransactions: (id) => transactionService.countForAccount(id) })
+  const assetService = createAssetService(db, {
+    describe: (provider, providerId, currency) => marketDataService.describe(provider, providerId, currency),
+    countTransactions: (id) => transactionService.countForAsset(id),
+    // A new asset gets its prices at once, in the background.
+    onCreated: (id) => {
+      if (config.marketData.enabled) marketDataService.refresh({ assetIds: [id] }).catch(() => {})
+    }
+  })
+  const accountRows = () => accountService.listAccounts()
+  transactionService = createTransactionService(db, {
+    getAccountRow: (id) => {
+      const account = accountRows().find((entry) => entry.id === id)
+      return account ? { id: account.id, name: account.name, currency: account.currency, cost_method: account.costMethod } : null
+    },
+    getAssetRow: (id) => {
+      const row = assetService.getRow(id)
+      return row ? toAsset(row) : null
+    },
+    findAssetsBySymbol: (symbol) => assetService.findBySymbol(symbol),
+    today: clock,
+    // An older trade may need older prices; fetch them in the background.
+    onChanged: (assetIds) => {
+      const ids = assetIds.filter((id) => id !== null)
+      if (config.marketData.enabled && ids.length) marketDataService.refresh({ assetIds: ids }).catch(() => {})
+    }
+  })
+  marketDataService = createMarketDataService(db, {
+    providers,
+    enabled: config.marketData.enabled,
+    listAssets: () => assetService.rows(),
+    getAsset: (id) => assetService.getRow(id),
+    firstTradeDates: () => transactionService.firstDates(),
+    earliestTradeDate: () => transactionService.earliestDate(),
+    pauseMs,
+    today: clock
+  })
+  const portfolioService = createPortfolioService({
+    accountRows: () => accountRows().map((account) => ({ id: account.id, name: account.name, cost_method: account.costMethod, currency: account.currency, kind: account.kind, notes: account.notes, archived: account.archived ? 1 : 0, created_at: account.createdAt })),
+    assetRows: () => assetService.rows(),
+    transactionRows: () => transactionService.rows(),
+    quotes: () => marketDataService.quotes(),
+    fxTable: () => marketDataService.fxTable(),
+    baseCurrency: () => profileService.getProfile().baseCurrency,
+    toAsset,
+    toAccount
+  })
+
+  const featureRoutes = [
+    authRoutes,
+    createProfileRoutes(profileService),
+    createAccountRoutes(accountService),
+    createMarketDataRoutes(marketDataService),
+    createAssetRoutes(assetService),
+    createTransactionRoutes(transactionService),
+    createPortfolioRoutes(portfolioService),
+    createBackupRoutes(createBackupService(db, { dataDir: config.server.dataDir }))
+  ]
+
+  async function handle(req, res) {
+    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
+    const isApi = url.pathname.startsWith('/api/')
+
+    if (isApi) assertSameOriginWrite(req)
+    const apiKey = isApi ? authRoutes.authenticate(req) : null
+    // A read key looks; it never changes anything.
+    if (apiKey?.scope === 'read' && !READ_METHODS.has(req.method)) throw httpError('This API key can only read', 403)
+    // A backup holds every key's hash and the whole history: full access only.
+    if (apiKey?.scope === 'read' && url.pathname.startsWith('/api/backup')) throw httpError('This API key cannot download backups', 403)
+
+    if (req.method === 'GET' && url.pathname === '/api/capabilities') {
+      sendJson(res, 200, getCapabilities(config))
+      return
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/version') {
+      sendJson(res, 200, { version: config.version })
+      return
+    }
+
+    for (const routes of featureRoutes) {
+      if (await routes.handle(req, res, url, apiKey)) return
+    }
+
+    if (!isApi && handleStaticClientRoute(req, res, url, clientDist)) return
+
+    sendJson(res, 404, { error: 'Not found' })
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      await handle(req, res)
+    } catch (error) {
+      const status = error.statusCode || 500
+      // Errors raised on purpose (a source that cannot be reached is 502) keep
+      // their message; anything unexpected is logged and stays generic.
+      const expected = Boolean(error.statusCode) && status !== 500
+      if (!expected) console.error(error)
+
+      // A second response would throw here and take the process down.
+      if (res.headersSent) {
+        res.destroy()
+        return
+      }
+
+      sendJson(res, status, {
+        error: expected ? error.message : 'Internal server error'
+      })
+    }
+  })
+
+  // Prices and rates are fetched at startup and every few hours by index.js.
+  server.refreshMarketData = () => marketDataService.refresh()
+  server.marketDataEnabled = config.marketData.enabled
+
+  return server
+}

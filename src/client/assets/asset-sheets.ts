@@ -1,0 +1,76 @@
+// Sheets on the asset page: edit its details, set a price by hand.
+import { el } from '../shared/dom.js'
+import { ApiError } from '../shared/http.js'
+import { openSheet } from '../shared/sheet.js'
+import { ASSET_KINDS, setPrice, updateAsset, type Asset } from '../shared/wealth-api.js'
+
+export function field(label: string, control: HTMLElement, hint?: string, wide = false): HTMLElement {
+  return el('label', { class: `field${wide ? ' field--wide' : ''}` }, el('span', { class: 'field-label', text: label }), control, hint ? el('span', { class: 'field-hint', text: hint }) : null)
+}
+
+export function select(options: Array<[string, string]>, value: string): HTMLSelectElement {
+  const element = el('select', { class: 'select' }, ...options.map(([key, label]) => el('option', { value: key, text: label })))
+  element.value = value
+  return element
+}
+
+export function errorText(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong.'
+}
+
+export function openEditAsset(asset: Asset, onSaved: (asset: Asset) => void): void {
+  const name = el('input', { class: 'input', value: asset.name, maxlength: 120, required: true })
+  const kind = select(ASSET_KINDS, asset.kind)
+  const isin = el('input', { class: 'input', value: asset.isin ?? '', maxlength: 12, placeholder: 'IE00BK5BQT80' })
+  const country = el('input', { class: 'input', value: asset.country ?? '', maxlength: 60, placeholder: 'United States' })
+  const sector = el('input', { class: 'input', value: asset.sector ?? '', maxlength: 60, placeholder: 'Technology' })
+  const message = el('p', { class: 'field-error', role: 'alert' })
+  const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save' })
+  const form = el('form', { class: 'form-grid' },
+    field('Name', name, undefined, true), field('Class', kind), field('ISIN', isin),
+    field('Country', country, 'For the allocation by country. A world ETF can say "Global".'), field('Sector', sector),
+    el('div', { class: 'field--wide' }, message))
+  const dialog = openSheet({ title: `Edit ${asset.symbol}`, content: form, footer: [save] })
+  save.setAttribute('form', 'edit-asset')
+  form.id = 'edit-asset'
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    save.disabled = true
+    try {
+      const saved = await updateAsset(asset.id, { name: name.value, kind: kind.value as Asset['kind'], isin: isin.value || null, country: country.value || null, sector: sector.value || null })
+      dialog.close()
+      onSaved(saved)
+    } catch (error) {
+      message.textContent = errorText(error)
+      save.disabled = false
+    }
+  })
+}
+
+export function openSetPrice(asset: Asset, onSaved: () => void): void {
+  const today = new Date().toISOString().slice(0, 10)
+  const date = el('input', { class: 'input', type: 'date', value: today, max: today, required: true })
+  const close = el('input', { class: 'input', type: 'number', step: 'any', min: 0, required: true, inputmode: 'decimal' })
+  const message = el('p', { class: 'field-error', role: 'alert' })
+  const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save price', form: 'set-price' })
+  const form = el('form', { class: 'form-grid', id: 'set-price' },
+    field('Date', date), field(`Price in ${asset.currency}`, close),
+    el('p', { class: 'field-hint field--wide', text: asset.provider === 'manual'
+      ? 'This asset has no price source; the latest price you set is what it is worth.'
+      : 'A price you set wins over the fetched one for that day.' }),
+    el('div', { class: 'field--wide' }, message))
+  const dialog = openSheet({ title: `Price of ${asset.symbol}`, content: form, footer: [save] })
+  close.focus()
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    save.disabled = true
+    try {
+      await setPrice(asset.id, { date: date.value, close: Number(close.value) })
+      dialog.close()
+      onSaved()
+    } catch (error) {
+      message.textContent = errorText(error)
+      save.disabled = false
+    }
+  })
+}

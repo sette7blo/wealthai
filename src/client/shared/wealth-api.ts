@@ -1,0 +1,197 @@
+// The portfolio API that several features read: accounts, assets,
+// transactions, prices and the portfolio itself.
+import { request } from './http.js'
+
+export type AccountKind = 'broker' | 'exchange' | 'wallet' | 'bank' | 'pension' | 'other'
+export type AssetKind = 'stock' | 'etf' | 'crypto' | 'fund' | 'bond' | 'commodity' | 'other'
+export type Provider = 'yahoo' | 'coingecko' | 'manual'
+export type TransactionType = 'buy' | 'sell' | 'dividend' | 'interest' | 'fee' | 'deposit' | 'withdrawal' | 'transfer_in' | 'transfer_out' | 'split' | 'reward'
+
+export interface Account {
+  id: number
+  name: string
+  kind: AccountKind
+  currency: string
+  costMethod: 'average' | 'fifo'
+  notes: string | null
+  archived: boolean
+}
+
+export interface Asset {
+  id: number
+  symbol: string
+  name: string
+  kind: AssetKind
+  currency: string
+  provider: Provider
+  providerId: string
+  isin: string | null
+  country: string | null
+  sector: string | null
+}
+
+export interface Transaction {
+  id: number
+  accountId: number
+  assetId: number | null
+  type: TransactionType
+  date: string
+  quantity: number
+  price: number
+  amount: number
+  fee: number
+  currency: string
+  note: string | null
+  imported: boolean
+}
+
+export interface HoldingAccount {
+  accountId: number
+  quantity: number
+  costBase: number | null
+  valueBase: number | null
+}
+
+export interface Holding {
+  asset: Asset
+  quantity: number
+  averagePrice: number | null
+  cost: number
+  costBase: number | null
+  price: number | null
+  priceDate: string | null
+  value: number | null
+  valueBase: number | null
+  unrealizedBase: number | null
+  dayChangeBase: number | null
+  realizedBase: number | null
+  dividendsBase: number | null
+  weight?: number | null
+  accounts: HoldingAccount[]
+}
+
+export interface Slice {
+  key: string
+  label: string
+  valueBase: number
+  share: number
+}
+
+export type AllocationKey = 'kind' | 'currency' | 'account' | 'country' | 'sector'
+
+export interface Summary {
+  baseCurrency: string
+  asOf: string | null
+  summary: {
+    valueBase: number
+    costBase: number
+    unrealizedBase: number
+    unrealizedPct: number | null
+    dayChangeBase: number
+    realizedBase: number
+    dividendsBase: number
+    withheldBase: number
+    incomeBase: number
+    feesBase: number
+    depositsBase: number
+    withdrawalsBase: number
+    totalReturnBase: number
+  }
+  allocation: Record<AllocationKey, Slice[]>
+  holdings: Holding[]
+  warnings: string[]
+}
+
+export interface AccountFigures extends Account {
+  valueBase: number
+  costBase: number
+  unrealizedBase: number
+  holdings: number
+  share: number
+}
+
+export interface SearchResult {
+  provider: Provider
+  providerId: string
+  symbol: string
+  name: string
+  kind: AssetKind
+  exchange: string
+}
+
+export interface PricePoint {
+  date: string
+  close: number
+  source: string
+}
+
+export interface MarketStatus {
+  enabled: boolean
+  running: boolean
+  currencies: string[]
+  lastRun: { startedAt: string, finishedAt: string, assets: number, updated: number, errors: Array<{ assetId: number | null, symbol: string, message: string }> } | null
+}
+
+export interface ImportRow {
+  line: number
+  transaction: Omit<Transaction, 'id' | 'imported'> | null
+  duplicate: boolean
+  error: string | null
+}
+
+export interface ImportPreview {
+  columns: string[]
+  ignoredColumns: string[]
+  rows: ImportRow[]
+  errors: number
+  duplicates: number
+  ready: number
+}
+
+const query = (params: Record<string, string | number | null | undefined>): string => {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) if (value !== null && value !== undefined && value !== '') search.set(key, String(value))
+  const text = search.toString()
+  return text ? `?${text}` : ''
+}
+
+export const getProfile = async (): Promise<{ baseCurrency: string }> => (await request<{ profile: { baseCurrency: string } }>('/api/profile')).profile
+export const updateProfile = async (changes: { baseCurrency: string }): Promise<{ baseCurrency: string }> => (await request<{ profile: { baseCurrency: string } }>('/api/profile', { method: 'PATCH', body: changes })).profile
+
+export const listAccounts = async (): Promise<Account[]> => (await request<{ accounts: Account[] }>('/api/accounts')).accounts
+export const createAccount = async (input: Partial<Account>): Promise<Account> => (await request<{ account: Account }>('/api/accounts', { method: 'POST', body: input })).account
+export const updateAccount = async (id: number, input: Partial<Account>): Promise<Account> => (await request<{ account: Account }>(`/api/accounts/${id}`, { method: 'PATCH', body: input })).account
+export const deleteAccount = (id: number): Promise<void> => request(`/api/accounts/${id}`, { method: 'DELETE' })
+
+export const listAssets = async (): Promise<Asset[]> => (await request<{ assets: Asset[] }>('/api/assets')).assets
+export const getAsset = async (id: number): Promise<Asset> => (await request<{ asset: Asset }>(`/api/assets/${id}`)).asset
+export const createAsset = async (input: Record<string, unknown>): Promise<Asset> => (await request<{ asset: Asset }>('/api/assets', { method: 'POST', body: input })).asset
+export const updateAsset = async (id: number, input: Partial<Asset>): Promise<Asset> => (await request<{ asset: Asset }>(`/api/assets/${id}`, { method: 'PATCH', body: input })).asset
+export const deleteAsset = (id: number): Promise<void> => request(`/api/assets/${id}`, { method: 'DELETE' })
+export const searchAssets = async (source: 'yahoo' | 'coingecko', q: string): Promise<SearchResult[]> => (await request<{ results: SearchResult[] }>(`/api/market-data/search${query({ source, q })}`)).results
+
+export const listTransactions = async (filter: { account?: number | null, asset?: number | null, type?: string | null } = {}): Promise<Transaction[]> => (await request<{ transactions: Transaction[] }>(`/api/transactions${query(filter)}`)).transactions
+export const createTransaction = async (input: Record<string, unknown>): Promise<Transaction> => (await request<{ transaction: Transaction }>('/api/transactions', { method: 'POST', body: input })).transaction
+export const updateTransaction = async (id: number, input: Record<string, unknown>): Promise<Transaction> => (await request<{ transaction: Transaction }>(`/api/transactions/${id}`, { method: 'PATCH', body: input })).transaction
+export const deleteTransaction = (id: number): Promise<void> => request(`/api/transactions/${id}`, { method: 'DELETE' })
+export const previewImport = async (accountId: number, csv: string): Promise<ImportPreview> => (await request<{ preview: ImportPreview }>('/api/transactions/import/preview', { method: 'POST', body: { accountId, csv } })).preview
+export const commitImport = (accountId: number, csv: string): Promise<{ added: number, duplicates: number }> => request('/api/transactions/import', { method: 'POST', body: { accountId, csv } })
+
+export const getSummary = (account?: number | null): Promise<Summary> => request(`/api/portfolio/summary${query({ account })}`)
+export const getHoldings = (filter: { account?: number | null, closed?: boolean } = {}): Promise<{ baseCurrency: string, asOf: string | null, holdings: Holding[], closed: Holding[], warnings: string[] }> =>
+  request(`/api/portfolio/holdings${query({ account: filter.account, closed: filter.closed ? 1 : null })}`)
+export const getAccountFigures = (): Promise<{ baseCurrency: string, accounts: AccountFigures[] }> => request('/api/portfolio/accounts')
+export const getAssetPosition = (id: number): Promise<{ baseCurrency: string, holding: Holding | null, accounts: Array<HoldingAccount & { account: Account }> }> => request(`/api/portfolio/assets/${id}`)
+
+export const getPrices = async (id: number, from?: string): Promise<PricePoint[]> => (await request<{ prices: PricePoint[] }>(`/api/assets/${id}/prices${query({ from })}`)).prices
+export const setPrice = (id: number, input: { date?: string, close: number }): Promise<unknown> => request(`/api/assets/${id}/prices`, { method: 'POST', body: input })
+export const getMarketStatus = (): Promise<MarketStatus> => request('/api/market-data/status')
+export const refreshMarketData = (): Promise<{ run: NonNullable<MarketStatus['lastRun']> }> => request('/api/market-data/refresh', { method: 'POST' })
+export const listCurrencies = async (): Promise<string[]> => (await request<{ currencies: string[] }>('/api/currencies')).currencies
+
+export const ACCOUNT_KINDS: Array<[AccountKind, string]> = [['broker', 'Broker'], ['exchange', 'Exchange'], ['wallet', 'Wallet'], ['bank', 'Bank'], ['pension', 'Pension'], ['other', 'Other']]
+export const ASSET_KINDS: Array<[AssetKind, string]> = [['stock', 'Stock'], ['etf', 'ETF'], ['crypto', 'Crypto'], ['fund', 'Fund'], ['bond', 'Bond'], ['commodity', 'Commodity'], ['other', 'Other']]
+export const TYPE_LABELS: Record<TransactionType, string> = {
+  buy: 'Buy', sell: 'Sell', dividend: 'Dividend', interest: 'Interest', fee: 'Fee', deposit: 'Deposit', withdrawal: 'Withdrawal',
+  transfer_in: 'Transfer in', transfer_out: 'Transfer out', split: 'Split', reward: 'Reward'
+}

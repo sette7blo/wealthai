@@ -1,0 +1,22 @@
+# Changelog
+
+All notable changes to Wealthai will be documented here.
+Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
+
+- **MAJOR** — breaking changes (e.g. DB schema requires migration)
+- **MINOR** — new features, backwards compatible
+- **PATCH** — bug fixes, visual tweaks
+
+---
+
+## [Unreleased]
+
+### Added
+- Accounts (broker, exchange, wallet, bank, pension) with their own currency and cost method: average cost or FIFO.
+- Assets from Yahoo Finance (stocks, ETFs, funds) and CoinGecko (coins), found by search, or described and priced by hand.
+- Transactions: buy, sell, transfer in and out, split, staking reward, dividend with withheld tax, interest, fee, deposit, withdrawal. No change may sell more than an account held.
+- CSV import with a preview, broker column and type names, decimal commas, and duplicate detection.
+- Daily prices and ECB exchange rates, fetched at start, every four hours and when assets or trades are added; manual prices win over fetched ones.
+- Overview, Holdings, asset pages with a price chart, Activity, Accounts and Settings, in one base currency, with realized and unrealized results, fees, dividends and allocation by class, account, currency, country and sector.
+- Privacy mode hides amounts on screen, per device.
+- REST API for everything, with read-only API keys for agents. Backup and restore.

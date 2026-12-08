@@ -1,0 +1,30 @@
+import { sendJson } from '../shared/http.js'
+
+const ASSET = /^\/api\/portfolio\/assets\/(\d+)$/
+
+function accountFilter(url) {
+  const value = url.searchParams.get('account')
+  if (!value) return null
+  const id = Number(value)
+  return Number.isInteger(id) && id > 0 ? id : -1
+}
+
+export function createPortfolioRoutes(service) {
+  async function handle(req, res, url) {
+    if (!url.pathname.startsWith('/api/portfolio')) return false
+    if (req.method !== 'GET') {
+      sendJson(res, 405, { error: 'Method not allowed' })
+      return true
+    }
+    if (url.pathname === '/api/portfolio/summary') sendJson(res, 200, service.summary({ accountId: accountFilter(url) }))
+    else if (url.pathname === '/api/portfolio/holdings') sendJson(res, 200, service.holdings({ accountId: accountFilter(url), closed: url.searchParams.get('closed') === '1' }))
+    else if (url.pathname === '/api/portfolio/accounts') sendJson(res, 200, service.accounts())
+    else {
+      const match = ASSET.exec(url.pathname)
+      if (!match) return false
+      sendJson(res, 200, service.assetPosition(Number(match[1])))
+    }
+    return true
+  }
+  return { handle }
+}

@@ -1,0 +1,133 @@
+# Wealthai Security Model
+
+What Wealthai protects, from whom, and the rules code must follow.
+
+---
+
+## 1. Trust model
+
+Wealthai is a single-household app on a network the operator controls (home LAN,
+VPN, or behind an authenticating reverse proxy). There are no user accounts.
+
+Trusted: the server process, the SQLite database, the data directory, `.env`,
+and the host.
+
+Not trusted:
+
+- the browser with any secret;
+- answers from market-data sources (Yahoo Finance, CoinGecko, Frankfurter);
+- uploaded CSV files;
+- any request body, query parameter or file, from any client.
+
+---
+
+## 2. Secrets
+
+- Secrets (`COINGECKO_API_KEY`) come only from the environment.
+- They are never committed, never returned to any client, never logged, and
+  never included in an error message or a backup.
+- `.env` and `.env.*` are gitignored; `.env.example` holds placeholders only.
+- `/api/capabilities` returns booleans, never configuration values.
+- `npm run arch` fails if client code names a server secret.
+
+---
+
+## 3. API keys
+
+- Generated server-side (32 random bytes, `wealthai_` prefix), shown once at
+  creation, stored as a SHA-256 hash with a short visible prefix.
+- Each key has a scope. A `read` key may only use GET and HEAD, and may not
+  download a backup; anything else is `403`. Give agents that analyse the
+  portfolio a read key.
+- A request carrying `Authorization: Bearer ...` must carry a valid key, or it
+  gets `401`. A request without the header is allowed: the trust boundary is the
+  network (section 1).
+- Revoking a key takes effect on the next request.
+
+---
+
+## 4. Cross-site requests
+
+- State-changing requests from a browser on another site are refused, using the
+  `Sec-Fetch-Site` header browsers set and pages cannot forge.
+- JSON bodies require a JSON content type, which a cross-site page cannot send
+  without a CORS preflight. Wealthai never grants CORS.
+- Non-browser clients (agents, scripts) do not send `Sec-Fetch-Site` and are
+  unaffected.
+
+---
+
+## 5. Request validation
+
+- Every body, query parameter and upload is validated in the feature's routes or
+  service before it reaches a repository: types, lengths, ranges, known enum
+  values, real calendar dates. Invalid input is `400` with a clear message.
+- JSON bodies are limited in size (`413`); a CSV import is at most 2 MB and 5000
+  lines.
+- Unknown fields in a write request are ignored, never stored.
+
+---
+
+## 6. Market data
+
+- Requests go only to fixed public hosts (`query1/query2.finance.yahoo.com`,
+  `api.coingecko.com`, `api.frankfurter.dev`). No URL from a client is fetched.
+- Only symbols, coin ids and dates are sent; never quantities, values or
+  account names.
+- Every answer is checked field by field; prices must be finite and not
+  negative. A timeout of 20 seconds applies to each request.
+- A failing source answers `502` with the source's name and a short reason,
+  never its raw body.
+
+---
+
+## 7. Rendering
+
+- The client builds DOM with `textContent` and attributes, never with
+  `innerHTML` on data. Names from market sources, CSV content and notes are
+  plain text.
+
+---
+
+## 8. Errors and logging
+
+- `500` responses say "Internal server error" and nothing more; details go to
+  the server log.
+- Logs never contain secrets, API keys, request bodies or uploaded files.
+
+---
+
+## 9. Backups
+
+- A backup contains the database (including API key hashes). It does not
+  contain `.env`.
+- Backups are financial history: the download is not cached, and the operator
+  should store them privately.
+- Restore validates the archive (a readable SQLite database, migrations this
+  version knows) before replacing anything, and takes a safety backup first.
+
+---
+
+## 10. Privacy mode
+
+Privacy mode hides amounts in the web app on one device. It is a screen
+convenience, not access control: the API still answers in full.
+
+---
+
+## 11. Container
+
+- The image runs as a non-root user with a read-only root filesystem; only
+  `/data` and a small `/tmp` are writable. All capabilities are dropped.
+- The runtime image contains no build tools, no `.env` and no `.git`
+  (checked by `npm run test:docker`).
+- The public compose file binds to `127.0.0.1` by default; exposing Wealthai on
+  the LAN is an explicit choice of the operator.
+
+---
+
+## 12. Network exposure
+
+Wealthai has no login. Keep it on a trusted LAN or VPN, or put an authenticating
+reverse proxy with HTTPS in front of it. Do not expose it directly to the
+internet.
