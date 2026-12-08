@@ -15,7 +15,8 @@ and the host.
 Not trusted:
 
 - the browser with any secret;
-- answers from market-data sources (Yahoo Finance, CoinGecko, Frankfurter);
+- answers from market-data sources (Yahoo Finance, CoinGecko, Frankfurter,
+  Wikidata, Nasdaq); Wikidata queries are built from ticker characters only;
 - uploaded CSV files;
 - any request body, query parameter or file, from any client.
 

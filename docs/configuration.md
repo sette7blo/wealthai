@@ -28,4 +28,5 @@ file). Everything has a default; an empty `.env` works.
 Prices are fetched at startup, every four hours, when an asset is added and when
 a transaction is recorded. Sources: Yahoo Finance (stocks, ETFs, funds; an
 unofficial endpoint that can change), CoinGecko (coins), and ECB reference rates
-through the Frankfurter API.
+through the Frankfurter API. A stock's country comes from Wikidata and its
+sector from Nasdaq's public company profile, looked up once per stock.

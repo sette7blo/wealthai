@@ -18,8 +18,9 @@ export function quiet(run) {
   }
 }
 
-// closes: { 'VWCE.DE': [{ date, close }] }; rates: [{ currency, date, perEur }]
-export function fakeProviders({ closes = {}, rates = [], fail = new Set(), calls = [] } = {}) {
+// closes: { 'VWCE.DE': [{ date, close }] }; rates: [{ currency, date, perEur }];
+// profiles: { AAPL: { country, sector } }
+export function fakeProviders({ closes = {}, rates = [], profiles = {}, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
     AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
@@ -45,6 +46,13 @@ export function fakeProviders({ closes = {}, rates = [], fail = new Set(), calls
       search: async () => [{ provider: 'coingecko', providerId: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', kind: 'crypto', exchange: '#1' }],
       describe: async (id, currency) => ({ ...listing[id], currency }),
       history: history('coingecko')
+    },
+    profile: {
+      lookup: async (asset) => {
+        calls.push({ source: 'profile', id: asset.provider_id })
+        if (fail.has('profile')) throw Object.assign(new Error('Wikidata: could not be reached'), { statusCode: 502 })
+        return profiles[asset.provider_id] ?? { country: null, sector: null }
+      }
     },
     fx: {
       series: async (from) => {

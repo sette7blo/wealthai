@@ -1,0 +1,109 @@
+// Company profile for a stock: its country from Wikidata (by ISIN, or by
+// ticker on the exchange its Yahoo suffix names) and its sector from Nasdaq's
+// company profile (by its US ticker). Both are free and keyless. Nasdaq knows
+// only US listings, so a share listed only abroad gets its country alone.
+import { fetchJson } from './fetch-json.js'
+
+// Wikidata asks for a client name that says what is calling.
+const AGENT = { 'User-Agent': 'wealthai (self-hosted portfolio tracker)' }
+
+const US = ['Q13677', 'Q82059', 'Q846626', 'Q10593835', 'Q107188457'] // NYSE, Nasdaq, NYSE American, NYSE Arca, Cboe BZX
+
+// Yahoo symbol suffix to Wikidata stock exchange items.
+export const EXCHANGES = {
+  '': US,
+  TO: ['Q818723'], V: ['Q7671764'],
+  L: ['Q171240'], IL: ['Q171240'], IR: ['Q144458'],
+  PA: ['Q2385849'], AS: ['Q478720'], BR: ['Q1146518'], LS: ['Q2415561'],
+  DE: ['Q819468', 'Q151139', 'Q157852'], F: ['Q151139', 'Q157852'],
+  SW: ['Q661834'], MI: ['Q936563'], MC: ['Q617426'], VI: ['Q698535'],
+  ST: ['Q1019992'], CO: ['Q1019983'], HE: ['Q581755'], OL: ['Q909158'],
+  T: ['Q217475'], HK: ['Q496672'], KS: ['Q495364', 'Q495372'], SI: ['Q1515558'],
+  AX: ['Q732670'], NZ: ['Q627019'], BO: ['Q638398'], NS: ['Q638740'],
+  JO: ['Q627514'], SA: ['Q796297'], MX: ['Q891559']
+}
+
+// "BRK-B" is "BRK.B" on Wikidata; "0700.HK" may be "700".
+export function listing(symbol) {
+  const match = /^(.+?)(?:\.([A-Z]{1,2}))?$/.exec(String(symbol).toUpperCase())
+  if (!match) return null
+  const exchanges = EXCHANGES[match[2] ?? '']
+  if (!exchanges) return null
+  const ticker = match[1]
+  const tickers = [...new Set([ticker, ticker.replace(/-/g, '.'), ticker.replace(/^0+(?=\d)/, '')])]
+  return { ticker, tickers, exchanges, us: !match[2] }
+}
+
+const quote = (value) => `"${String(value).replace(/[^A-Z0-9.\-]/gi, '')}"`
+
+export function wikidataQuery(asset) {
+  const where = asset.isin
+    ? `?item wdt:P946 ${quote(asset.isin)} .`
+    : (() => {
+        const found = listing(asset.provider_id)
+        return `VALUES ?t { ${found.tickers.map(quote).join(' ')} }
+  VALUES ?ex { ${found.exchanges.map((id) => `wd:${id}`).join(' ')} }
+  ?item p:P414 ?listing . ?listing pq:P249 ?t ; ps:P414 ?ex .
+  FILTER NOT EXISTS { ?listing pq:P582 ?ended }`
+      })()
+  return `SELECT DISTINCT ?item ?countryLabel ?hqCountryLabel ?usTicker WHERE {
+  ${where}
+  OPTIONAL { ?item wdt:P17 ?country }
+  OPTIONAL { ?item wdt:P159/wdt:P17 ?hqCountry }
+  OPTIONAL { ?item p:P414 ?us . ?us ps:P414 ?usEx ; pq:P249 ?usTicker .
+    VALUES ?usEx { ${US.map((id) => `wd:${id}`).join(' ')} } FILTER NOT EXISTS { ?us pq:P582 ?usEnded } }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
+}`
+}
+
+// One company or nothing: two companies on the same ticker is a guess.
+export function parseWikidata(answer, ticker = null) {
+  const rows = answer?.results?.bindings ?? []
+  const items = new Set(rows.map((row) => row.item?.value))
+  if (items.size !== 1) return { country: null, usTickers: [] }
+  const values = (name) => [...new Set(rows.map((row) => row[name]?.value).filter(Boolean))]
+  const countries = values('countryLabel')
+  const hq = values('hqCountryLabel')
+  const usTickers = values('usTicker')
+  return {
+    country: countries.length === 1 ? countries[0] : hq.length === 1 ? hq[0] : null,
+    // The asked-for ticker first; other share classes after it.
+    usTickers: usTickers.includes(ticker) ? [ticker, ...usTickers.filter((entry) => entry !== ticker)] : usTickers
+  }
+}
+
+export function parseNasdaq(answer) {
+  const sector = answer?.data?.Sector?.value
+  return typeof sector === 'string' && sector.trim() ? sector.trim() : null
+}
+
+export function createProfileProvider(fetchImpl = fetch) {
+  async function wikidata(asset, ticker) {
+    const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(wikidataQuery(asset))}`
+    return parseWikidata(await fetchJson(fetchImpl, 'Wikidata', url, { ...AGENT, Accept: 'application/sparql-results+json' }), ticker)
+  }
+
+  async function nasdaq(ticker) {
+    const url = `https://api.nasdaq.com/api/company/${encodeURIComponent(ticker)}/company-profile`
+    return parseNasdaq(await fetchJson(fetchImpl, 'Nasdaq', url, AGENT))
+  }
+
+  // Yahoo stocks only; anything else has no single country or sector.
+  async function lookup(asset) {
+    const found = listing(asset.provider_id)
+    if (asset.provider !== 'yahoo' || asset.kind !== 'stock' || (!found && !asset.isin)) return { country: null, sector: null }
+    const { country, usTickers } = await wikidata(asset, found?.ticker ?? null)
+    const tickers = usTickers.length ? usTickers : found?.us ? [found.ticker] : []
+    // Nasdaq misses some share classes (BRK.B but not BRK.A); try each.
+    for (const ticker of tickers.slice(0, 3)) {
+      const sector = await nasdaq(ticker.replace(/-/g, '.')).catch((error) => {
+        if (/not found/.test(error.message)) return null
+        throw error
+      })
+      if (sector) return { country, sector }
+    }
+    return { country, sector: null }
+  }
+
+  return { lookup }
+}

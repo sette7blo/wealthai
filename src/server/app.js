@@ -16,6 +16,7 @@ import { createMarketDataRoutes } from './market-data/routes.js'
 import { createYahooProvider } from './market-data/yahoo.js'
 import { createCoinGeckoProvider } from './market-data/coingecko.js'
 import { createFrankfurterProvider } from './market-data/frankfurter.js'
+import { createProfileProvider } from './market-data/profiles.js'
 import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
 import { createBackupService } from './backup/service.js'
@@ -29,7 +30,8 @@ export function defaultProviders(config, fetchImpl = fetch) {
   return {
     yahoo: createYahooProvider(fetchImpl),
     coingecko: createCoinGeckoProvider(fetchImpl, { apiKey: config.marketData.coingeckoApiKey }),
-    fx: createFrankfurterProvider(fetchImpl)
+    fx: createFrankfurterProvider(fetchImpl),
+    profile: createProfileProvider(fetchImpl)
   }
 }
 
@@ -76,6 +78,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     enabled: config.marketData.enabled,
     listAssets: () => assetService.rows(),
     getAsset: (id) => assetService.getRow(id),
+    unprofiledAssets: () => assetService.unprofiled(),
+    fillProfile: (id, profile) => assetService.fillProfile(id, profile),
     firstTradeDates: () => transactionService.firstDates(),
     earliestTradeDate: () => transactionService.earliestDate(),
     pauseMs,

@@ -12,7 +12,7 @@ const STATUS_KEY = 'marketData.lastRun'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const SOURCES = new Set(['yahoo', 'coingecko'])
 
-export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, firstTradeDates, earliestTradeDate, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
+export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, firstTradeDates, earliestTradeDate, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
   const prices = createPriceRepository(db)
   const fxRates = createFxRateRepository(db)
   const settings = createSettingsRepository(db)
@@ -71,6 +71,19 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     }
   }
 
+  // Each stock's country and sector, looked up once. A source that fails is
+  // tried again next run; one that knows nothing is not.
+  async function refreshProfiles(assetIds, errors) {
+    if (!providers.profile) return
+    for (const asset of unprofiledAssets().filter((entry) => !assetIds || assetIds.includes(Number(entry.id)))) {
+      try {
+        fillProfile(Number(asset.id), await providers.profile.lookup(asset))
+      } catch (error) {
+        errors.push({ assetId: Number(asset.id), symbol: asset.symbol, message: error.message })
+      }
+    }
+  }
+
   async function run(assetIds) {
     const startedAt = new Date().toISOString()
     const errors = []
@@ -83,6 +96,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
       if (index > 0 && asset.provider === 'coingecko') await pause(pauseMs)
       if (await refreshAsset(asset, firstDates, errors)) updated++
     }
+    await refreshProfiles(assetIds, errors)
     const status = { startedAt, finishedAt: new Date().toISOString(), assets: assets.length, updated, errors }
     if (!assetIds) settings.setMany([[STATUS_KEY, status]])
     return status

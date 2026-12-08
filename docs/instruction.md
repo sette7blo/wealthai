@@ -22,7 +22,7 @@ Wealthai tracks; it does not advise, trade or connect to a broker account.
   its own currency, both converted at ECB rates.
 - Free public sources for prices, behind swappable providers; any price can be
   set by hand, and a missing price is shown as missing, never as zero.
-- Privacy: only symbols are sent to price sources. Privacy mode hides amounts
+- Privacy: only symbols and ISINs are sent to price and profile sources. Privacy mode hides amounts
   on screen.
 - No login. Meant for a home network or behind the owner's reverse proxy.
 
@@ -58,7 +58,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   - `manual`: described by hand, priced by hand.
 - An asset can be added once per provider id; a second add answers 409 with the
   id of the existing one.
-- Country and sector are set by hand and feed the allocation (9.3).
+- Country and sector feed the allocation (9.3). For a Yahoo stock they are
+  looked up once (6) and fill only empty fields; anything typed by hand stays.
+  ETFs, funds and coins have no single country or sector and are set by hand.
 - An asset with transactions cannot be deleted.
 
 ## 6. Market data
@@ -72,6 +74,11 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 - Refreshes run at startup, every four hours, when an asset is added, and when a
   transaction is recorded for an asset. Settings can start one. Only one runs at
   a time; a full refresh asked for during another full one shares it.
+- Each Yahoo stock not yet looked up gets its country from Wikidata (by ISIN,
+  or by ticker on the exchange its Yahoo suffix names; nothing when two
+  companies match) and its sector from Nasdaq's company profile (by its US
+  ticker, so a share listed only outside the US gets a country alone). A stock
+  is looked up once; a source that fails is tried again on the next refresh.
 - A failing source never stops the others. The last full run is kept with its
   errors per asset and shown in Settings.
 - A manual close for a day wins over a fetched one and is never overwritten.

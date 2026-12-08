@@ -18,6 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - CSV import with a preview, broker column and type names, decimal commas, and duplicate detection.
 - Daily prices and ECB exchange rates, fetched at start, every four hours and when assets or trades are added; manual prices win over fetched ones.
 - Overview, Holdings, asset pages with a price chart, Activity, Accounts and Settings, in one base currency, with realized and unrealized results, fees, dividends and allocation by class, account, currency, country and sector.
+- A stock's country (Wikidata) and sector (Nasdaq) are filled in on their own, once; values typed by hand stay.
 - Each account is shown in its own currency (value, cost, unrealized); the whole portfolio is totalled in the base currency.
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.

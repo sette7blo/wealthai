@@ -88,5 +88,8 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
     repository.remove(id)
   }
 
-  return { listAssets, rows, getRow, getAsset, findBySymbol, createAsset, updateAsset, deleteAsset }
+  const unprofiled = () => repository.unprofiled()
+  const fillProfile = (id, profile) => repository.fillProfile(id, profile)
+
+  return { listAssets, rows, getRow, getAsset, findBySymbol, createAsset, updateAsset, deleteAsset, unprofiled, fillProfile }
 }

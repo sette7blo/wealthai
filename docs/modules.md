@@ -13,7 +13,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Profile | `src/server/profile/` | `createProfileService`: `getProfile`, `updateProfile` | instruction.md 3 |
 | Accounts | `src/server/accounts/` | `createAccountService`, `toAccount`, `ACCOUNT_KINDS` | 4 |
 | Assets | `src/server/assets/` | `createAssetService`, `toAsset` | 5 |
-| Market data | `src/server/market-data/` | `createMarketDataService` (`refresh`, `quotes`, `fxTable`, `setPrice`), providers `yahoo.js`, `coingecko.js`, `frankfurter.js`, pure `fx.js` | 6 |
+| Market data | `src/server/market-data/` | `createMarketDataService` (`refresh`, `quotes`, `fxTable`, `setPrice`), providers `yahoo.js`, `coingecko.js`, `frankfurter.js`, `profiles.js` (Wikidata country, Nasdaq sector), pure `fx.js` | 6 |
 | Transactions | `src/server/transactions/` | `createTransactionService`; pure `ledger.js` (`replay`), `validation.js`, `csv.js`, `import.js` | 7, 8 |
 | Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`); pure `allocation.js` | 9 |
 | Backup | `src/server/backup/` | `createBackupService` | security.md 9 |

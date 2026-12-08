@@ -22,7 +22,18 @@ export function createAssetRepository(db) {
     return get(id)
   }
 
+  // Stocks never looked up for their country and sector.
+  const unprofiled = () => db.prepare(`SELECT ${COLUMNS} FROM assets WHERE provider = 'yahoo' AND kind = 'stock' AND profile_checked_at IS NULL ORDER BY id`).all()
+
+  // Fills only what is empty: a value typed by hand stays.
+  function fillProfile(id, { country, sector }) {
+    db.prepare(`
+      UPDATE assets SET country = COALESCE(country, ?), sector = COALESCE(sector, ?), profile_checked_at = datetime('now')
+      WHERE id = ?
+    `).run(country ?? null, sector ?? null, id)
+  }
+
   const remove = (id) => db.prepare('DELETE FROM assets WHERE id = ?').run(id).changes > 0
 
-  return { list, get, findBySource, findBySymbol, insert, update, remove }
+  return { list, get, findBySource, findBySymbol, insert, update, unprofiled, fillProfile, remove }
 }

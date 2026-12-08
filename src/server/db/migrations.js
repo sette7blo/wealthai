@@ -112,6 +112,14 @@ export const MIGRATIONS = [
         );
       `)
     }
+  },
+  {
+    version: 3,
+    name: 'asset profiles',
+    up(db) {
+      // When a stock's country and sector were last looked up; null = never.
+      db.exec('ALTER TABLE assets ADD COLUMN profile_checked_at TEXT')
+    }
   }
 ]
 
