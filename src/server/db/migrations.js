@@ -120,6 +120,27 @@ export const MIGRATIONS = [
       // When a stock's country and sector were last looked up; null = never.
       db.exec('ALTER TABLE assets ADD COLUMN profile_checked_at TEXT')
     }
+  },
+  {
+    version: 4,
+    name: 'asset logos',
+    up(db) {
+      db.exec(`
+        ALTER TABLE assets ADD COLUMN website TEXT;
+
+        -- One image per asset, fetched once. data NULL: looked for, none found.
+        CREATE TABLE asset_logos (
+          asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+          mime TEXT,
+          data BLOB,
+          fetched_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+
+        -- Stocks looked up before websites were kept are looked up again;
+        -- only empty fields are filled, so nothing typed by hand changes.
+        UPDATE assets SET profile_checked_at = NULL;
+      `)
+    }
   }
 ]
 

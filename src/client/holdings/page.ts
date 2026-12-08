@@ -1,6 +1,7 @@
 // Holdings: every position, all accounts added together, with what it cost,
 // what it is worth and its share. instruction.md 10.2.
 import type { PageContext } from '../app/pages.js'
+import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
 import { amount, pct, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
@@ -18,7 +19,7 @@ function row(holding: Holding, base: string, navigate: (path: string) => void, c
   const href = `/assets/${holding.asset.id}`
   const unrealizedPct = holding.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null
   const tr = el('tr', {},
-    el('td', {}, el('span', { class: 'asset-cell' }, el('a', { href, text: holding.asset.symbol }), el('small', { text: holding.asset.name }))),
+    el('td', {}, el('span', { class: 'asset-line' }, assetMark(holding.asset, 'small'), el('span', { class: 'asset-cell' }, el('a', { href, text: holding.asset.symbol }), el('small', { text: holding.asset.name })))),
     el('td', { class: 'col-wide' }, el('span', { class: 'kind-badge', text: kindLabel(holding.asset.kind) })),
     el('td', { class: 'num col-wide', text: closed ? '—' : quantity(holding.quantity) }),
     el('td', { class: 'num col-wide', text: money(holding.averagePrice, holding.asset.currency, { isPrice: true }) }),

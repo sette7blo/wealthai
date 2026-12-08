@@ -1,6 +1,6 @@
-// Company profile for a stock: its country from Wikidata (by ISIN, or by
-// ticker on the exchange its Yahoo suffix names) and its sector from Nasdaq's
-// company profile (by its US ticker). Both are free and keyless. Nasdaq knows
+// Company profile for a stock: its country and website from Wikidata (by ISIN,
+// or by ticker on the exchange its Yahoo suffix names) and its sector from
+// Nasdaq's company profile (by its US ticker; its site when Wikidata has none). Both are free and keyless. Nasdaq knows
 // only US listings, so a share listed only abroad gets its country alone.
 import { fetchJson } from './fetch-json.js'
 
@@ -46,10 +46,11 @@ export function wikidataQuery(asset) {
   ?item p:P414 ?listing . ?listing pq:P249 ?t ; ps:P414 ?ex .
   FILTER NOT EXISTS { ?listing pq:P582 ?ended }`
       })()
-  return `SELECT DISTINCT ?item ?countryLabel ?hqCountryLabel ?usTicker WHERE {
+  return `SELECT DISTINCT ?item ?countryLabel ?hqCountryLabel ?usTicker ?site WHERE {
   ${where}
   OPTIONAL { ?item wdt:P17 ?country }
   OPTIONAL { ?item wdt:P159/wdt:P17 ?hqCountry }
+  OPTIONAL { ?item wdt:P856 ?site }
   OPTIONAL { ?item p:P414 ?us . ?us ps:P414 ?usEx ; pq:P249 ?usTicker .
     VALUES ?usEx { ${US.map((id) => `wd:${id}`).join(' ')} } FILTER NOT EXISTS { ?us pq:P582 ?usEnded } }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
@@ -60,7 +61,7 @@ export function wikidataQuery(asset) {
 export function parseWikidata(answer, ticker = null) {
   const rows = answer?.results?.bindings ?? []
   const items = new Set(rows.map((row) => row.item?.value))
-  if (items.size !== 1) return { country: null, usTickers: [] }
+  if (items.size !== 1) return { country: null, usTickers: [], website: null }
   const values = (name) => [...new Set(rows.map((row) => row[name]?.value).filter(Boolean))]
   const countries = values('countryLabel')
   const hq = values('hqCountryLabel')
@@ -68,13 +69,34 @@ export function parseWikidata(answer, ticker = null) {
   return {
     country: countries.length === 1 ? countries[0] : hq.length === 1 ? hq[0] : null,
     // The asked-for ticker first; other share classes after it.
-    usTickers: usTickers.includes(ticker) ? [ticker, ...usTickers.filter((entry) => entry !== ticker)] : usTickers
+    usTickers: usTickers.includes(ticker) ? [ticker, ...usTickers.filter((entry) => entry !== ticker)] : usTickers,
+    website: mainHost(values('site'))
   }
 }
 
+// A company lists a site per country (apple.com/fr/, apple.com.cn): the host
+// most of them share, the shortest on a tie.
+export function mainHost(urls) {
+  const counts = new Map()
+  for (const url of urls) {
+    let host
+    try {
+      host = new URL(url).hostname.toLowerCase().replace(/^www\./, '')
+    } catch {
+      continue
+    }
+    counts.set(host, (counts.get(host) ?? 0) + 1)
+  }
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0]?.[0] ?? null
+}
+
 export function parseNasdaq(answer) {
-  const sector = answer?.data?.Sector?.value
-  return typeof sector === 'string' && sector.trim() ? sector.trim() : null
+  const value = (name) => {
+    const found = answer?.data?.[name]?.value
+    return typeof found === 'string' && found.trim() ? found.trim() : null
+  }
+  const site = value('CompanyUrl')
+  return { sector: value('Sector'), website: site ? mainHost([/^https?:\/\//i.test(site) ? site : `https://${site}`]) : null }
 }
 
 export function createProfileProvider(fetchImpl = fetch) {
@@ -91,18 +113,20 @@ export function createProfileProvider(fetchImpl = fetch) {
   // Yahoo stocks only; anything else has no single country or sector.
   async function lookup(asset) {
     const found = listing(asset.provider_id)
-    if (asset.provider !== 'yahoo' || asset.kind !== 'stock' || (!found && !asset.isin)) return { country: null, sector: null }
-    const { country, usTickers } = await wikidata(asset, found?.ticker ?? null)
+    if (asset.provider !== 'yahoo' || asset.kind !== 'stock' || (!found && !asset.isin)) return { country: null, sector: null, website: null }
+    const { country, usTickers, website } = await wikidata(asset, found?.ticker ?? null)
     const tickers = usTickers.length ? usTickers : found?.us ? [found.ticker] : []
     // Nasdaq misses some share classes (BRK.B but not BRK.A); try each.
+    let site = website
     for (const ticker of tickers.slice(0, 3)) {
-      const sector = await nasdaq(ticker.replace(/-/g, '.')).catch((error) => {
-        if (/not found/.test(error.message)) return null
+      const profile = await nasdaq(ticker.replace(/-/g, '.')).catch((error) => {
+        if (/not found/.test(error.message)) return { sector: null, website: null }
         throw error
       })
-      if (sector) return { country, sector }
+      site ??= profile.website
+      if (profile.sector) return { country, sector: profile.sector, website: site }
     }
-    return { country, sector: null }
+    return { country, sector: null, website: site }
   }
 
   return { lookup }

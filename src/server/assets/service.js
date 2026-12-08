@@ -19,19 +19,42 @@ export function toAsset(row) {
     providerId: row.provider_id,
     isin: row.isin ?? null,
     country: row.country ?? null,
-    sector: row.sector ?? null
+    sector: row.sector ?? null,
+    website: row.website ?? null,
+    // Versioned so a browser drops its cached copy when the logo changes.
+    logo: row.logo_at ? `/api/assets/${row.id}/logo?v=${encodeURIComponent(row.logo_at)}` : null
   }
+}
+
+// A site's address, kept as its bare host: "https://www.amazon.com/" is
+// "amazon.com". Anything that is not a plain public host name is refused.
+export function websiteHost(value) {
+  if (value === null || value === undefined || value === '') return null
+  const textValue = String(value).trim().toLowerCase()
+  let host
+  try {
+    host = new URL(/^[a-z]+:\/\//.test(textValue) ? textValue : `https://${textValue}`).hostname
+  } catch {
+    return undefined
+  }
+  host = host.replace(/^www\./, '')
+  return /^(?=.{4,100}$)([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(host) ? host : undefined
 }
 
 function details(input, current = {}) {
   return {
     isin: input.isin === undefined ? current.isin ?? null : text(input.isin, 'isin', { max: 12 })?.toUpperCase() ?? null,
     country: input.country === undefined ? current.country ?? null : text(input.country, 'country', { max: 60 }),
-    sector: input.sector === undefined ? current.sector ?? null : text(input.sector, 'sector', { max: 60 })
+    sector: input.sector === undefined ? current.sector ?? null : text(input.sector, 'sector', { max: 60 }),
+    website: input.website === undefined ? current.website ?? null : (() => {
+      const host = websiteHost(input.website)
+      if (host === undefined) throw httpError('website must be a site address, like amazon.com', 400)
+      return host
+    })()
   }
 }
 
-export function createAssetService(db, { describe, countTransactions, onCreated = () => {} }) {
+export function createAssetService(db, { describe, countTransactions, onCreated = () => {}, onWebsiteChanged = () => {} }) {
   const repository = createAssetRepository(db)
 
   const listAssets = () => repository.list().map(toAsset)
@@ -74,12 +97,19 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
 
   function updateAsset(id, input = {}) {
     const current = getAsset(id)
-    return toAsset(repository.update(id, {
+    const updated = toAsset(repository.update(id, {
       symbol: input.symbol === undefined ? current.symbol : text(input.symbol, 'symbol', { max: 40, required: true }).toUpperCase(),
       name: input.name === undefined ? current.name : text(input.name, 'name', { max: 120, required: true }),
       kind: input.kind === undefined ? current.kind : oneOf(input.kind, 'kind', ASSET_KINDS),
       ...details(input, current)
     }))
+    // A new site means a new logo: look again, now.
+    if (updated.website !== current.website) {
+      repository.forgetLogo(id)
+      onWebsiteChanged(id)
+      return getAsset(id)
+    }
+    return updated
   }
 
   function deleteAsset(id) {
@@ -90,6 +120,15 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
 
   const unprofiled = () => repository.unprofiled()
   const fillProfile = (id, profile) => repository.fillProfile(id, profile)
+  const unlogoed = () => repository.unlogoed()
+  const saveLogo = (id, logo) => repository.saveLogo(id, logo)
 
-  return { listAssets, rows, getRow, getAsset, findBySymbol, createAsset, updateAsset, deleteAsset, unprofiled, fillProfile }
+  function getLogo(id) {
+    getAsset(id)
+    const found = repository.logo(id)
+    if (!found) throw httpError('No logo for this asset', 404)
+    return found
+  }
+
+  return { listAssets, rows, getRow, getAsset, findBySymbol, createAsset, updateAsset, deleteAsset, unprofiled, fillProfile, unlogoed, saveLogo, getLogo }
 }

@@ -19,7 +19,8 @@ export function quiet(run) {
 }
 
 // closes: { 'VWCE.DE': [{ date, close }] }; rates: [{ currency, date, perEur }];
-// profiles: { AAPL: { country, sector } }
+// profiles: { AAPL: { country, sector, website } }
+export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52])
 export function fakeProviders({ closes = {}, rates = [], profiles = {}, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
@@ -52,6 +53,14 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, fail = n
         calls.push({ source: 'profile', id: asset.provider_id })
         if (fail.has('profile')) throw Object.assign(new Error('Wikidata: could not be reached'), { statusCode: 502 })
         return profiles[asset.provider_id] ?? { country: null, sector: null }
+      }
+    },
+    logo: {
+      // Any website or coin has a logo; 'none.example' has none.
+      logo: async (asset) => {
+        calls.push({ source: 'logo', id: asset.provider_id, website: asset.website })
+        if (fail.has('logo')) throw Object.assign(new Error('Site icons: could not be reached'), { statusCode: 502 })
+        return asset.website === 'none.example' ? null : { mime: 'image/png', data: PNG }
       }
     },
     fx: {

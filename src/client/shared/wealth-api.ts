@@ -28,6 +28,9 @@ export interface Asset {
   isin: string | null
   country: string | null
   sector: string | null
+  website: string | null
+  // Served by Wealthai; null when none was found.
+  logo: string | null
 }
 
 export interface Transaction {

@@ -1,6 +1,7 @@
 // Overview: what the portfolio is worth, what it has made and how it is
 // spread. instruction.md 10.1.
 import type { PageContext } from '../app/pages.js'
+import { assetMark } from '../shared/asset-mark.js'
 import { allocationChart } from '../shared/charts.js'
 import { el } from '../shared/dom.js'
 import { amount, pct, statTile, warningsNote } from '../shared/figures.js'
@@ -62,7 +63,7 @@ function allocationPanel(data: Summary): HTMLElement {
 function topHoldings(data: Summary): HTMLElement {
   const rows = data.holdings.map((holding) => el('li', {},
     el('a', { class: 'top-holding', href: `/assets/${holding.asset.id}` },
-      el('span', { class: 'asset-cell' }, el('strong', { text: holding.asset.symbol }), el('small', { text: holding.asset.name })),
+      el('span', { class: 'asset-line' }, assetMark(holding.asset, 'small'), el('span', { class: 'asset-cell' }, el('strong', { text: holding.asset.symbol }), el('small', { text: holding.asset.name }))),
       el('span', { class: 'top-holding-figures' },
         el('span', { class: 'num', text: money(holding.valueBase, data.currency) }),
         el('span', { class: 'cell-sub' }, pct(holding.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null, { signed: true, toned: true }), ` · ${percent(holding.weight ?? null)}`)))))

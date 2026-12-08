@@ -1,6 +1,7 @@
 import { readJsonBody, sendJson } from '../shared/http.js'
 
 const ASSET = /^\/api\/assets\/(\d+)$/
+const LOGO = /^\/api\/assets\/(\d+)\/logo$/
 
 export function createAssetRoutes(service) {
   async function handle(req, res, url) {
@@ -20,6 +21,25 @@ export function createAssetRoutes(service) {
         return true
       }
       sendJson(res, 405, { error: 'Method not allowed' })
+      return true
+    }
+    const logo = LOGO.exec(url.pathname)
+    if (logo) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendJson(res, 405, { error: 'Method not allowed' })
+        return true
+      }
+      const { mime, data } = service.getLogo(Number(logo[1]))
+      // Stored bytes were checked to be a raster image; the headers keep a
+      // browser from reading them as anything else.
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': data.length,
+        'Cache-Control': 'private, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'"
+      })
+      res.end(req.method === 'HEAD' ? undefined : Buffer.from(data))
       return true
     }
     const match = ASSET.exec(url.pathname)

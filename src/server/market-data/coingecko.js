@@ -35,7 +35,8 @@ export function createCoinGeckoProvider(fetchImpl = fetch, { apiKey = '' } = {})
   async function describe(id, currency = 'USD') {
     const answer = await fetchJson(fetchImpl, SOURCE, `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false`, headers)
     if (typeof answer?.id !== 'string') throw sourceError(SOURCE, 'no such coin')
-    return { symbol: String(answer.symbol || id).toUpperCase(), name: answer.name || id, kind: 'crypto', currency }
+    const image = answer.image?.large ?? answer.image?.small ?? null
+    return { symbol: String(answer.symbol || id).toUpperCase(), name: answer.name || id, kind: 'crypto', currency, image: typeof image === 'string' ? image : null }
   }
 
   async function history(asset, from) {

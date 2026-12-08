@@ -58,3 +58,12 @@
 @media (max-width: 459px) {
   .form-grid { grid-template-columns: 1fr; }
 }
+
+/* Asset logos sit on a white tile in both themes: most are drawn for white. */
+.asset-mark { display: inline-grid; flex: none; place-items: center; overflow: hidden; border: var(--border-subtle); border-radius: var(--radius-md); background: #fff; color: var(--color-muted-strong); font-weight: var(--weight-bold); letter-spacing: 0.02em; line-height: 1; }
+.asset-mark img { display: block; width: 72%; height: 72%; object-fit: contain; }
+.asset-mark--small { width: 28px; height: 28px; border-radius: var(--radius-sm); font-size: 0.66rem; }
+.asset-mark--medium { width: 36px; height: 36px; font-size: 0.74rem; }
+.asset-mark--large { width: 52px; height: 52px; font-size: 0.95rem; border-radius: var(--radius-lg); }
+.asset-mark--initials { background: var(--color-utility); }
+.asset-line { display: flex; gap: 10px; align-items: center; min-width: 0; }

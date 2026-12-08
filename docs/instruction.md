@@ -22,7 +22,8 @@ Wealthai tracks; it does not advise, trade or connect to a broker account.
   its own currency, both converted at ECB rates.
 - Free public sources for prices, behind swappable providers; any price can be
   set by hand, and a missing price is shown as missing, never as zero.
-- Privacy: only symbols and ISINs are sent to price and profile sources. Privacy mode hides amounts
+- Privacy: only symbols, ISINs and company websites are sent to price, profile
+  and logo sources. Privacy mode hides amounts
   on screen.
 - No login. Meant for a home network or behind the owner's reverse proxy.
 
@@ -48,7 +49,12 @@ bank, a pension, or other.
 An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 
 - Fields: symbol, name, kind, currency, provider, provider id, ISIN, country,
-  sector.
+  sector, website (kept as a bare host, like `amazon.com`), and a logo.
+- The logo is the website's square icon (Google's favicon service), or a coin's
+  image from CoinGecko. The server fetches it once, keeps it in the database
+  and serves it from `/api/assets/:id/logo`; the browser never asks a third
+  party. Only PNG, JPEG, GIF, WebP and ICO are kept, never SVG. Changing the
+  website fetches a new one. Without a logo the asset shows its initials.
 - Providers:
   - `yahoo`: stocks, ETFs, funds. Found through Yahoo Finance search; name,
     kind and trading currency come from the source. European listings carry an
@@ -74,7 +80,7 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 - Refreshes run at startup, every four hours, when an asset is added, and when a
   transaction is recorded for an asset. Settings can start one. Only one runs at
   a time; a full refresh asked for during another full one shares it.
-- Each Yahoo stock not yet looked up gets its country from Wikidata (by ISIN,
+- Each Yahoo stock not yet looked up gets its country and website from Wikidata (by ISIN,
   or by ticker on the exchange its Yahoo suffix names; nothing when two
   companies match) and its sector from Nasdaq's company profile (by its US
   ticker, so a share listed only outside the US gets a country alone). A stock

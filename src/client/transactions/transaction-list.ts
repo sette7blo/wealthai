@@ -1,5 +1,6 @@
 // Transactions as rows, newest first, grouped by month. Used by Activity and
 // by the asset page.
+import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
 import { money, quantity, shortDate } from '../shared/money.js'
 import { TYPE_LABELS, type Account, type Asset, type Transaction } from '../shared/wealth-api.js'
@@ -51,7 +52,7 @@ export function transactionList(transactions: Transaction[], lookup: { accounts:
       const text = describe(t, asset)
       const meta = [shortDate(t.date), options.showAccount === false ? '' : lookup.accounts.get(t.accountId)?.name ?? '', t.imported ? 'imported' : ''].filter(Boolean).join(' · ')
       const button = el('button', { type: 'button', class: 'tx-row' },
-        el('span', { class: `tx-type tx-type--${t.type}`, text: TYPE_LABELS[t.type].slice(0, 1) }),
+        asset ? assetMark(asset) : el('span', { class: `tx-type tx-type--${t.type}`, text: TYPE_LABELS[t.type].slice(0, 1) }),
         el('span', { class: 'tx-copy' }, el('strong', { text: text.title }), el('small', { text: [text.detail, meta].filter(Boolean).join(' · ') }), t.note ? el('small', { class: 'tx-note', text: t.note }) : null),
         el('span', { class: 'tx-total num', text: text.total }))
       button.addEventListener('click', () => onOpen(t))

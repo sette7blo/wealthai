@@ -12,7 +12,7 @@ const STATUS_KEY = 'marketData.lastRun'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const SOURCES = new Set(['yahoo', 'coingecko'])
 
-export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, firstTradeDates, earliestTradeDate, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
+export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
   const prices = createPriceRepository(db)
   const fxRates = createFxRateRepository(db)
   const settings = createSettingsRepository(db)
@@ -84,6 +84,20 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     }
   }
 
+  // Each asset's logo, looked for once; a source that fails is tried again.
+  async function refreshLogos(assetIds, errors) {
+    if (!providers.logo) return
+    const wanted = unlogoedAssets().filter((entry) => !assetIds || assetIds.includes(Number(entry.id)))
+    for (const [index, asset] of wanted.entries()) {
+      if (index > 0 && asset.provider === 'coingecko') await pause(pauseMs)
+      try {
+        saveLogo(Number(asset.id), await providers.logo.logo(asset))
+      } catch (error) {
+        errors.push({ assetId: Number(asset.id), symbol: asset.symbol, message: error.message })
+      }
+    }
+  }
+
   async function run(assetIds) {
     const startedAt = new Date().toISOString()
     const errors = []
@@ -97,6 +111,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
       if (await refreshAsset(asset, firstDates, errors)) updated++
     }
     await refreshProfiles(assetIds, errors)
+    await refreshLogos(assetIds, errors)
     const status = { startedAt, finishedAt: new Date().toISOString(), assets: assets.length, updated, errors }
     if (!assetIds) settings.setMany([[STATUS_KEY, status]])
     return status

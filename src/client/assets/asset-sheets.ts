@@ -24,11 +24,13 @@ export function openEditAsset(asset: Asset, onSaved: (asset: Asset) => void): vo
   const isin = el('input', { class: 'input', value: asset.isin ?? '', maxlength: 12, placeholder: 'IE00BK5BQT80' })
   const country = el('input', { class: 'input', value: asset.country ?? '', maxlength: 60, placeholder: 'United States' })
   const sector = el('input', { class: 'input', value: asset.sector ?? '', maxlength: 60, placeholder: 'Technology' })
+  const website = el('input', { class: 'input', value: asset.website ?? '', maxlength: 120, placeholder: 'amazon.com', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false' })
   const message = el('p', { class: 'field-error', role: 'alert' })
   const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save' })
   const form = el('form', { class: 'form-grid' },
     field('Name', name, undefined, true), field('Class', kind), field('ISIN', isin),
     field('Country', country, 'For the allocation by country. A world ETF can say "Global".'), field('Sector', sector),
+    field('Website', website, 'The logo is this site\'s icon. Change it to fetch another.', true),
     el('div', { class: 'field--wide' }, message))
   const dialog = openSheet({ title: `Edit ${asset.symbol}`, content: form, footer: [save] })
   save.setAttribute('form', 'edit-asset')
@@ -37,7 +39,7 @@ export function openEditAsset(asset: Asset, onSaved: (asset: Asset) => void): vo
     event.preventDefault()
     save.disabled = true
     try {
-      const saved = await updateAsset(asset.id, { name: name.value, kind: kind.value as Asset['kind'], isin: isin.value || null, country: country.value || null, sector: sector.value || null })
+      const saved = await updateAsset(asset.id, { name: name.value, kind: kind.value as Asset['kind'], isin: isin.value || null, country: country.value || null, sector: sector.value || null, website: website.value || null })
       dialog.close()
       onSaved(saved)
     } catch (error) {

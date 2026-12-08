@@ -4,6 +4,7 @@ import type { PageContext } from '../app/pages.js'
 import { openTransactionSheet } from '../transactions/transaction-sheet.js'
 import { transactionList } from '../transactions/transaction-list.js'
 import { lineChart } from '../shared/charts.js'
+import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
 import { amount, pct, statTile } from '../shared/figures.js'
 import { money, percent, quantity } from '../shared/money.js'
@@ -56,7 +57,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       const holding = position.holding
       const open = holding && holding.quantity > 0
       const unrealizedPct = holding?.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null
-      const details = [asset.name, asset.isin, asset.country, asset.sector].filter(Boolean).join(' · ')
+      const details = [asset.name, asset.isin, asset.country, asset.sector, asset.website].filter(Boolean).join(' · ')
       const remove = el('button', { type: 'button', class: 'button button--small button--danger', text: 'Delete asset' })
       remove.addEventListener('click', async () => {
         if (!window.confirm(`Delete ${asset.symbol} and its prices?`)) return
@@ -69,7 +70,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       })
 
       body.replaceChildren(
-        el('p', { class: 'asset-details muted', text: details }),
+        el('div', { class: 'asset-line asset-intro' }, assetMark(asset, 'large'), el('p', { class: 'asset-details muted', text: details })),
         holding ? el('section', { class: 'stat-grid', 'aria-label': 'Position' },
           statTile('Value', amount(open ? holding.valueBase : 0, base), open ? `${quantity(holding.quantity)} units` : 'sold out'),
           statTile('Price', el('span', { class: 'num', text: money(holding.price, asset.currency, { isPrice: true }) }), holding.averagePrice ? `average cost ${money(holding.averagePrice, asset.currency, { isPrice: true })}` : null),

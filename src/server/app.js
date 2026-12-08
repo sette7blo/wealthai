@@ -17,6 +17,7 @@ import { createYahooProvider } from './market-data/yahoo.js'
 import { createCoinGeckoProvider } from './market-data/coingecko.js'
 import { createFrankfurterProvider } from './market-data/frankfurter.js'
 import { createProfileProvider } from './market-data/profiles.js'
+import { createLogoProvider } from './market-data/logos.js'
 import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
 import { createBackupService } from './backup/service.js'
@@ -27,11 +28,13 @@ import { handleStaticClientRoute } from './shared/static-client.js'
 const READ_METHODS = new Set(['GET', 'HEAD'])
 
 export function defaultProviders(config, fetchImpl = fetch) {
+  const coingecko = createCoinGeckoProvider(fetchImpl, { apiKey: config.marketData.coingeckoApiKey })
   return {
     yahoo: createYahooProvider(fetchImpl),
-    coingecko: createCoinGeckoProvider(fetchImpl, { apiKey: config.marketData.coingeckoApiKey }),
+    coingecko,
     fx: createFrankfurterProvider(fetchImpl),
-    profile: createProfileProvider(fetchImpl)
+    profile: createProfileProvider(fetchImpl),
+    logo: createLogoProvider(fetchImpl, { coinImage: async (id) => (await coingecko.describe(id)).image })
   }
 }
 
@@ -52,6 +55,9 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     countTransactions: (id) => transactionService.countForAsset(id),
     // A new asset gets its prices at once, in the background.
     onCreated: (id) => {
+      if (config.marketData.enabled) marketDataService.refresh({ assetIds: [id] }).catch(() => {})
+    },
+    onWebsiteChanged: (id) => {
       if (config.marketData.enabled) marketDataService.refresh({ assetIds: [id] }).catch(() => {})
     }
   })
@@ -80,6 +86,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     getAsset: (id) => assetService.getRow(id),
     unprofiledAssets: () => assetService.unprofiled(),
     fillProfile: (id, profile) => assetService.fillProfile(id, profile),
+    unlogoedAssets: () => assetService.unlogoed(),
+    saveLogo: (id, logo) => assetService.saveLogo(id, logo),
     firstTradeDates: () => transactionService.firstDates(),
     earliestTradeDate: () => transactionService.earliestDate(),
     pauseMs,
