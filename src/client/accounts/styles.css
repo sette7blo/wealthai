@@ -4,4 +4,5 @@
 .account-title h2 { margin: 0; font-size: var(--text-title); }
 .account-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .account-figures > div { display: grid; gap: 2px; }
+.account-base { font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 .account-card--archived { opacity: 0.7; }

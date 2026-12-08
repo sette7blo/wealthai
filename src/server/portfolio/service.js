@@ -1,5 +1,7 @@
 // The portfolio: positions replayed from transactions, valued at the latest
-// prices and added up in the base currency. Read only. instruction.md 9.
+// prices and added up in one reporting currency: the base currency for the
+// whole portfolio, the account's own currency for one account. The *Base
+// figures are in that reporting currency. Read only. instruction.md 9.
 import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
 
@@ -11,10 +13,10 @@ function finiteOrNull(value) {
 
 export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, fxTable, baseCurrency, toAsset, toAccount }) {
   function compute({ accountId = null } = {}) {
-    const base = baseCurrency()
+    const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
+    const base = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
     const fx = fxTable()
     const toBase = (value, currency, date) => fx.convert(value, currency, base, date) ?? Number.NaN
-    const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
     const prices = quotes()
     const warnings = new Set()
@@ -105,7 +107,8 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     const names = new Map([...accounts.values()].map((row) => [Number(row.id), row.name]))
 
     return {
-      baseCurrency: base,
+      baseCurrency: baseCurrency(),
+      currency: base,
       asOf: open.reduce((latest, holding) => (holding.priceDate && holding.priceDate > latest ? holding.priceDate : latest), '') || null,
       holdings: open.sort((a, b) => (b.valueBase ?? -1) - (a.valueBase ?? -1)),
       closed: holdings.filter((holding) => holding.quantity <= EPSILON),
@@ -132,7 +135,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   function holdings(options = {}) {
     const result = compute(options)
-    return { baseCurrency: result.baseCurrency, asOf: result.asOf, holdings: result.holdings, closed: options.closed ? result.closed : [], warnings: result.warnings }
+    return { baseCurrency: result.baseCurrency, currency: result.currency, asOf: result.asOf, holdings: result.holdings, closed: options.closed ? result.closed : [], warnings: result.warnings }
   }
 
   // One asset across accounts: the consolidated line and each account's part.
@@ -142,7 +145,8 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { baseCurrency: result.baseCurrency, holding, accounts: holding?.accounts.map((entry) => ({ ...entry, account: toAccount(accountRows().find((row) => Number(row.id) === entry.accountId)) })) ?? [] }
   }
 
-  // Each account's value, cost and result.
+  // Each account's value, cost and result in its own currency, plus its value
+  // in the base currency for its share of the whole.
   function accounts() {
     const result = compute()
     const per = new Map()
@@ -159,7 +163,16 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
       baseCurrency: result.baseCurrency,
       accounts: accountRows().map((row) => {
         const figures = per.get(Number(row.id)) ?? { valueBase: 0, costBase: 0, holdings: 0 }
-        return { ...toAccount(row), ...figures, unrealizedBase: figures.valueBase - figures.costBase, share: result.summary.valueBase > 0 ? figures.valueBase / result.summary.valueBase : 0 }
+        const own = figures.holdings ? compute({ accountId: Number(row.id) }).summary : null
+        return {
+          ...toAccount(row),
+          ...figures,
+          unrealizedBase: figures.valueBase - figures.costBase,
+          value: own?.valueBase ?? 0,
+          cost: own?.costBase ?? 0,
+          unrealized: own?.unrealizedBase ?? 0,
+          share: result.summary.valueBase > 0 ? figures.valueBase / result.summary.valueBase : 0
+        }
       })
     }
   }

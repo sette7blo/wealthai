@@ -81,6 +81,8 @@ export type AllocationKey = 'kind' | 'currency' | 'account' | 'country' | 'secto
 
 export interface Summary {
   baseCurrency: string
+  // The currency every *Base figure is in: the account's own when filtered.
+  currency: string
   asOf: string | null
   summary: {
     valueBase: number
@@ -106,6 +108,10 @@ export interface AccountFigures extends Account {
   valueBase: number
   costBase: number
   unrealizedBase: number
+  // In the account's own currency.
+  value: number
+  cost: number
+  unrealized: number
   holdings: number
   share: number
 }
@@ -178,7 +184,7 @@ export const previewImport = async (accountId: number, csv: string): Promise<Imp
 export const commitImport = (accountId: number, csv: string): Promise<{ added: number, duplicates: number }> => request('/api/transactions/import', { method: 'POST', body: { accountId, csv } })
 
 export const getSummary = (account?: number | null): Promise<Summary> => request(`/api/portfolio/summary${query({ account })}`)
-export const getHoldings = (filter: { account?: number | null, closed?: boolean } = {}): Promise<{ baseCurrency: string, asOf: string | null, holdings: Holding[], closed: Holding[], warnings: string[] }> =>
+export const getHoldings = (filter: { account?: number | null, closed?: boolean } = {}): Promise<{ baseCurrency: string, currency: string, asOf: string | null, holdings: Holding[], closed: Holding[], warnings: string[] }> =>
   request(`/api/portfolio/holdings${query({ account: filter.account, closed: filter.closed ? 1 : null })}`)
 export const getAccountFigures = (): Promise<{ baseCurrency: string, accounts: AccountFigures[] }> => request('/api/portfolio/accounts')
 export const getAssetPosition = (id: number): Promise<{ baseCurrency: string, holding: Holding | null, accounts: Array<HoldingAccount & { account: Account }> }> => request(`/api/portfolio/assets/${id}`)

@@ -38,9 +38,9 @@ Where things are. Read the entry for the feature you change, then only its folde
 | GET, POST | `/api/transactions` | `?account=&asset=&type=`, newest first |
 | GET, PATCH, DELETE | `/api/transactions/:id` | |
 | POST | `/api/transactions/import/preview`, `/api/transactions/import` | `{ accountId, csv }` |
-| GET | `/api/portfolio/summary` | `?account=` |
+| GET | `/api/portfolio/summary` | `?account=`; figures in `currency` (the account's when filtered) |
 | GET | `/api/portfolio/holdings` | `?account=&closed=1` |
-| GET | `/api/portfolio/accounts` | per-account figures |
+| GET | `/api/portfolio/accounts` | per-account figures in the account currency, plus `valueBase` |
 | GET | `/api/portfolio/assets/:id` | one asset across accounts |
 | GET, POST, DELETE | `/api/api-keys`, `/api/api-keys/:id`, `/api/api-keys/current` | POST `{ name, scope }` |
 | GET | `/api/backup` | |

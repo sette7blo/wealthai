@@ -18,7 +18,8 @@ Wealthai tracks; it does not advise, trade or connect to a broker account.
 ## 2. Principles
 
 - Transactions are the ledger. Every figure is replayed from them (ADR 003).
-- Totals are in one base currency, converted at ECB rates.
+- The whole portfolio is totalled in one base currency, and each account in
+  its own currency, both converted at ECB rates.
 - Free public sources for prices, behind swappable providers; any price can be
   set by hand, and a missing price is shown as missing, never as zero.
 - Privacy: only symbols are sent to price sources. Privacy mode hides amounts
@@ -134,7 +135,12 @@ both accounts.
 
 ## 9. Portfolio
 
-All figures are replayed from transactions on each request.
+All figures are replayed from transactions on each request. They are in a
+reporting currency: the base currency for the whole portfolio, the account's
+own currency when one account is looked at alone. Responses name it as
+`currency`, next to `baseCurrency`; the accounts list gives each account's
+figures in its own currency and its value in the base currency for its share.
+Below, "base currency" means the reporting currency.
 
 ### 9.1 Holdings
 

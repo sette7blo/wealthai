@@ -120,3 +120,35 @@ test('sold-out positions are listed apart when asked', () => withApp({ providers
   assert.equal(result.holdings.length, 0)
   close(result.closed[0].realizedBase, 20)
 }))
+
+test('an account is reported in its own currency, the whole in the base currency', () => withApp({
+  providers: fakeProviders({
+    closes: { AAPL: [{ date: '2026-12-08', close: 220 }] },
+    rates: [
+      { currency: 'USD', date: '2026-01-02', perEur: 1.25 }, { currency: 'USD', date: '2026-12-08', perEur: 1.1 },
+      { currency: 'CAD', date: '2026-01-02', perEur: 1.5 }, { currency: 'CAD', date: '2026-12-08', perEur: 1.6 }
+    ]
+  })
+}, async ({ ok }) => {
+  await ok('PATCH', '/api/profile', { baseCurrency: 'CAD' })
+  const main = (await ok('POST', '/api/accounts', { name: 'Main', currency: 'USD' })).account
+  const aapl = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'AAPL' })).asset
+  await ok('POST', '/api/transactions', { accountId: main.id, assetId: aapl.id, type: 'buy', date: '2026-01-02', quantity: 5, price: 200 })
+
+  const alone = await ok('GET', `/api/portfolio/summary?account=${main.id}`)
+  assert.equal(alone.currency, 'USD')
+  assert.equal(alone.baseCurrency, 'CAD')
+  close(alone.summary.valueBase, 1100)
+  close(alone.summary.costBase, 1000)
+
+  const whole = await ok('GET', '/api/portfolio/summary')
+  assert.equal(whole.currency, 'CAD')
+  close(whole.summary.valueBase, 1100 / 1.1 * 1.6)
+  close(whole.summary.costBase, 1000 / 1.25 * 1.5)
+
+  const [figures] = (await ok('GET', '/api/portfolio/accounts')).accounts
+  close(figures.value, 1100)
+  close(figures.unrealized, 100)
+  close(figures.valueBase, 1600)
+  close(figures.share, 1)
+}))

@@ -14,22 +14,22 @@ import { getSummary, listAccounts, type Account, type AllocationKey, type Summar
 const ALLOCATIONS: Array<[AllocationKey, string]> = [['kind', 'Asset class'], ['account', 'Account'], ['currency', 'Currency'], ['country', 'Country'], ['sector', 'Sector']]
 let lastAllocation: AllocationKey = 'kind'
 
-function hero(data: Summary): HTMLElement {
-  const { summary, baseCurrency } = data
+function hero(data: Summary, filtered: boolean): HTMLElement {
+  const { summary, currency } = data
   const dayPct = summary.valueBase - summary.dayChangeBase > 0 ? summary.dayChangeBase / (summary.valueBase - summary.dayChangeBase) : null
   const dayTone = tone(summary.dayChangeBase)
   return el('section', { class: 'overview-hero', 'aria-label': 'Portfolio value' },
-    el('span', { class: 'overview-hero-label', text: `Total value, ${baseCurrency}` }),
-    el('strong', { class: 'overview-hero-value num', text: money(summary.valueBase, baseCurrency) }),
+    el('span', { class: 'overview-hero-label', text: `${filtered ? 'Account value' : 'Total value'}, ${currency}` }),
+    el('strong', { class: 'overview-hero-value num', text: money(summary.valueBase, currency) }),
     el('div', { class: 'overview-hero-change' },
       el('span', { class: `overview-delta${dayTone ? ` overview-delta--${dayTone}` : ''}` },
-        el('span', { class: 'num', text: money(summary.dayChangeBase, baseCurrency, { signed: true }) }),
+        el('span', { class: 'num', text: money(summary.dayChangeBase, currency, { signed: true }) }),
         el('span', { class: 'num', text: percent(dayPct, { signed: true }) })),
       el('span', { class: 'muted', text: data.asOf ? `today · prices of ${shortDate(data.asOf)}` : 'no prices yet' })))
 }
 
 function stats(data: Summary): HTMLElement {
-  const { summary: s, baseCurrency: c } = data
+  const { summary: s, currency: c } = data
   const income = s.dividendsBase + s.incomeBase
   return el('section', { class: 'stat-grid', 'aria-label': 'Results' },
     statTile('Invested', amount(s.costBase, c), 'cost of what you hold'),
@@ -46,7 +46,7 @@ function allocationPanel(data: Summary): HTMLElement {
     lastAllocation = key
     const slices = data.allocation[key]
     holder.replaceChildren(slices.length
-      ? allocationChart(slices, data.baseCurrency, `Allocation by ${ALLOCATIONS.find(([k]) => k === key)?.[1].toLowerCase()}`)
+      ? allocationChart(slices, data.currency, `Allocation by ${ALLOCATIONS.find(([k]) => k === key)?.[1].toLowerCase()}`)
       : el('p', { class: 'muted', text: 'Nothing valued yet.' }))
     if ((key === 'country' || key === 'sector') && slices.some((slice) => slice.key === '')) {
       holder.append(el('p', { class: 'field-hint', text: `Set ${key === 'country' ? 'a country' : 'a sector'} on each asset's page to fill this in.` }))
@@ -64,7 +64,7 @@ function topHoldings(data: Summary): HTMLElement {
     el('a', { class: 'top-holding', href: `/assets/${holding.asset.id}` },
       el('span', { class: 'asset-cell' }, el('strong', { text: holding.asset.symbol }), el('small', { text: holding.asset.name })),
       el('span', { class: 'top-holding-figures' },
-        el('span', { class: 'num', text: money(holding.valueBase, data.baseCurrency) }),
+        el('span', { class: 'num', text: money(holding.valueBase, data.currency) }),
         el('span', { class: 'cell-sub' }, pct(holding.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null, { signed: true, toned: true }), ` · ${percent(holding.weight ?? null)}`)))))
   return el('section', { class: 'panel overview-top' },
     el('div', { class: 'panel-head' }, el('h2', { text: 'Largest holdings' }), el('a', { class: 'button button--small button--quiet', href: '/holdings', text: 'All holdings' })),
@@ -101,7 +101,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
           context.navigate(id ? `/?account=${id}` : '/', { replace: true })
         }) ?? '',
         warningsNote(data.warnings) ?? '',
-        hero(data),
+        hero(data, account !== null),
         stats(data),
         el('div', { class: 'overview-columns' }, allocationPanel(data), topHoldings(data)))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The portfolio could not be loaded.', load)))

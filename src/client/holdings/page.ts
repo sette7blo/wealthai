@@ -76,9 +76,9 @@ export function renderHoldings(main: HTMLElement, context: PageContext): void {
       }
       const closedToggle = el('a', { class: 'button button--small button--quiet', href: query({ closed: !showClosed }), text: showClosed ? 'Hide sold positions' : 'Show sold positions' })
       body.replaceChildren(filters, warningsNote(data.warnings) ?? '',
-        data.holdings.length ? table(data.holdings, data.baseCurrency, context.navigate) : el('p', { class: 'muted', text: 'Nothing is held right now.' }),
+        data.holdings.length ? table(data.holdings, data.currency, context.navigate) : el('p', { class: 'muted', text: 'Nothing is held right now.' }),
         el('div', { class: 'row' }, closedToggle),
-        showClosed && data.closed.length ? el('section', { class: 'stack' }, el('h2', { class: 'holdings-closed-title', text: 'Sold positions' }), table(data.closed, data.baseCurrency, context.navigate, true)) : '')
+        showClosed && data.closed.length ? el('section', { class: 'stack' }, el('h2', { class: 'holdings-closed-title', text: 'Sold positions' }), table(data.closed, data.currency, context.navigate, true)) : '')
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Holdings could not be loaded.', load)))
   }
   load()
