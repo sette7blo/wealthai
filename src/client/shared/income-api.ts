@@ -72,3 +72,29 @@ export const dismissDividend = (input: { accountId: number, assetId: number, exD
 export const getIncomeSummary = (account?: number | null): Promise<IncomeSummary> => request(`/api/income/summary${query({ account })}`)
 export const getIncomeCalendar = (filter: { from?: string | null, to?: string | null, account?: number | null } = {}): Promise<IncomeCalendar> =>
   request(`/api/income/calendar${query({ from: filter.from, to: filter.to, account: filter.account })}`)
+
+export interface OwedDividend {
+  accountId: number
+  assetId: number
+  exDate: string
+  payDate: string | null
+  date: string
+  units: number
+  perUnit: number
+  currency: string
+  amount: number
+  withheld: number
+}
+
+export interface DividendRecord {
+  assetId: number
+  symbol: string
+  currency: string | null
+  perYear: number | null
+  years: Array<{ year: number, perUnit: number, payments: number, partial: boolean }>
+  past: Array<{ exDate: string, payDate: string | null, perUnit: number, currency: string, units: number, status: 'recorded' | 'owed' | 'dismissed' | 'not-held' | 'coming', owed: OwedDividend[] }>
+  coming: Array<{ exDate: string, payDate: string | null, perUnit: number, currency: string, estimated: boolean }>
+  earnings: string[]
+}
+
+export const getDividendRecord = (assetId: number): Promise<DividendRecord> => request(`/api/income/assets/${assetId}`)

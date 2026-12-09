@@ -22,3 +22,10 @@
 .owner-inline .input { max-width: 200px; }
 .owner-figures { display: grid; gap: var(--space-4); }
 .watch-button[aria-pressed="true"] svg { fill: currentColor; }
+.record { display: grid; gap: var(--space-4); }
+.record[hidden] { display: none; }
+.record-title { margin: 0; font-size: var(--text-body); }
+.record-years td, .record-years th { white-space: nowrap; }
+.record-owed { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (max-width: 719px) { .record-past .col-wide { display: none; } }
+.record-years tbody tr:last-child > *, .owner-years tbody tr:last-child > * { border-bottom: 0; }

@@ -6,6 +6,7 @@ import { createDismissedDividendRepository } from '../db/repositories/dismissed-
 import { id, isoDate } from '../shared/fields.js'
 import { httpError } from '../shared/http.js'
 import { addDays, cadence, suggestions, trailing, unitsBefore, upcoming } from './dividends.js'
+import { dividendRecord } from './record.js'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const EPSILON = 1e-9
@@ -156,5 +157,23 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     return { currency, baseCurrency: baseCurrency(), from: start, to: end, entries }
   }
 
-  return { suggestions: suggestionList, dismiss, summary, calendar }
+  // One asset's dividends and dates, held or not.
+  function assetRecord(assetId) {
+    const asset = assetsById().get(assetId)
+    if (!asset) throw httpError('Asset not found', 404)
+    const dismissed = new Set(dismissedRepository.all().map((row) => `${row.account_id}:${row.asset_id}:${row.ex_date}`))
+    const record = dividendRecord({
+      assetId,
+      transactions: transactionRows().filter((t) => Number(t.asset_id) === assetId),
+      events: dividendEvents().get(assetId) ?? [],
+      earnings: earningsDates().get(assetId) ?? [],
+      dismissed,
+      today: today()
+    })
+    const accounts = accountsById()
+    for (const entry of record.past) entry.owed = entry.owed.filter((due) => accounts.has(due.accountId) && !accounts.get(due.accountId).archived)
+    return { assetId, symbol: asset.symbol, ...record }
+  }
+
+  return { suggestions: suggestionList, dismiss, summary, calendar, assetRecord }
 }
