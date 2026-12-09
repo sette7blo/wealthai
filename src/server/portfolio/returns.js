@@ -32,6 +32,30 @@ export function timeWeighted(opening, points) {
   return measured ? growth - 1 : null
 }
 
+// The time-weighted growth of 100 at each point's close: the same chain as
+// timeWeighted, null until money is in.
+export function growthIndex(opening, points) {
+  let previous = opening.value
+  let growth = 1
+  let measured = previous > EPSILON
+  return points.map((point) => {
+    if (previous > EPSILON) growth *= (point.value + point.outflow - point.inflow) / previous
+    else if (point.inflow > EPSILON) growth *= (point.value + point.outflow) / point.inflow
+    measured ||= previous > EPSILON || point.inflow > EPSILON
+    previous = point.value
+    return measured ? growth * 100 : null
+  })
+}
+
+// Another index (the benchmark's) on the same scale: equal to growth on the
+// first day both have a figure, null before.
+export function rebase(index, growth) {
+  const first = index.findIndex((value, i) => value !== null && value > EPSILON && growth[i] !== null)
+  if (first < 0) return index.map(() => null)
+  const factor = growth[first] / index[first]
+  return index.map((value, i) => i < first || value === null ? null : value * factor)
+}
+
 function npv(flows, rate) {
   let value = 0
   let slope = 0

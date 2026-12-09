@@ -99,7 +99,7 @@ test('the history ends on the summary total, for the whole and for one account',
   const month = await ok('GET', '/api/portfolio/history?range=1m')
   assert.equal(month.points[0].date, '2026-11-08')
   assert.equal(month.points.length, 31)
-  assert.deepEqual(Object.keys(month.points[0]).sort(), ['cost', 'date', 'netDeposits', 'value'])
+  assert.deepEqual(Object.keys(month.points[0]).sort(), ['cost', 'date', 'growth', 'netDeposits', 'value'])
   assert.equal((await api('GET', '/api/portfolio/history?range=2w')).status, 400)
 }))
 

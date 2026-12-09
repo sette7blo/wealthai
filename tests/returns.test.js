@@ -3,7 +3,7 @@ import test from 'node:test'
 
 import { createFxTable } from '../src/server/market-data/fx.js'
 import { valueHistory } from '../src/server/portfolio/history.js'
-import { irr, rangeReturns } from '../src/server/portfolio/returns.js'
+import { growthIndex, irr, rangeReturns, rebase } from '../src/server/portfolio/returns.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const close = (actual, expected, digits = 6) => assert.ok(Math.abs(actual - expected) < 10 ** -digits, `${actual} is not ${expected}`)
@@ -85,3 +85,23 @@ test('the history answers the returns per account', () => withApp({ providers: f
   assert.equal(history.returns.annualised, false)
   close(history.gain, 50)
 }))
+
+test('the growth of 100 follows the price, not the money put in', () => {
+  const transactions = [
+    tx({ type: 'buy', date: '2026-01-01', quantity: 10, price: 10 }),
+    tx({ type: 'buy', date: '2026-01-03', quantity: 90, price: 12 })
+  ]
+  const history = valueHistory({ transactions, accounts, assets, closes: new Map([[8, [['2026-01-01', 10], ['2026-01-02', 11], ['2026-01-03', 12], ['2026-01-04', 6]]]]), fx: createFxTable([]), currency: 'EUR', from: '0000-01-01', to: '2026-01-04' })
+  const growth = growthIndex(history.opening, history.points)
+  close(growth[0], 100)
+  close(growth.at(-1), 60)
+  close(growth.at(-1) / 100 - 1, rangeReturns(history.from, history.opening, history.points).timeWeighted)
+})
+
+test('nothing in yet is null; a later index is put on the same scale', () => {
+  const growth = growthIndex({ value: 0 }, [{ value: 0, inflow: 0, outflow: 0 }, { value: 110, inflow: 100, outflow: 0 }, { value: 121, inflow: 0, outflow: 0 }])
+  assert.equal(growth[0], null)
+  close(growth[1], 110)
+  assert.deepEqual(rebase([50, null, 60], growth).map((v) => v && Math.round(v)), [null, null, 121])
+  assert.deepEqual(rebase([50, 50, 55], growth).map((v) => v && Math.round(v * 10) / 10), [null, 110, 121])
+})

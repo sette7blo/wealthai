@@ -49,28 +49,67 @@ function returnsRow(history: History): HTMLElement {
   return el('div', {}, row, hint)
 }
 
-// The long view opens on Max until a range is chosen.
+type Mode = 'value' | 'growth'
+const MODES: Array<[Mode, string]> = [['growth', 'Growth'], ['value', 'Value']]
+let lastMode: Mode = 'value'
+let modeChosen = false
+
+// Growth: 100 put in at the start, grown by the time-weighted return, next to
+// the benchmark's from the same day; money put in later does not move it.
+function growthChart(history: History): HTMLElement {
+  const first = history.points.findIndex((point) => point.growth !== null)
+  if (first < 0) return el('p', { class: 'muted', text: 'Nothing was invested over this range.' })
+  const points = history.points.slice(first).map((point) => ({ date: point.date, value: point.growth ?? 100 }))
+  const start = points[0].value
+  return lineChart(points, (value) => (value / start * 100).toFixed(1), 'Growth of 100', {
+    name: 'You',
+    reference: { label: 'Start', values: points.map(() => start) },
+    compare: history.benchmark ? { label: history.benchmark.asset.symbol, values: history.benchmark.growth.slice(first) } : undefined
+  })
+}
+
+function valueChart(history: History): HTMLElement {
+  const points = history.points.map((point) => ({ date: point.date, value: point.value }))
+  return lineChart(points, (value) => money(value, history.currency), `Value in ${history.currency}`, {
+    name: 'Value',
+    reference: { label: 'Net invested', values: history.points.map((point) => point.netDeposits) },
+    compare: history.benchmark ? { label: `Same money in ${history.benchmark.asset.symbol}`, values: history.benchmark.values } : undefined
+  })
+}
+
+// The long view opens on Max and Growth until they are chosen.
 export function valuePanel(account: number | null, options: { longView?: boolean } = {}): HTMLElement {
   if (options.longView && !rangeChosen) lastRange = 'max'
+  if (!modeChosen) lastMode = options.longView ? 'growth' : 'value'
   const holder = el('div', { class: 'overview-chart' })
+  const title = el('h2')
+  let shown: History | null = null
+  const draw = (): void => {
+    title.textContent = lastMode === 'growth' ? 'Growth of 100' : 'Value over time'
+    if (shown) holder.replaceChildren(returnsRow(shown), lastMode === 'growth' ? growthChart(shown) : valueChart(shown))
+  }
   const load = (range: HistoryRange): void => {
     lastRange = range
     holder.replaceChildren(skeleton({ height: 220 }))
     getHistory(range, account).then((history) => {
       if (range !== lastRange) return
-      const points = history.points.map((point) => ({ date: point.date, value: point.value }))
-      holder.replaceChildren(returnsRow(history), lineChart(points, (value) => money(value, history.currency), `Value in ${history.currency}`, {
-        name: 'Value',
-        reference: { label: 'Net invested', values: history.points.map((point) => point.netDeposits) },
-        compare: history.benchmark ? { label: `Same money in ${history.benchmark.asset.symbol}`, values: history.benchmark.values } : undefined
-      }))
+      shown = history
+      draw()
     }, (error) => holder.replaceChildren(el('p', { class: 'muted', text: error instanceof ApiError ? error.message : 'The value history could not be loaded.' })))
   }
+  draw()
   load(lastRange)
   return el('section', { class: 'panel overview-value' },
-    el('div', { class: 'panel-head' }, el('h2', { text: 'Value over time' }), choiceGroup('Range', RANGES, lastRange, (value) => {
-      rangeChosen = true
-      load(value as HistoryRange)
-    })),
+    el('div', { class: 'panel-head' }, title,
+      el('div', { class: 'overview-value-controls' },
+        choiceGroup('Show', MODES, lastMode, (value) => {
+          modeChosen = true
+          lastMode = value as Mode
+          draw()
+        }),
+        choiceGroup('Range', RANGES, lastRange, (value) => {
+          rangeChosen = true
+          load(value as HistoryRange)
+        }))),
     holder)
 }

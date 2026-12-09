@@ -33,6 +33,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- Overview: the chart can show growth (100 grown by the time-weighted return, next to the benchmark's), which the long view opens on, so later deposits do not shape the line; the results are four tiles with the fees in a line under them.
 - Overview: the total shows the total return and the yearly return since the start next to the benchmark's; the year-by-year table shows the last five years (all on request); the range's returns sit on one line.
 - A coin's price currency can be changed in its edit sheet (Priced in) while it has no transactions; its prices are fetched again in the new one.
 - Navigation: Overview, Holdings, Watchlist, Income and Activity. Income is a tab of its own; on phones Accounts moves into Settings (a section that opens in place to add or edit accounts), and on wide screens it sits next to Settings.

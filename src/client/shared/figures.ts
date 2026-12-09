@@ -64,7 +64,7 @@ function openTip(button: HTMLButtonElement, text: string): void {
   tip.style.setProperty('--arrow-x', `${centre - left}px`)
 }
 
-function infoButton(label: string, text: string): HTMLButtonElement {
+export function infoButton(label: string, text: string): HTMLButtonElement {
   const button = el('button', { type: 'button', class: 'stat-info-button', 'aria-label': `About ${label}`, 'aria-describedby': 'info-tip', 'aria-expanded': 'false', text: 'i' }) as HTMLButtonElement
   button.addEventListener('click', (event) => {
     event.stopPropagation()

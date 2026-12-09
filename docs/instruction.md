@@ -232,7 +232,11 @@ close yet counts at its cost, with a warning. Splits apply from their day
 invested is money put into positions (buys, fees, transfers in at that day's
 value) less money taken out (sales, dividends, interest, transfers out); cash
 deposits are not holdings. `gain` is the range's change in value less the
-money put in. The last point equals the summary's value. Never stored.
+money put in. Each point also has `growth`: 100 grown by the time-weighted
+return (9.5) to that day, null before money is in, so money put in later does
+not move it; with a benchmark, `benchmark.growth` is its total return index on
+the same scale from the first day both have one. The last point equals the
+summary's value. Never stored.
 
 ### 9.5 Returns
 
@@ -382,16 +386,19 @@ Escape.
 
 Account filter, the total value with the day change and the total return
 (9.2), and, after a year, the yearly return since the start next to the
-benchmark's; the range's returns on one line with what each means on tap (9.5), the value
-chart (9.4) with 1M, YTD, 1Y and Max ranges and the net
-invested as a dashed line, the result tiles (9.2), the year-by-year table (9.9: the last five
+benchmark's; the range's returns on one line with what each means on tap (9.5), the
+chart (9.4) with 1M, YTD, 1Y and Max ranges, as Value (with the net invested
+as a dashed line) or Growth (the growth of 100 from the range's start), the
+result tiles (9.2: invested, unrealized, realized, income) with the fees under
+them, the year-by-year table (9.9: the last five
 years and since the start, all years on request), income (9.8: the next and
 last 12 months, the yield, the earnings owned with the share the companies
 keep (9.10), the next payment and the dividends to record, when anything held
 pays or earns), the
 allocation with a choice of grouping, and the largest holdings. With a
-benchmark, the chart also draws the same money in it and its return sits
-next to the portfolio's. The long view (3) opens on Max, puts the years right
+benchmark, the chart also draws the same money in it (Growth: its growth of
+100) and its return sits next to the portfolio's. The long view (3) opens on
+Max and Growth, puts the years right
 under the total and leaves the day's change out of it. Empty states lead
 to adding an account, then a first transaction.
 
