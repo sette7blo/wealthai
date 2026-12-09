@@ -9,7 +9,7 @@ import { money, percent, quantity } from '../shared/money.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { ASSET_KINDS, getHoldings, listAccounts, type Holding } from '../shared/wealth-api.js'
+import { ASSET_KINDS, getHoldings, listAccounts, type CashHolding, type Holding } from '../shared/wealth-api.js'
 
 function kindLabel(kind: string): string {
   return ASSET_KINDS.find(([key]) => key === kind)?.[1] ?? kind
@@ -51,6 +51,24 @@ function table(holdings: Holding[], base: string, navigate: (path: string) => vo
       el('tbody', {}, ...holdings.map((holding) => row(holding, base, navigate, closed)))))
 }
 
+// Cash of the accounts that track it, in its own currency and the reporting one.
+function cashPanel(cash: CashHolding[], base: string): HTMLElement {
+  return el('section', { class: 'stack' },
+    el('h2', { class: 'holdings-closed-title', text: 'Cash' }),
+    el('div', { class: 'panel holdings-panel' },
+      el('table', { class: 'data-table holdings-table holdings-cash' },
+        el('thead', {}, el('tr', {},
+          el('th', { scope: 'col', text: 'Account' }),
+          el('th', { scope: 'col', text: 'Currency' }),
+          el('th', { scope: 'col', text: 'Amount' }),
+          el('th', { scope: 'col', text: `Value, ${base}` }))),
+        el('tbody', {}, ...cash.map((entry) => el('tr', {},
+          el('td', {}, el('a', { href: `/transactions?account=${entry.accountId}`, text: entry.accountName })),
+          el('td', { text: entry.currency }),
+          el('td', {}, amount(entry.amount, entry.currency, { toned: entry.amount < 0 })),
+          el('td', {}, amount(entry.valueBase, base))))))))
+}
+
 export function renderHoldings(main: HTMLElement, context: PageContext): void {
   const account = Number(context.query.get('account')) || null
   const showClosed = context.query.get('closed') === '1'
@@ -71,13 +89,14 @@ export function renderHoldings(main: HTMLElement, context: PageContext): void {
       const filters = el('div', { class: 'holdings-filters' },
         open.length > 1 ? choiceGroup('Account', [['all', 'All accounts'], ...open.map((entry): [string, string] => [String(entry.id), entry.name])], account ? String(account) : 'all',
           (value) => context.navigate(query({ account: value === 'all' ? null : Number(value) }), { replace: true })) : null)
-      if (!data.holdings.length && !data.closed.length) {
+      if (!data.holdings.length && !data.closed.length && !data.cash.length) {
         body.replaceChildren(filters, pageEmpty({ eyebrow: 'Holdings', title: account ? 'Nothing held in this account' : 'Nothing held yet', description: 'Positions appear here once you record a buy or import your trades.', action: { label: 'Add a transaction', href: '/transactions?add=1' } }))
         return
       }
       const closedToggle = el('a', { class: 'button button--small button--quiet', href: query({ closed: !showClosed }), text: showClosed ? 'Hide sold positions' : 'Show sold positions' })
       body.replaceChildren(filters, warningsNote(data.warnings) ?? '',
         data.holdings.length ? table(data.holdings, data.currency, context.navigate) : el('p', { class: 'muted', text: 'Nothing is held right now.' }),
+        data.cash.length ? cashPanel(data.cash, data.currency) : '',
         el('div', { class: 'row' }, closedToggle),
         showClosed && data.closed.length ? el('section', { class: 'stack' }, el('h2', { class: 'holdings-closed-title', text: 'Sold positions' }), table(data.closed, data.currency, context.navigate, true)) : '')
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Holdings could not be loaded.', load)))

@@ -5,3 +5,4 @@
   .holdings-table .col-wide { display: none; }
   .holdings-panel { padding: 4px 14px; }
 }
+.holdings-cash tbody tr { cursor: default; }

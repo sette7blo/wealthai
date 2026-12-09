@@ -141,6 +141,14 @@ export const MIGRATIONS = [
         UPDATE assets SET profile_checked_at = NULL;
       `)
     }
+  },
+  {
+    version: 5,
+    name: 'account cash',
+    up(db) {
+      // 1: the account's cash is replayed from its transactions and held.
+      db.exec('ALTER TABLE accounts ADD COLUMN track_cash INTEGER NOT NULL DEFAULT 0')
+    }
   }
 ]
 

@@ -4,6 +4,7 @@
 // figures are in that reporting currency. Read only. instruction.md 9.
 import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
+import { cashBalances } from './cash.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
 import { rangeReturns } from './returns.js'
@@ -28,8 +29,8 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
     // Group by account and asset; account-level cash moves keep asset null.
     const groups = new Map()
-    for (const row of transactionRows()) {
-      if (accountId !== null && Number(row.account_id) !== accountId) continue
+    const rows = transactionRows().filter((row) => accountId === null || Number(row.account_id) === accountId)
+    for (const row of rows) {
       const key = `${row.account_id}:${row.asset_id ?? ''}`
       if (!groups.has(key)) groups.set(key, [])
       groups.get(key).push(row)
@@ -102,9 +103,23 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
       }
     })
 
+    // Cash of the accounts that track it, per currency, at today's rate.
+    const cash = []
+    for (const [id, byCurrency] of cashBalances(rows, (id) => Boolean(accounts.get(id)?.track_cash))) {
+      for (const [unit, amount] of byCurrency) {
+        if (Math.abs(amount) < 0.005) continue
+        const rate = fx.rate(unit, base)
+        if (rate === null) warnings.add(`No exchange rate for ${unit}`)
+        if (amount < 0) warnings.add(`Cash in ${accounts.get(id).name} (${unit}) is below zero; record a deposit`)
+        cash.push({ accountId: id, accountName: accounts.get(id).name, currency: unit, amount, valueBase: rate === null ? null : amount * rate })
+      }
+    }
+    cash.sort((a, b) => (b.valueBase ?? 0) - (a.valueBase ?? 0))
+
     const open = holdings.filter((holding) => holding.quantity > EPSILON)
     const sum = (list, name) => list.reduce((total, item) => total + (item[name] ?? 0), 0)
-    const valueBase = sum(open, 'valueBase')
+    const cashBase = sum(cash, 'valueBase')
+    const valueBase = sum(open, 'valueBase') + cashBase
     for (const holding of open) holding.weight = valueBase > 0 && holding.valueBase !== null ? holding.valueBase / valueBase : null
     const valued = open.filter((holding) => holding.valueBase !== null && holding.costBase !== null)
     const costBase = sum(valued, 'costBase')
@@ -117,8 +132,10 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
       asOf: open.reduce((latest, holding) => (holding.priceDate && holding.priceDate > latest ? holding.priceDate : latest), '') || null,
       holdings: open.sort((a, b) => (b.valueBase ?? -1) - (a.valueBase ?? -1)),
       closed: holdings.filter((holding) => holding.quantity <= EPSILON),
+      cash,
       summary: {
         valueBase,
+        cashBase,
         costBase,
         unrealizedBase,
         unrealizedPct: costBase > 0 ? unrealizedBase / costBase : null,
@@ -127,7 +144,11 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
         // Everything made: on paper, sold, paid out, minus costs on their own.
         totalReturnBase: unrealizedBase + totals.realizedBase + totals.dividendsBase + totals.incomeBase
       },
-      allocation: allocation(open, names),
+      allocation: allocation([...open, ...cash.map((entry) => ({
+        asset: { kind: 'cash', currency: entry.currency, country: null, sector: null },
+        valueBase: entry.valueBase,
+        accounts: [{ accountId: entry.accountId, valueBase: entry.valueBase }]
+      }))], names),
       warnings: [...warnings].sort(),
       names
     }
@@ -140,7 +161,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   function holdings(options = {}) {
     const result = compute(options)
-    return { baseCurrency: result.baseCurrency, currency: result.currency, asOf: result.asOf, holdings: result.holdings, closed: options.closed ? result.closed : [], warnings: result.warnings }
+    return { baseCurrency: result.baseCurrency, currency: result.currency, asOf: result.asOf, holdings: result.holdings, cash: result.cash, closed: options.closed ? result.closed : [], warnings: result.warnings }
   }
 
   // One asset across accounts: the consolidated line and each account's part.
@@ -164,15 +185,25 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
         per.set(entry.accountId, current)
       }
     }
+    for (const entry of result.cash) {
+      const current = per.get(entry.accountId) ?? { valueBase: 0, costBase: 0, holdings: 0 }
+      current.valueBase += entry.valueBase ?? 0
+      current.cashBase = (current.cashBase ?? 0) + (entry.valueBase ?? 0)
+      per.set(entry.accountId, current)
+    }
     return {
       baseCurrency: result.baseCurrency,
       accounts: accountRows().map((row) => {
         const figures = per.get(Number(row.id)) ?? { valueBase: 0, costBase: 0, holdings: 0 }
-        const own = figures.holdings ? compute({ accountId: Number(row.id) }).summary : null
+        const own = figures.holdings || figures.cashBase !== undefined ? compute({ accountId: Number(row.id) }).summary : null
         return {
           ...toAccount(row),
-          ...figures,
-          unrealizedBase: figures.valueBase - figures.costBase,
+          valueBase: figures.valueBase,
+          costBase: figures.costBase,
+          holdings: figures.holdings,
+          cashBase: figures.cashBase ?? 0,
+          cash: own?.cashBase ?? 0,
+          unrealizedBase: figures.valueBase - (figures.cashBase ?? 0) - figures.costBase,
           value: own?.valueBase ?? 0,
           cost: own?.costBase ?? 0,
           unrealized: own?.unrealizedBase ?? 0,

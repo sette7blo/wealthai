@@ -11,7 +11,11 @@
 //   the transaction day's rate: buys and fees paid in, sales, dividends and
 //   interest paid out, transfers at that day's value. Cash in the account is
 //   not a holding, so deposits and withdrawals are not flows.
+// - An account that tracks cash holds it (cash.js): its flows are deposits
+//   and withdrawals and securities transferred in or out; trades, income and
+//   fees move money inside it.
 import { applyTransaction, emptyPosition } from '../transactions/ledger.js'
+import { cashEffect, externalFlow } from './cash.js'
 
 const EPSILON = 1e-9
 const DAY = 86_400_000
@@ -62,7 +66,7 @@ function lastCloseIndex(series, start, date) {
 }
 
 // transactions: rows in date order ({ account_id, asset_id, type, date, ... });
-// accounts: Map id -> { cost_method }; assets: Map id -> { currency, provider };
+// accounts: Map id -> { cost_method, track_cash }; assets: Map id -> { currency, provider };
 // closes: Map assetId -> [[date, close]] in date order; fx: the FX table.
 export function valueHistory({ transactions, accounts, assets, closes, fx, currency, from, to }) {
   const warnings = new Set()
@@ -104,6 +108,8 @@ export function valueHistory({ transactions, accounts, assets, closes, fx, curre
   }
 
   const toBase = (amount, unit, date) => fx.convert(amount, unit, currency, date) ?? Number.NaN
+  const tracked = (id) => Boolean(accounts.get(Number(id))?.track_cash)
+  const cash = new Map()
   let netDeposits = 0
   let inflow = 0
   let outflow = 0
@@ -128,7 +134,17 @@ export function valueHistory({ transactions, accounts, assets, closes, fx, curre
         // Closes are adjusted for splits still to come; a unit today is worth
         // the close times those splits.
         const unitPrice = price === null ? null : price * group.splitFactor
-        const flow = flowOf({ ...t, assetCurrency: asset?.currency ?? t.currency }, convert, unitPrice, Math.min(t.quantity ?? 0, held))
+        const removed = Math.min(t.quantity ?? 0, held)
+        let flow
+        if (tracked(t.account_id)) {
+          const key = `${t.account_id}:${t.currency}`
+          cash.set(key, { unit: t.currency, amount: (cash.get(key)?.amount ?? 0) + cashEffect(t) })
+          const external = externalFlow(t)
+          const moved = t.type === 'transfer_in' || t.type === 'transfer_out' ? flowOf({ ...t, fee: 0, assetCurrency: asset?.currency ?? t.currency }, convert, unitPrice, removed) : { inflow: 0, outflow: 0 }
+          flow = { inflow: moved.inflow + convert(external.inflow, t.currency, t.date), outflow: moved.outflow + convert(external.outflow, t.currency, t.date) }
+        } else {
+          flow = flowOf({ ...t, assetCurrency: asset?.currency ?? t.currency }, convert, unitPrice, removed)
+        }
         inflow += flow.inflow
         outflow += flow.outflow
       }
@@ -147,6 +163,12 @@ export function valueHistory({ transactions, accounts, assets, closes, fx, curre
         continue
       }
       value += quantity * group.splitFactor * price * rate
+    }
+    for (const { unit, amount } of cash.values()) {
+      if (Math.abs(amount) < 1e-9) continue
+      const rate = fx.rate(unit, currency, day)
+      if (rate === null) warnings.add(`No exchange rate for ${unit}`)
+      else value += amount * rate
     }
     netDeposits += inflow - outflow
     if (day < start) opening = { value, cost, netDeposits }

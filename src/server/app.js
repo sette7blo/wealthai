@@ -94,7 +94,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     today: clock
   })
   const portfolioService = createPortfolioService({
-    accountRows: () => accountRows().map((account) => ({ id: account.id, name: account.name, cost_method: account.costMethod, currency: account.currency, kind: account.kind, notes: account.notes, archived: account.archived ? 1 : 0, created_at: account.createdAt })),
+    accountRows: () => accountRows().map((account) => ({ id: account.id, name: account.name, cost_method: account.costMethod, track_cash: account.trackCash ? 1 : 0, currency: account.currency, kind: account.kind, notes: account.notes, archived: account.archived ? 1 : 0, created_at: account.createdAt })),
     assetRows: () => assetService.rows(),
     transactionRows: () => transactionService.rows(),
     quotes: () => marketDataService.quotes(),

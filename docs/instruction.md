@@ -38,7 +38,7 @@ An account is one place assets are held: a broker, an exchange, a wallet, a
 bank, a pension, or other.
 
 - Fields: name (unique, case ignored), kind, currency, cost method (`average`
-  or `fifo`), notes, archived.
+  or `fifo`), track cash (9.7), notes, archived.
 - The currency is the default for cash moves recorded without one.
 - The cost method decides which cost a sale takes (7.3).
 - An account with transactions cannot be deleted; it can be archived, which
@@ -208,6 +208,20 @@ in the reporting currency at its own day's rate. All transactions are replayed
 so costs carry over, but only events from `from` to `to` count. Periods with
 nothing in them are left out. The totals equal the summary's: realized,
 dividends, withheld, income, and fees + withheld = the summary's fees.
+
+### 9.7 Cash
+
+An account can track its cash (`trackCash`, off by default). Its cash is
+replayed per currency from its transactions: deposits add, withdrawals take,
+buys take their cost and fee, sales add their proceeds after fees, dividends
+and interest add after withholding, standalone fees take, and the fee of a
+transfer, split or reward takes. Cash is valued at today's rate and counts in
+the value, each account's value and share, the allocation (class, account and
+currency "Cash") and the holdings (a Cash section); a balance below zero
+warns. In the history (9.4) each day's cash is part of the value, and a
+tracking account's flows are its deposits and withdrawals and the securities
+transferred in or out, so its returns (9.5) cover the whole account. Untracked
+accounts hold no cash, as before.
 
 ## 10. Web app
 

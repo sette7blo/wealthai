@@ -96,7 +96,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
 
   const load = (): void => {
     Promise.all([getSummary(account), listAccounts()]).then(([data, accounts]) => {
-      if (!data.holdings.length && data.summary.costBase === 0 && data.summary.realizedBase === 0) {
+      if (!data.holdings.length && !data.cash.length && data.summary.costBase === 0 && data.summary.realizedBase === 0) {
         body.replaceChildren(emptyState(accounts))
         return
       }
