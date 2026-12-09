@@ -3,6 +3,13 @@ function parseBoolean(value, fallback = false) {
   return value.toLowerCase() === 'true'
 }
 
+const EFFORTS = new Set(['low', 'medium', 'high'])
+
+function parseEffort(value) {
+  const effort = String(value ?? '').trim().toLowerCase()
+  return EFFORTS.has(effort) ? effort : null
+}
+
 function parsePort(value, fallback) {
   if (!value) return fallback
   const port = Number.parseInt(value, 10)
@@ -30,6 +37,16 @@ export function loadConfig(env = process.env) {
     marketData: {
       enabled: parseBoolean(env.MARKET_DATA_ENABLED, true),
       coingeckoApiKey: env.COINGECKO_API_KEY || ''
+    },
+
+    // The Adviser: any OpenAI-compatible chat endpoint with tool calls; off
+    // unless switched on here and in Settings (docs/configuration.md).
+    ai: {
+      enabled: parseBoolean(env.AI_ENABLED, false),
+      baseUrl: (env.AI_BASE_URL || 'https://api.x.ai/v1').trim(),
+      apiKey: env.AI_API_KEY || '',
+      textModel: (env.AI_TEXT_MODEL || '').trim(),
+      reasoningEffort: parseEffort(env.AI_REASONING_EFFORT)
     }
   }
 }

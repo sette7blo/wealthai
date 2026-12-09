@@ -1,0 +1,99 @@
+// The Adviser's tools: each reads through the portfolio's own services and
+// answers with a view from views.js. There is no tool that writes, and the
+// readers passed in are read functions only (app.js).
+import * as views from './views.js'
+
+const account = { type: 'string', description: 'An account name, to look at one account; leave out for the whole portfolio.' }
+const symbol = { type: 'string', description: 'The asset symbol as Wealthai lists it, for example MFC.TO, AAPL or BTC.' }
+
+const tool = (name, description, properties = {}, required = []) => ({
+  type: 'function',
+  function: { name, description, parameters: { type: 'object', properties, required, additionalProperties: false } }
+})
+
+export const TOOLS = [
+  tool('portfolio', 'Holdings with their weights, returns since bought, prices and the owner\'s notes; allocation by kind, currency, country, sector and account; cash share; fees and income against the money put in; warnings about missing prices or rates.', { account }),
+  tool('accounts', 'The accounts, their kind, currency, cost method and share of the whole.'),
+  tool('performance', 'Time- and money-weighted return over a range, the benchmark\'s return, each calendar year against the benchmark, and the growth of 100 month by month.', { account, range: { type: 'string', enum: ['1m', 'ytd', '1y', 'max'], description: 'Defaults to max.' } }),
+  tool('results', 'Each year\'s realized results, dividends, tax withheld, interest and fees.', { account }),
+  tool('business', 'One company\'s figures for up to four years (revenue, earnings, return on equity, margins, debt, owner earnings, buybacks), its price, the owner\'s value per share and margin of safety, the written reason for owning it, and the owner\'s position in it.', { symbol }, ['symbol']),
+  tool('look_through', 'The owner\'s share of the held companies\' earnings: earnings yield, the part kept, value-weighted return on equity and debt to equity, per company.', { account }),
+  tool('income', 'Dividend yield and yield on cost per holding, how often each pays, share of the coming year\'s income, and the coming ex-dates, payments and results dates.', { account }),
+  tool('watchlist', 'Businesses the owner watches: price against their own value, earnings yield, return on equity, P/E, dividend yield, next results.'),
+  tool('transactions', 'Trades and cash moves, newest first, with trades per year and each trade\'s fee rate.', { account, symbol }),
+  tool('assets', 'Every asset Wealthai knows, held or watched, with kind, country and sector.')
+]
+
+function notFound(what) {
+  return { error: `${what} is not in Wealthai` }
+}
+
+// readers: { summary, accounts, accountRows, history, years, periods,
+// assetPosition, ownerView, lookThrough, incomeSummary, incomeCalendar,
+// watchlist, transactions, assets }
+export function createTools(readers) {
+  const findAccount = (name) => {
+    if (!name) return { id: null }
+    const match = readers.accountRows().find((row) => row.name.toLowerCase() === String(name).trim().toLowerCase())
+    return match ? { id: match.id } : null
+  }
+  const findAsset = (wanted) => {
+    const key = String(wanted ?? '').trim().toUpperCase()
+    return readers.assets().find((asset) => asset.symbol.toUpperCase() === key || String(asset.providerId).toUpperCase() === key) ?? null
+  }
+
+  const RUN = {
+    portfolio: ({ accountId }, options) => views.portfolioView(readers.summary({ accountId }), options),
+    accounts: (_args, options) => views.accountsView(readers.accounts(), options),
+    performance: ({ accountId, args }, options) => {
+      const range = ['1m', 'ytd', '1y', 'max'].includes(args.range) ? args.range : 'max'
+      return views.performanceView(readers.history({ accountId, range }), readers.years({ accountId }), options)
+    },
+    results: ({ accountId }, options) => views.resultsView(readers.periods({ accountId, group: 'year' }), readers.history({ accountId, range: 'max' }), options),
+    business: ({ args }, options) => {
+      const asset = findAsset(args.symbol)
+      if (!asset) return notFound(args.symbol || 'That asset')
+      const holding = readers.assetPosition(asset.id).holding
+      const trades = readers.transactions({ assetId: asset.id }).filter((t) => ['buy', 'transfer_in', 'reward'].includes(t.type))
+      const firstBuy = trades.length ? trades.at(-1).date : null
+      return views.ownerView(readers.ownerView(asset.id), holding && holding.quantity > 0 ? holding : null, firstBuy, options)
+    },
+    look_through: ({ accountId }, options) => views.lookThroughView(readers.lookThrough({ accountId }), options),
+    income: ({ accountId }, options) => views.incomeView(readers.incomeSummary({ accountId }), readers.incomeCalendar({ accountId }), options),
+    watchlist: () => views.watchlistView(readers.watchlist()),
+    transactions: ({ accountId, args }, options) => {
+      let assetId = null
+      if (args.symbol) {
+        const asset = findAsset(args.symbol)
+        if (!asset) return notFound(args.symbol)
+        assetId = asset.id
+      }
+      const names = new Map(readers.accountRows().map((row) => [row.id, row.name]))
+      const symbols = new Map(readers.assets().map((asset) => [asset.id, asset.symbol]))
+      return views.transactionsView(readers.transactions({ accountId, assetId }), { ...options, assetSymbol: (id) => symbols.get(id) ?? null, accountName: (id) => names.get(id) ?? null })
+    },
+    assets: () => readers.assets().map((asset) => ({ symbol: asset.symbol, name: asset.name, kind: asset.kind, currency: asset.currency, country: asset.country, sector: asset.sector, watched: asset.watched }))
+  }
+
+  // One tool call: its JSON answer as text. A bad call answers an error the
+  // model can read; it never throws into the conversation.
+  function run(name, rawArguments, { amounts }) {
+    if (!Object.hasOwn(RUN, name)) return JSON.stringify({ error: `There is no tool called ${name}` })
+    let args = {}
+    try {
+      args = rawArguments ? JSON.parse(rawArguments) : {}
+      if (!args || typeof args !== 'object' || Array.isArray(args)) args = {}
+    } catch {
+      return JSON.stringify({ error: 'The arguments were not JSON' })
+    }
+    const scope = findAccount(args.account)
+    if (!scope) return JSON.stringify(notFound(`The account ${args.account}`))
+    try {
+      return JSON.stringify(RUN[name]({ accountId: scope.id, args }, { amounts }))
+    } catch (error) {
+      return JSON.stringify({ error: error.statusCode ? error.message : 'That could not be read' })
+    }
+  }
+
+  return { definitions: TOOLS, run, findAsset, findAccount }
+}

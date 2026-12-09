@@ -24,7 +24,8 @@ Wealthai tracks; it does not advise, trade or connect to a broker account.
   set by hand, and a missing price is shown as missing, never as zero.
 - Privacy: only symbols, ISINs and company websites are sent to price, profile
   and logo sources. Privacy mode hides amounts
-  on screen.
+  on screen. The optional Adviser (9.12) sends ratios, not amounts, unless
+  the owner allows it.
 - No login. Meant for a home network or behind the owner's reverse proxy.
 
 ## 3. Profile
@@ -375,6 +376,37 @@ income calendar (9.8) shows a watched asset's coming ex-dates, pay dates and
 earnings dates, marked as watched, without amounts and outside every total,
 when the whole portfolio is shown.
 
+### 9.12 Adviser
+
+An optional chat with an AI model (any OpenAI-compatible endpoint; xAI by
+default) that reads the portfolio through tools and answers as an owner of
+businesses would think, after Warren Buffett: years before days, earnings,
+return on equity, debt and owner earnings, a margin of safety below the
+owner's own value, the circle of competence, low costs, and an S&P 500 index
+fund as the honest yardstick. It explains, compares, asks and flags; it never
+predicts prices, scores, or tells the owner to buy, sell or hold, and it
+records nothing.
+
+- Off until the server is configured and Settings turns it on.
+- Tools: portfolio (holdings, weights, allocation, cash share, warnings),
+  accounts, performance (returns, benchmark, year by year, growth of 100 by
+  month), results by year, one business (figures, value estimate, thesis,
+  position), look-through earnings, income (yields and coming dates),
+  watchlist, transactions (with trades per year and fee rates), assets.
+- Ratios only by default: weights, returns, yields and ratios instead of
+  amounts (`docs/security.md`, Adviser). "Amounts too" sends values, costs,
+  units, cash, money received and paid, and transaction notes.
+- A missing figure is said to be missing, never guessed.
+- Conversations are kept with their focus (the portfolio, an account or an
+  asset), listed newest first, and deleted one by one or all at once. Each
+  question reads the figures again.
+
+API: `GET /api/adviser/conversations` (optional `?focus=asset&id=4`),
+`POST` to start one (`{ focus: { kind, id } }`), `GET`/`DELETE` one by id,
+`DELETE` all; `POST /api/adviser/conversations/:id/messages` with
+`{ content }` answers as server-sent events: `text` pieces, `tool` names while
+it reads, then `done` with the stored answer, or `error`.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
@@ -456,7 +488,8 @@ edit, archive or delete one.
 ### 10.6 Settings (`/settings`)
 
 Base currency, the benchmark (any asset, or one found and added from the
-search) and the long view, prices and rates (last run, errors, refresh now), privacy,
+search) and the long view, prices and rates (last run, errors, refresh now), the
+Adviser (on or off, ratios only or amounts too, with what each sends), privacy,
 appearance, API keys (read only or full access), backup and restore, about.
 
 ### 10.7 Results (`/results`)
@@ -487,5 +520,5 @@ HEAD, and may not download a backup; anything else answers 403. An `admin` key m
 
 ## 12. Later versions
 
-The order is in `ROADMAP.md`: performance over time periods, dividends calendar
-and ETF look-through, the Adviser (AI over the API), news, reports and alerts.
+The order is in `ROADMAP.md`: the Adviser's dock, thesis test and ETF fact
+sheets, then news, reports with a yearly letter, and alerts.

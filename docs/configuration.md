@@ -25,6 +25,21 @@ file). Everything has a default; an empty `.env` works.
 | `MARKET_DATA_ENABLED` | `true` | Fetch prices and exchange rates. `false` keeps Wealthai offline: assets are added and priced by hand, and totals in other currencies than the base stay unknown. |
 | `COINGECKO_API_KEY` | empty | Optional free CoinGecko demo key, sent as `x-cg-demo-api-key`. Raises the request limit; history is still at most a year. |
 
+## Adviser
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `AI_ENABLED` | `false` | Master switch for the Adviser. |
+| `AI_BASE_URL` | `https://api.x.ai/v1` | Any OpenAI-compatible chat completions endpoint that streams and calls tools. |
+| `AI_API_KEY` | empty | Secret, sent as a Bearer token to `AI_BASE_URL` only. |
+| `AI_TEXT_MODEL` | empty | The chat model, for example `grok-4.7`. |
+| `AI_REASONING_EFFORT` | empty | `low`, `medium` or `high` for a reasoning model; empty for the provider's default. |
+
+The Adviser is available when `AI_ENABLED=true` and a key and model are set; it
+is then turned on, and told whether it may see amounts, in Settings. Off,
+nothing is sent and every other feature works the same. What it sends is in
+`docs/security.md` (Adviser).
+
 Prices are fetched at startup, every four hours, when an asset is added and when
 a transaction is recorded. Sources: Yahoo Finance (stocks, ETFs, funds; an
 unofficial endpoint that can change), CoinGecko (coins), and ECB reference rates

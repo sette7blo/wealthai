@@ -141,6 +141,8 @@ export interface Profile {
   baseCurrency: string
   benchmarkAssetId: number | null
   longView: boolean
+  adviser: boolean
+  adviserAmounts: boolean
 }
 
 export interface YearRow {

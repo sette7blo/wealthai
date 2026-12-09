@@ -24,6 +24,9 @@ import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
 import { createIncomeService } from './income/service.js'
 import { createIncomeRoutes } from './income/routes.js'
+import { createAiClient } from './ai/client.js'
+import { createAdviserService } from './adviser/service.js'
+import { createAdviserRoutes } from './adviser/routes.js'
 import { createBackupService } from './backup/service.js'
 import { createBackupRoutes } from './backup/routes.js'
 import { assertSameOriginWrite, httpError, sendJson } from './shared/http.js'
@@ -47,7 +50,7 @@ export function defaultProviders(config, fetchImpl = fetch) {
 // Builds the HTTP server for an open database. Feature routes are tried in
 // order; each returns true when it handled the request. Features meet only
 // here: one gets another's functions passed in, never imports its internals.
-export function createApp({ config, db, clientDist, providers = defaultProviders(config), today, pauseMs }) {
+export function createApp({ config, db, clientDist, providers = defaultProviders(config), today, pauseMs, aiFetch = fetch }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
   // The benchmark is priced from the first trade, like a holding.
   const profileService = createProfileService(db, {
@@ -139,6 +142,31 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     today: clock
   })
 
+  // The Adviser reads through these functions only; none of them writes.
+  const adviserService = createAdviserService(db, {
+    ai: getCapabilities(config).adviser ? createAiClient({ baseUrl: config.ai.baseUrl, apiKey: config.ai.apiKey, fetch: aiFetch }) : null,
+    model: config.ai.textModel,
+    reasoningEffort: config.ai.reasoningEffort,
+    profile: () => profileService.getProfile(),
+    readers: {
+      summary: (options) => portfolioService.summary(options),
+      accounts: () => portfolioService.accounts(),
+      accountRows: () => accountService.listAccounts(),
+      history: (options) => portfolioService.history(options),
+      years: (options) => portfolioService.years(options),
+      periods: (options) => portfolioService.periods(options),
+      assetPosition: (id) => portfolioService.assetPosition(id),
+      ownerView: (id) => portfolioService.ownerView(id),
+      lookThrough: (options) => portfolioService.lookThrough(options),
+      watchlist: () => portfolioService.watchlist(),
+      incomeSummary: (options) => incomeService.summary(options),
+      incomeCalendar: (options) => incomeService.calendar(options),
+      transactions: (options) => transactionService.list(options),
+      assets: () => assetService.listAssets(),
+      today: clock
+    }
+  })
+
   const featureRoutes = [
     authRoutes,
     createProfileRoutes(profileService),
@@ -148,6 +176,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createTransactionRoutes(transactionService),
     createPortfolioRoutes(portfolioService),
     createIncomeRoutes(incomeService),
+    createAdviserRoutes(adviserService),
     createBackupRoutes(createBackupService(db, { dataDir: config.server.dataDir }))
   ]
 

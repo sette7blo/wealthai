@@ -96,11 +96,11 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividend
   }
 }
 
-export async function startApp({ providers = fakeProviders(), env = {}, today = () => '2026-12-08' } = {}) {
+export async function startApp({ providers = fakeProviders(), env = {}, today = () => '2026-12-08', aiFetch } = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wealthai-test-'))
   const db = quiet(() => openDatabase(path.join(directory, 'wealthai.db')))
   const config = loadConfig({ WEALTHAI_DATA_DIR: directory, ...env })
-  const server = createApp({ config, db, clientDist: path.join(directory, 'missing'), providers, today, pauseMs: 0 })
+  const server = createApp({ config, db, clientDist: path.join(directory, 'missing'), providers, today, pauseMs: 0, ...(aiFetch ? { aiFetch } : {}) })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const base = `http://127.0.0.1:${server.address().port}`
 

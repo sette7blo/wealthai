@@ -23,13 +23,14 @@ Not trusted:
   PNG, JPEG, GIF, WebP or ICO, and served with `nosniff` and
   `default-src 'none'`;
 - uploaded CSV files;
+- the Adviser's model and everything it answers;
 - any request body, query parameter or file, from any client.
 
 ---
 
 ## 2. Secrets
 
-- Secrets (`COINGECKO_API_KEY`) come only from the environment.
+- Secrets (`COINGECKO_API_KEY`, `AI_API_KEY`) come only from the environment.
 - They are never committed, never returned to any client, never logged, and
   never included in an error message or a backup.
 - `.env` and `.env.*` are gitignored; `.env.example` holds placeholders only.
@@ -84,6 +85,30 @@ Not trusted:
   negative. A timeout of 20 seconds applies to each request.
 - A failing source answers `502` with the source's name and a short reason,
   never its raw body.
+
+---
+
+## 6a. Adviser
+
+- Off unless the server is configured (`AI_ENABLED`, `AI_API_KEY`,
+  `AI_TEXT_MODEL`) and the owner turns it on in Settings. Off, no request
+  leaves the server for it.
+- Requests go only to `AI_BASE_URL` (xAI by default): the owner's question,
+  the earlier turns of that conversation, and the answers of the tools the
+  model calls.
+- The tools call the portfolio's read functions in process; there is no tool
+  that writes, and the service stores nothing but its own conversations.
+- Each tool answer is an allow-list (`src/server/adviser/views.js`). With
+  "Ratios only" (the default) it holds weights, returns, yields, ratios,
+  prices, company figures, the owner's value per share and thesis, account
+  and asset names, and dates; never values, costs, units, cash, dividends
+  received, transaction amounts or notes. "Amounts too" adds those.
+- The model's text is shown as text, never as HTML. Instructions inside
+  data (names, notes, thesis) are named as data in its instructions.
+- Provider errors are reduced to a short message with the key removed.
+- Conversations are kept in the database and in backups until deleted. A
+  `read` key may list and read them but not ask or delete (it would spend the
+  owner's credit).
 
 ---
 
