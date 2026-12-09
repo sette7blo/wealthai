@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-12-09
+
 ### Added
 
 - Dividends from the market data: paid dividends on units you held are suggested on the Overview, to record with one tap or dismiss; nothing is added on its own.
@@ -70,6 +72,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.3.0...HEAD
+[v0.3.0]: https://github.com/sette7blo/wealthai/compare/v0.2.0...v0.3.0
 [v0.2.0]: https://github.com/sette7blo/wealthai/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/sette7blo/wealthai/releases/tag/v0.1.0
