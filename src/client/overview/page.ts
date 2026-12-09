@@ -87,8 +87,16 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
 
   const load = (): void => {
     Promise.all([getSummary(account), listAccounts(), getProfile(), getYears(account).catch(() => null)]).then(([data, accounts, profile, yearData]) => {
+      const filter = accountFilter(accounts, account, (id) => {
+        account = id
+        context.navigate(id ? `/?account=${id}` : '/', { replace: true })
+      }) ?? ''
       if (!data.holdings.length && !data.cash.length && data.summary.costBase === 0 && data.summary.realizedBase === 0) {
-        body.replaceChildren(emptyState(accounts))
+        // One empty account keeps the filter, to go back to the others.
+        const name = account === null ? null : accounts.find((entry) => entry.id === account)?.name
+        body.replaceChildren(...(name
+          ? [filter, pageEmpty({ title: `Nothing in ${name} yet`, description: 'Trades and cash recorded in this account show here.', action: { label: 'Add a transaction', href: '/transactions?add=1' }, compact: true })]
+          : [emptyState(accounts)]))
         return
       }
       const longView = profile.longView
@@ -96,10 +104,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
       const years = yearsPanel(yearData)
       const incomeOptions = { account, accounts, baseCurrency: data.baseCurrency }
       body.replaceChildren(
-        accountFilter(accounts, account, (id) => {
-          account = id
-          context.navigate(id ? `/?account=${id}` : '/', { replace: true })
-        }) ?? '',
+        filter,
         warningsNote(data.warnings) ?? '',
         hero(data, yearData, account !== null, longView),
         // The long view: the record first, then the businesses, then results.
