@@ -30,6 +30,11 @@ Wealthai tracks; it does not advise, trade or connect to a broker account.
 ## 3. Profile
 
 - `baseCurrency` (three-letter code, default `EUR`): every total is shown in it.
+- `benchmarkAssetId` (default none): the asset the portfolio is compared with
+  (9.9). Any asset; a benchmark that is not held is priced from the first
+  trade, like a holding, and choosing one starts its price refresh.
+- `longView` (default off): the Overview leads with the years and the value
+  since the start, and leaves out the day's change (10.1).
 - Privacy mode and the theme are per device, kept in the browser.
 
 ## 4. Accounts
@@ -279,6 +284,26 @@ Dividends from market data (6), held against the ledger:
   (units held on the ex-date, or now for future ones), earnings dates of
   assets held, and recorded dividends.
 
+### 9.9 Benchmark
+
+Buffett's letters open with Berkshire's yearly change next to the S&P 500's
+with dividends; Wealthai does the same with the chosen benchmark.
+
+- Total return index: the benchmark's close times its dividends reinvested on
+  their ex-dates at that day's close (dividends in its own currency only), in
+  the reporting currency at each day's rate.
+- On the value chart (`benchmark` in the history): the same money in the
+  benchmark. It starts at the portfolio's value on the range's first day with
+  a benchmark price; each day's money in buys units at that day's index and
+  money out sells them (never below none). Its return for the range is the
+  index's change from that day.
+- Year by year (`GET /api/portfolio/years`): for each calendar year with
+  points, the portfolio's time-weighted return over the year (from the last
+  day before it; the first year from the first trade, marked part) and the
+  index's change over the same days, unknown when the benchmark has no price
+  on the starting day; the difference; the current year to date. Since the
+  start, both are annualised once the span is a year or more.
+
 ## 10. Web app
 
 Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
@@ -290,10 +315,13 @@ prices stay visible.
 Account filter, the total value with the day change and the chosen range's
 gain, both returns for the range with what each means on tap (9.5), the value
 chart (9.4) with 1M, YTD, 1Y and Max ranges and the net
-invested as a dashed line, the result tiles (9.2), income (9.8: the next and
+invested as a dashed line, the result tiles (9.2), the year-by-year table (9.9), income (9.8: the next and
 last 12 months, the yield, the next payment and the dividends to record, when
 anything held pays), the
-allocation with a choice of grouping, and the largest holdings. Empty states lead
+allocation with a choice of grouping, and the largest holdings. With a
+benchmark, the chart also draws the same money in it and its return sits
+next to the portfolio's. The long view (3) opens on Max, puts the years right
+under the total and leaves the day's change out of it. Empty states lead
 to adding an account, then a first transaction.
 
 ### 10.2 Holdings (`/holdings`)
@@ -320,7 +348,8 @@ edit, archive or delete one.
 
 ### 10.6 Settings (`/settings`)
 
-Base currency, prices and rates (last run, errors, refresh now), privacy,
+Base currency, the benchmark (any asset, or one found and added from the
+search) and the long view, prices and rates (last run, errors, refresh now), privacy,
 appearance, API keys (read only or full access), backup and restore, about.
 
 ### 10.7 Results (`/results`)

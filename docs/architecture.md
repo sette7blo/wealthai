@@ -86,7 +86,9 @@ Cross-feature needs are passed in by `app.js`:
 - `transactions` gets account and asset lookups, symbol search for imports, and
   starts a price refresh for the assets it changes.
 - `market-data` gets the asset list and first trade dates.
-- `portfolio` gets rows, quotes, the FX table and the base currency.
+- `portfolio` gets rows, quotes, the FX table, the base currency, the
+  benchmark asset and dividend events.
+- `profile` checks a benchmark asset exists and starts its price refresh.
 - `income` gets rows, the portfolio's holdings, dividend events and earnings
   dates from market data, the FX table and the base currency.
 
@@ -95,7 +97,7 @@ Cross-feature needs are passed in by `app.js`:
 A Vite-built TypeScript app with no framework. `app/main.ts` is the only place
 features are mounted; each feature exports `pages` from `pages.ts`. Pages build
 DOM with `shared/dom.ts` (`textContent`, never `innerHTML`). All portfolio API
-calls and types are in `shared/wealth-api.ts`; money, percentages and privacy
+calls and types are in `shared/wealth-api.ts` (income's in `shared/income-api.ts`); money, percentages and privacy
 mode in `shared/money.ts`; charts in `shared/charts.ts`.
 
 Client features: `app`, `overview`, `holdings`, `assets`, `transactions`,

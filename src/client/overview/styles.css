@@ -100,3 +100,10 @@
 .calendar-row a:hover { text-decoration: underline; }
 .calendar-row .asset-cell small { white-space: normal; }
 .income-table { width: 100%; }
+.years-table td, .years-table tfoot td { text-align: right; }
+.years-table tfoot th, .years-table tfoot td { padding-top: 12px; border-top: var(--border-subtle); font-weight: var(--weight-bold); }
+.years-scroll { overflow-x: auto; }
+@media (max-width: 599px) {
+  .years-table th, .years-table td { padding-left: 4px; padding-right: 4px; font-size: var(--text-meta); }
+  .years-table th:first-child { padding-left: 0; }
+}

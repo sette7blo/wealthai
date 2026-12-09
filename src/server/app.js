@@ -47,7 +47,13 @@ export function defaultProviders(config, fetchImpl = fetch) {
 // here: one gets another's functions passed in, never imports its internals.
 export function createApp({ config, db, clientDist, providers = defaultProviders(config), today, pauseMs }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
-  const profileService = createProfileService(db)
+  // The benchmark is priced from the first trade, like a holding.
+  const profileService = createProfileService(db, {
+    assetExists: (id) => Boolean(assetService.getRow(id)),
+    onBenchmarkChanged: (id) => {
+      if (config.marketData.enabled) marketDataService.refresh({ assetIds: [id] }).catch(() => {})
+    }
+  })
   const clock = today ?? (() => new Date().toISOString().slice(0, 10))
 
   // Built after the services they call, on first use.
@@ -94,6 +100,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     saveLogo: (id, logo) => assetService.saveLogo(id, logo),
     firstTradeDates: () => transactionService.firstDates(),
     earliestTradeDate: () => transactionService.earliestDate(),
+    benchmarkAssetId: () => profileService.getProfile().benchmarkAssetId,
     pauseMs,
     today: clock
   })
@@ -107,7 +114,9 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     fxTable: () => marketDataService.fxTable(),
     baseCurrency: () => profileService.getProfile().baseCurrency,
     toAsset,
-    toAccount
+    toAccount,
+    benchmarkAssetId: () => profileService.getProfile().benchmarkAssetId,
+    dividendEvents: () => marketDataService.dividendEvents()
   })
   const incomeService = createIncomeService(db, {
     accountRows: () => accountService.listAccounts(),

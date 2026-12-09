@@ -1,4 +1,6 @@
 // Dividend events and earnings dates of assets, kept by market data.
+import { inTransaction } from '../transaction.js'
+
 export function createDividendRepository(db) {
   // Yahoo's history gives the amount; an exchange's data gives the amount and
   // the pay date and wins over Yahoo's. A known pay date is never dropped.
@@ -11,7 +13,7 @@ export function createDividendRepository(db) {
         source = CASE WHEN excluded.source != 'yahoo' THEN excluded.source ELSE dividend_events.source END,
         pay_date = COALESCE(excluded.pay_date, dividend_events.pay_date)
     `)
-    for (const row of rows) statement.run(assetId, row.exDate, row.amount, row.currency, row.payDate ?? null, source)
+    inTransaction(db, () => { for (const row of rows) statement.run(assetId, row.exDate, row.amount, row.currency, row.payDate ?? null, source) })
   }
 
   // Upcoming earnings dates are replaced on each lookup; past ones stay.

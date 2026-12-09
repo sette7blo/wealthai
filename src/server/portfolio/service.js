@@ -4,6 +4,7 @@
 // figures are in that reporting currency. Read only. instruction.md 9.
 import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
+import { mirror, totalReturnIndex, yearly } from './benchmark.js'
 import { cashBalances } from './cash.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
@@ -17,7 +18,7 @@ function finiteOrNull(value) {
   return Number.isFinite(value) ? value : null
 }
 
-export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount }) {
+export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map() }) {
   function compute({ accountId = null } = {}) {
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const base = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
@@ -221,17 +222,49 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     const to = today()
     const transactions = transactionRows().filter((row) => accountId === null || Number(row.account_id) === accountId)
     const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
-    const result = valueHistory({ transactions, accounts, assets, closes: closes(to), fx: fxTable(), currency, from: rangeStart(range, to), to })
-    return { baseCurrency: baseCurrency(), currency, range, ...result }
+    const allCloses = closes(to)
+    const fx = fxTable()
+    const result = valueHistory({ transactions, accounts, assets, closes: allCloses, fx, currency, from: rangeStart(range, to), to })
+    return { baseCurrency: baseCurrency(), currency, range, ...result, benchmarkIndex: benchmarkIndex(result.points, { assets, closes: allCloses, fx, currency }) }
+  }
+
+  // The benchmark's total return index on each of the points' days, or null
+  // when none is chosen. instruction.md 9.9.
+  function benchmarkIndex(points, { assets, closes: allCloses, fx, currency }) {
+    const id = benchmarkAssetId()
+    const asset = id === null ? null : assets.get(id)
+    if (!asset) return null
+    const dividends = (dividendEvents().get(id) ?? []).filter((event) => event.currency === asset.currency)
+    return {
+      asset: { id: asset.id, symbol: asset.symbol, name: asset.name },
+      values: totalReturnIndex({ days: points.map((point) => point.date), closes: allCloses.get(id) ?? [], dividends, rate: (day) => fx.rate(asset.currency, currency, day) })
+    }
   }
 
   function history(options) {
-    const { opening, points, ...rest } = series(options)
+    const { opening, points, benchmarkIndex: index, ...rest } = series(options)
     const last = points.at(-1)
     // What the range made: the change in value less the money put in.
     const gain = last ? last.value - opening.value - (last.netDeposits - opening.netDeposits) : 0
     const returns = rest.from ? rangeReturns(rest.from, opening, points) : { timeWeighted: null, moneyWeighted: null, annualised: false }
-    return { ...rest, gain, returns, points: points.map(({ date, value, cost, netDeposits }) => ({ date, value, cost, netDeposits })) }
+    // The benchmark under the same flows, and its return over the range from
+    // the range's start (or its first price).
+    const benchmark = index && {
+      asset: index.asset,
+      values: mirror(points, index.values),
+      timeWeighted: (() => {
+        const first = index.values.findIndex((value) => value !== null)
+        return first >= 0 && index.values.at(-1) ? index.values.at(-1) / index.values[first] - 1 : null
+      })(),
+      from: points[index.values.findIndex((value) => value !== null)]?.date ?? null
+    }
+    return { ...rest, gain, returns, benchmark: benchmark ?? null, points: points.map(({ date, value, cost, netDeposits }) => ({ date, value, cost, netDeposits })) }
+  }
+
+  // Each calendar year's return next to the benchmark's. instruction.md 9.9.
+  function years({ accountId = null } = {}) {
+    const { opening, points, benchmarkIndex: index, currency } = series({ range: 'max', accountId })
+    return { baseCurrency: baseCurrency(), currency, benchmark: index?.asset ?? null, ...yearly({ opening, points, index: index?.values ?? null, today: today() }) }
   }
 
   // Realized results, income and fees per year, quarter or month.
@@ -249,5 +282,5 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { baseCurrency: baseCurrency(), currency, group, from, to, ...result }
   }
 
-  return { summary, holdings, assetPosition, accounts, history, series, periods }
+  return { summary, holdings, assetPosition, accounts, history, series, periods, years }
 }

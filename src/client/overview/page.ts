@@ -10,14 +10,17 @@ import { money, percent, privacyOn, shortDate, tone } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { getSummary, listAccounts, type Account, type AllocationKey, type Summary } from '../shared/wealth-api.js'
+import { getProfile, getSummary, listAccounts, type Account, type AllocationKey, type Summary } from '../shared/wealth-api.js'
 import { incomePanel } from './income.js'
 import { rangePill, valuePanel } from './value-chart.js'
+import { yearsPanel } from './years.js'
 
 const ALLOCATIONS: Array<[AllocationKey, string]> = [['kind', 'Asset class'], ['account', 'Account'], ['currency', 'Currency'], ['country', 'Country'], ['sector', 'Sector']]
 let lastAllocation: AllocationKey = 'kind'
 
-function hero(data: Summary, filtered: boolean, rangeSlot: HTMLElement): HTMLElement {
+// The long view leaves today's move out: the range's gain (Max by default)
+// stands next to the value instead.
+function hero(data: Summary, filtered: boolean, rangeSlot: HTMLElement, longView: boolean): HTMLElement {
   const { summary, currency } = data
   const dayPct = summary.valueBase - summary.dayChangeBase > 0 ? summary.dayChangeBase / (summary.valueBase - summary.dayChangeBase) : null
   const dayTone = tone(summary.dayChangeBase)
@@ -25,10 +28,10 @@ function hero(data: Summary, filtered: boolean, rangeSlot: HTMLElement): HTMLEle
     el('span', { class: 'overview-hero-label', text: `${filtered ? 'Account value' : 'Total value'}, ${currency}` }),
     el('strong', { class: 'overview-hero-value num', text: money(summary.valueBase, currency) }),
     el('div', { class: 'overview-hero-change' },
-      el('span', { class: `overview-delta${dayTone ? ` overview-delta--${dayTone}` : ''}` },
+      longView ? '' : el('span', { class: `overview-delta${dayTone ? ` overview-delta--${dayTone}` : ''}` },
         el('span', { class: 'num', text: money(summary.dayChangeBase, currency, { signed: true }) }),
         el('span', { class: 'num', text: percent(dayPct, { signed: true }) })),
-      el('span', { class: 'muted', text: data.asOf ? `today · prices of ${shortDate(data.asOf)}` : 'no prices yet' }),
+      el('span', { class: 'muted', text: data.asOf ? `${longView ? '' : 'today · '}prices of ${shortDate(data.asOf)}` : 'no prices yet' }),
       rangeSlot))
 }
 
@@ -96,21 +99,26 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
   let account: number | null = Number(context.query.get('account')) || null
 
   const load = (): void => {
-    Promise.all([getSummary(account), listAccounts()]).then(([data, accounts]) => {
+    Promise.all([getSummary(account), listAccounts(), getProfile()]).then(([data, accounts, profile]) => {
       if (!data.holdings.length && !data.cash.length && data.summary.costBase === 0 && data.summary.realizedBase === 0) {
         body.replaceChildren(emptyState(accounts))
         return
       }
       const rangeSlot = el('span', { class: 'overview-range-slot' })
+      const longView = profile.longView
+      const value = valuePanel(account, (history) => rangeSlot.replaceChildren(rangePill(history)), { longView })
+      const years = yearsPanel(account)
       body.replaceChildren(
         accountFilter(accounts, account, (id) => {
           account = id
           context.navigate(id ? `/?account=${id}` : '/', { replace: true })
         }) ?? '',
         warningsNote(data.warnings) ?? '',
-        hero(data, account !== null, rangeSlot),
-        valuePanel(account, (history) => rangeSlot.replaceChildren(rangePill(history))),
+        hero(data, account !== null, rangeSlot, longView),
+        // The long view puts the years first.
+        ...(longView ? [years, value] : [value]),
         stats(data),
+        longView ? '' : years,
         incomePanel(context, { account, accounts, baseCurrency: data.baseCurrency }),
         el('div', { class: 'overview-columns' }, allocationPanel(data), topHoldings(data)))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The portfolio could not be loaded.', load)))
