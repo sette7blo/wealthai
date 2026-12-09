@@ -122,6 +122,35 @@ export interface HistoryPoint {
   netDeposits: number
 }
 
+export interface BenchmarkAsset {
+  id: number
+  symbol: string
+  name: string
+}
+
+export interface Profile {
+  baseCurrency: string
+  benchmarkAssetId: number | null
+  longView: boolean
+}
+
+export interface YearRow {
+  year: number
+  toDate: boolean
+  partial: boolean
+  portfolio: number | null
+  benchmark: number | null
+  difference: number | null
+}
+
+export interface Years {
+  baseCurrency: string
+  currency: string
+  benchmark: BenchmarkAsset | null
+  years: YearRow[]
+  since: { from: string, annualised: boolean, portfolio: number | null, benchmark: number | null } | null
+}
+
 export interface History {
   baseCurrency: string
   currency: string
@@ -137,6 +166,9 @@ export interface History {
     annualised: boolean
   }
   points: HistoryPoint[]
+  // The same money in the benchmark, one value per point (null before its
+  // first price), and its return over the range.
+  benchmark: { asset: BenchmarkAsset, values: Array<number | null>, timeWeighted: number | null, from: string | null } | null
   warnings: string[]
 }
 
@@ -229,78 +261,15 @@ export interface ImportPreview {
   ready: number
 }
 
-export interface DividendSuggestion {
-  accountId: number
-  accountName: string
-  assetId: number
-  symbol: string | null
-  assetName: string | null
-  exDate: string
-  payDate: string | null
-  date: string
-  units: number
-  perUnit: number
-  currency: string
-  amount: number
-  withheld: number
-}
-
-export interface IncomeHolding {
-  assetId: number
-  symbol: string
-  name: string
-  currency: string
-  perYear: number | null
-  trailingPerUnit: number
-  yield: number | null
-  yieldOnCost: number | null
-  forward: number
-  forwardBase: number | null
-  next: { exDate: string, payDate: string | null, perUnit: number, amount: number, estimated: boolean } | null
-}
-
-export interface IncomeSummary {
-  currency: string
-  asOf: string
-  holdings: IncomeHolding[]
-  forwardBase: number | null
-  receivedBase: number | null
-  yield: number | null
-}
-
-export type CalendarType = 'ex' | 'pay' | 'earnings' | 'received'
-
-export interface CalendarEntry {
-  type: CalendarType
-  date: string
-  assetId: number
-  symbol: string | null
-  name: string | null
-  exDate?: string
-  perUnit?: number
-  currency?: string
-  units?: number
-  amount?: number
-  amountBase?: number | null
-  estimated?: boolean
-}
-
-export interface IncomeCalendar {
-  currency: string
-  from: string
-  to: string
-  entries: CalendarEntry[]
-}
-
-const query = (params: Record<string, string | number | null | undefined>): string => {
+export const query = (params: Record<string, string | number | null | undefined>): string => {
   const search = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) if (value !== null && value !== undefined && value !== '') search.set(key, String(value))
   const text = search.toString()
   return text ? `?${text}` : ''
 }
 
-export const getProfile = async (): Promise<{ baseCurrency: string }> => (await request<{ profile: { baseCurrency: string } }>('/api/profile')).profile
-export const updateProfile = async (changes: { baseCurrency: string }): Promise<{ baseCurrency: string }> => (await request<{ profile: { baseCurrency: string } }>('/api/profile', { method: 'PATCH', body: changes })).profile
+export const getProfile = async (): Promise<Profile> => (await request<{ profile: Profile }>('/api/profile')).profile
+export const updateProfile = async (changes: Partial<Profile>): Promise<Profile> => (await request<{ profile: Profile }>('/api/profile', { method: 'PATCH', body: changes })).profile
 
 export const listAccounts = async (): Promise<Account[]> => (await request<{ accounts: Account[] }>('/api/accounts')).accounts
 export const createAccount = async (input: Partial<Account>): Promise<Account> => (await request<{ account: Account }>('/api/accounts', { method: 'POST', body: input })).account
@@ -327,11 +296,7 @@ export const getPeriods = (filter: { group: PeriodGroup, from?: string | null, t
   request(`/api/portfolio/periods${query({ group: filter.group, from: filter.from, to: filter.to, account: filter.account })}`)
 export const getHoldings = (filter: { account?: number | null, closed?: boolean } = {}): Promise<{ baseCurrency: string, currency: string, asOf: string | null, holdings: Holding[], cash: CashHolding[], closed: Holding[], warnings: string[] }> =>
   request(`/api/portfolio/holdings${query({ account: filter.account, closed: filter.closed ? 1 : null })}`)
-export const getDividendSuggestions = async (account?: number | null): Promise<DividendSuggestion[]> => (await request<{ suggestions: DividendSuggestion[] }>(`/api/income/suggestions${query({ account })}`)).suggestions
-export const dismissDividend = (input: { accountId: number, assetId: number, exDate: string }): Promise<void> => request('/api/income/suggestions/dismiss', { method: 'POST', body: input })
-export const getIncomeSummary = (account?: number | null): Promise<IncomeSummary> => request(`/api/income/summary${query({ account })}`)
-export const getIncomeCalendar = (filter: { from?: string | null, to?: string | null, account?: number | null } = {}): Promise<IncomeCalendar> =>
-  request(`/api/income/calendar${query({ from: filter.from, to: filter.to, account: filter.account })}`)
+export const getYears = (account?: number | null): Promise<Years> => request(`/api/portfolio/years${query({ account })}`)
 export const getAccountFigures = (): Promise<{ baseCurrency: string, accounts: AccountFigures[] }> => request('/api/portfolio/accounts')
 export const getAssetPosition = (id: number): Promise<{ baseCurrency: string, holding: Holding | null, accounts: Array<HoldingAccount & { account: Account }> }> => request(`/api/portfolio/assets/${id}`)
 

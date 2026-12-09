@@ -17,6 +17,12 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Income page (`/income`): each holding's yield, yield on cost, expected income for the next 12 months and next payment, and a calendar of ex-dividend dates, payments, earnings dates and received dividends.
 - Pay dates, upcoming dividends and earnings dates from TMX Money for TSX listings and from Nasdaq for US listings, weekly and keyless; other listings get estimated payments from their history.
 - The asset page shows the yield, yield on cost and next payment under its dividends.
+- A benchmark (Settings, any asset, held or not): the value chart shows the same money in it with its return, and a Year by year table compares each calendar year's time-weighted return with it, dividends reinvested, as Berkshire's letters do with the S&P 500.
+- Long view (Settings): the Overview opens on the years and the value since the start, without the day's change.
+
+### Fixed
+
+- A price refresh no longer stalls the app while it stores years of prices: each asset's closes, dividends and rates are written in one go.
 
 ### Changed
 

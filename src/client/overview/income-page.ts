@@ -9,7 +9,8 @@ import { money, privacyOn, shortDate } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { getIncomeCalendar, getIncomeSummary, listAccounts, type Account, type CalendarEntry, type IncomeCalendar, type IncomeSummary } from '../shared/wealth-api.js'
+import { getIncomeCalendar, getIncomeSummary, type CalendarEntry, type IncomeCalendar, type IncomeSummary } from '../shared/income-api.js'
+import { listAccounts, type Account } from '../shared/wealth-api.js'
 
 type Span = 'upcoming' | 'past'
 const SPANS: Array<[Span, string]> = [['upcoming', 'Upcoming'], ['past', 'Past year']]

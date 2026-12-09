@@ -22,7 +22,8 @@ export function createPortfolioRoutes(service) {
     else if (url.pathname === '/api/portfolio/periods') {
       const params = url.searchParams
       sendJson(res, 200, service.periods({ accountId: accountFilter(url), group: params.get('group') ?? 'year', from: params.get('from') || null, to: params.get('to') || null }))
-    } else if (url.pathname === '/api/portfolio/accounts') sendJson(res, 200, service.accounts())
+    } else if (url.pathname === '/api/portfolio/years') sendJson(res, 200, service.years({ accountId: accountFilter(url) }))
+    else if (url.pathname === '/api/portfolio/accounts') sendJson(res, 200, service.accounts())
     else {
       const match = ASSET.exec(url.pathname)
       if (!match) return false

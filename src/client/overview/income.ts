@@ -5,7 +5,8 @@ import type { PageContext } from '../app/pages.js'
 import { el } from '../shared/dom.js'
 import { amount, statTile } from '../shared/figures.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { dismissDividend, getDividendSuggestions, getIncomeSummary, listAssets, type Account, type DividendSuggestion, type IncomeSummary } from '../shared/wealth-api.js'
+import { dismissDividend, getDividendSuggestions, getIncomeSummary, type DividendSuggestion, type IncomeSummary } from '../shared/income-api.js'
+import { listAssets, type Account } from '../shared/wealth-api.js'
 import { openTransactionSheet } from '../transactions/transaction-sheet.js'
 
 export function nextPayment(summary: IncomeSummary): IncomeSummary['holdings'][number] | null {

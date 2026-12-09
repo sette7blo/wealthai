@@ -1,0 +1,72 @@
+// Income: suggested dividends, yield and the calendar. instruction.md 9.8.
+import { request } from './http.js'
+import { query } from './wealth-api.js'
+
+export interface DividendSuggestion {
+  accountId: number
+  accountName: string
+  assetId: number
+  symbol: string | null
+  assetName: string | null
+  exDate: string
+  payDate: string | null
+  date: string
+  units: number
+  perUnit: number
+  currency: string
+  amount: number
+  withheld: number
+}
+
+export interface IncomeHolding {
+  assetId: number
+  symbol: string
+  name: string
+  currency: string
+  perYear: number | null
+  trailingPerUnit: number
+  yield: number | null
+  yieldOnCost: number | null
+  forward: number
+  forwardBase: number | null
+  next: { exDate: string, payDate: string | null, perUnit: number, amount: number, estimated: boolean } | null
+}
+
+export interface IncomeSummary {
+  currency: string
+  asOf: string
+  holdings: IncomeHolding[]
+  forwardBase: number | null
+  receivedBase: number | null
+  yield: number | null
+}
+
+export type CalendarType = 'ex' | 'pay' | 'earnings' | 'received'
+
+export interface CalendarEntry {
+  type: CalendarType
+  date: string
+  assetId: number
+  symbol: string | null
+  name: string | null
+  exDate?: string
+  perUnit?: number
+  currency?: string
+  units?: number
+  amount?: number
+  amountBase?: number | null
+  estimated?: boolean
+}
+
+export interface IncomeCalendar {
+  currency: string
+  from: string
+  to: string
+  entries: CalendarEntry[]
+}
+
+export const getDividendSuggestions = async (account?: number | null): Promise<DividendSuggestion[]> => (await request<{ suggestions: DividendSuggestion[] }>(`/api/income/suggestions${query({ account })}`)).suggestions
+export const dismissDividend = (input: { accountId: number, assetId: number, exDate: string }): Promise<void> => request('/api/income/suggestions/dismiss', { method: 'POST', body: input })
+export const getIncomeSummary = (account?: number | null): Promise<IncomeSummary> => request(`/api/income/summary${query({ account })}`)
+export const getIncomeCalendar = (filter: { from?: string | null, to?: string | null, account?: number | null } = {}): Promise<IncomeCalendar> =>
+  request(`/api/income/calendar${query({ from: filter.from, to: filter.to, account: filter.account })}`)

@@ -24,7 +24,7 @@ const EVENT_DAYS = 7
 const EARNINGS_AHEAD_DAYS = 28
 const EARNINGS_KEY = 'marketData.earningsSweep'
 
-export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
+export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, benchmarkAssetId = () => null, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
   const prices = createPriceRepository(db)
   const fxRates = createFxRateRepository(db)
   const settings = createSettingsRepository(db)
@@ -79,7 +79,8 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   async function refreshAsset(asset, firstDates, errors) {
     const provider = providers[asset.provider]
     if (!provider) return false
-    const firstTrade = firstDates.get(asset.id)
+    // The benchmark has no trades; it goes back as far as the portfolio.
+    const firstTrade = firstDates.get(asset.id) ?? (asset.id === benchmarkAssetId() ? earliestTradeDate() ?? undefined : undefined)
     // History starts at the earlier of the first trade and the source's
     // lookback. It is fetched in full when it was never asked from that far
     // back (a new asset, a backdated trade, an import); a week of slack

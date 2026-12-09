@@ -11,7 +11,8 @@ import { money, percent, quantity, shortDate } from '../shared/money.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getIncomeSummary, getPrices, getProfile, listAccounts, listAssets, listTransactions, type Asset } from '../shared/wealth-api.js'
+import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, type Asset } from '../shared/wealth-api.js'
+import { getIncomeSummary } from '../shared/income-api.js'
 import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
 
 const RANGES: Array<[string, string, number | null]> = [['1m', '1M', 31], ['6m', '6M', 183], ['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]

@@ -1,3 +1,5 @@
+import { inTransaction } from '../transaction.js'
+
 export function createPriceRepository(db) {
   // A manual close is never overwritten by a fetched one.
   function upsert(assetId, rows, source) {
@@ -6,7 +8,8 @@ export function createPriceRepository(db) {
       ON CONFLICT (asset_id, date) DO UPDATE SET close = excluded.close, source = excluded.source
       WHERE prices.source != 'manual' OR excluded.source = 'manual'
     `)
-    for (const row of rows) statement.run(assetId, row.date, row.close, source)
+    // One commit for the lot: years of closes one commit each stall the server.
+    inTransaction(db, () => { for (const row of rows) statement.run(assetId, row.date, row.close, source) })
   }
 
   const firstDate = (assetId) => db.prepare('SELECT MIN(date) AS date FROM prices WHERE asset_id = ?').get(assetId)?.date ?? null

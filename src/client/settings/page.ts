@@ -8,10 +8,11 @@ import { privacyOn, setPrivacy } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { getProfile, listCurrencies, updateProfile } from '../shared/wealth-api.js'
+import { getProfile, listAssets, listCurrencies, updateProfile } from '../shared/wealth-api.js'
 import { getVersion } from './api.js'
 import { apiKeysSection } from './api-keys.js'
 import { backupSection } from './backup.js'
+import { benchmarkSection, benchmarkSummary } from './benchmark.js'
 import { marketDataSection, marketSummary } from './market-data.js'
 
 const APPEARANCE: Array<[ThemePreference, string]> = [['system', 'Match the device'], ['light', 'Light'], ['dark', 'Dark']]
@@ -71,8 +72,9 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
   main.append(pageHeading(context, { title: 'Settings' }), body)
 
   const load = (): void => {
-    Promise.all([getProfile(), listCurrencies()]).then(([profile, currencies]) => {
+    Promise.all([getProfile(), listCurrencies(), listAssets()]).then(([profile, currencies, assets]) => {
       const currency = disclosure('coins', 'Base currency', profile.baseCurrency)
+      const benchmark = disclosure('bars', 'Benchmark', benchmarkSummary(profile, assets))
       const market = disclosure('refresh', 'Prices and rates', context.capabilities.marketData ? 'Loading...' : 'Off: prices are set by hand')
       const privacy = disclosure(privacyOn() ? 'eyeOff' : 'eye', 'Privacy', privacyOn() ? 'Amounts hidden on this device' : 'Amounts shown')
       const appearance = disclosure('contrast', 'Appearance', appearanceSummary(themePreference()))
@@ -80,6 +82,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       const backup = disclosure('backup', 'Backup', 'Download or restore all Wealthai data')
       const about = disclosure('info', 'About', 'Wealthai')
       currency.body.append(currencyBody(profile.baseCurrency, currencies, (code) => currency.setSummary(code)))
+      benchmark.body.append(benchmarkSection(profile, { marketData: context.capabilities.marketData, onSaved: (saved, list) => benchmark.setSummary(benchmarkSummary(saved, list)) }))
       market.body.append(marketDataSection((status) => market.setSummary(marketSummary(status))))
       privacy.body.append(privacyBody())
       appearance.body.append(appearanceBody((preference) => appearance.setSummary(appearanceSummary(preference))))
@@ -87,7 +90,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       backup.body.append(backupSection())
       about.body.append(aboutBody((version) => about.setSummary(`Version ${version}`)))
       body.replaceChildren(el('div', { class: 'disclosure-list' },
-        currency.element, market.element, privacy.element, appearance.element, keys.element, backup.element, about.element))
+        currency.element, benchmark.element, market.element, privacy.element, appearance.element, keys.element, backup.element, about.element))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()

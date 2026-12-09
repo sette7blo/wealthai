@@ -1,10 +1,11 @@
-// The value over time under the total: a line for the value and a dashed one
-// for the money put in, over a chosen range. instruction.md 10.1.
+// The value over time under the total: a line for the value, a dashed one
+// for the money put in and, with a benchmark chosen, a line for the same money
+// in it, over a chosen range. instruction.md 10.1.
 import { lineChart } from '../shared/charts.js'
 import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { pct } from '../shared/figures.js'
-import { money, tone } from '../shared/money.js'
+import { money, shortDate, tone } from '../shared/money.js'
 import { skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { getHistory, type History, type HistoryRange } from '../shared/wealth-api.js'
@@ -12,6 +13,7 @@ import { getHistory, type History, type HistoryRange } from '../shared/wealth-ap
 export const RANGES: Array<[HistoryRange, string]> = [['1m', '1M'], ['ytd', 'YTD'], ['1y', '1Y'], ['max', 'Max']]
 const RANGE_WORDS: Record<HistoryRange, string> = { '1m': 'this month', ytd: 'this year', '1y': 'over a year', max: 'since the start' }
 let lastRange: HistoryRange = '1y'
+let rangeChosen = false
 
 // The range's result as a pill for the hero, next to today's change.
 export function rangePill(history: History): HTMLElement {
@@ -24,7 +26,8 @@ export function rangePill(history: History): HTMLElement {
 
 const EXPLAIN = {
   time: 'How the investments did, whatever you put in or took out when. Compare it with an index.',
-  money: 'How your money did, the timing of your buys and sales included.'
+  money: 'How your money did, the timing of your buys and sales included.',
+  benchmark: 'The benchmark\'s return over the range, dividends reinvested, in your currency. Compare it with the time-weighted return.'
 }
 
 // The two returns for the range; tapping one shows what it means.
@@ -47,12 +50,15 @@ function returnsRow(history: History): HTMLElement {
   }
   const row = el('div', { class: 'overview-returns' },
     figure('time', 'Time-weighted', timeWeighted, RANGE_WORDS[history.range]),
-    figure('money', 'Money-weighted', moneyWeighted, annualised ? 'a year' : RANGE_WORDS[history.range]))
+    figure('money', 'Money-weighted', moneyWeighted, annualised ? 'a year' : RANGE_WORDS[history.range]),
+    history.benchmark ? figure('benchmark', history.benchmark.asset.symbol, history.benchmark.timeWeighted, history.benchmark.from && history.benchmark.from !== history.points[0]?.date ? `since ${shortDate(history.benchmark.from)}` : RANGE_WORDS[history.range]) : '')
   return el('div', {}, row, hint)
 }
 
 // onLoad gets each loaded range, so the hero and returns can follow it.
-export function valuePanel(account: number | null, onLoad: (history: History) => void): HTMLElement {
+// The long view opens on Max until a range is chosen.
+export function valuePanel(account: number | null, onLoad: (history: History) => void, options: { longView?: boolean } = {}): HTMLElement {
+  if (options.longView && !rangeChosen) lastRange = 'max'
   const holder = el('div', { class: 'overview-chart' })
   const load = (range: HistoryRange): void => {
     lastRange = range
@@ -62,13 +68,17 @@ export function valuePanel(account: number | null, onLoad: (history: History) =>
       const points = history.points.map((point) => ({ date: point.date, value: point.value }))
       holder.replaceChildren(returnsRow(history), lineChart(points, (value) => money(value, history.currency), `Value in ${history.currency}`, {
         name: 'Value',
-        reference: { label: 'Net invested', values: history.points.map((point) => point.netDeposits) }
+        reference: { label: 'Net invested', values: history.points.map((point) => point.netDeposits) },
+        compare: history.benchmark ? { label: `Same money in ${history.benchmark.asset.symbol}`, values: history.benchmark.values } : undefined
       }))
       onLoad(history)
     }, (error) => holder.replaceChildren(el('p', { class: 'muted', text: error instanceof ApiError ? error.message : 'The value history could not be loaded.' })))
   }
   load(lastRange)
   return el('section', { class: 'panel overview-value' },
-    el('div', { class: 'panel-head' }, el('h2', { text: 'Value over time' }), choiceGroup('Range', RANGES, lastRange, (value) => load(value as HistoryRange))),
+    el('div', { class: 'panel-head' }, el('h2', { text: 'Value over time' }), choiceGroup('Range', RANGES, lastRange, (value) => {
+      rangeChosen = true
+      load(value as HistoryRange)
+    })),
     holder)
 }

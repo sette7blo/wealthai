@@ -15,7 +15,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Assets | `src/server/assets/` | `createAssetService`, `toAsset` | 5 |
 | Market data | `src/server/market-data/` | `createMarketDataService` (`refresh`, `quotes`, `fxTable`, `setPrice`), providers `yahoo.js`, `coingecko.js`, `frankfurter.js`, `profiles.js` (Wikidata country and website, Nasdaq sector), `events.js` (TMX and Nasdaq dividends and earnings dates), `logos.js` (site icons, coin images), pure `fx.js`; keeps dividend events (`dividendEvents`, `earningsDates`) | 6 |
 | Transactions | `src/server/transactions/` | `createTransactionService`; pure `ledger.js` (`replay`), `validation.js`, `csv.js`, `import.js` | 7, 8 |
-| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history`, `periods`); pure `allocation.js`, `history.js`, `returns.js`, `periods.js`, `cash.js` | 9 |
+| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history` (with the benchmark), `periods`, `years`); pure `allocation.js`, `history.js`, `returns.js`, `periods.js`, `cash.js`, `benchmark.js` | 9 |
 | Income | `src/server/income/` | `createIncomeService` (`suggestions`, `dismiss`, `summary`, `calendar`); pure `dividends.js` | 9.8 |
 | Backup | `src/server/backup/` | `createBackupService` | security.md 9 |
 | Auth | `src/server/auth/` | `createAuthService`, `authenticate` | 11 |
@@ -25,7 +25,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/api/version`, `/api/capabilities` | |
-| GET, PATCH | `/api/profile` | `baseCurrency` |
+| GET, PATCH | `/api/profile` | `baseCurrency`, `benchmarkAssetId`, `longView` |
 | GET, POST | `/api/accounts` | |
 | GET, PATCH, DELETE | `/api/accounts/:id` | delete refused with history |
 | GET, POST | `/api/assets` | POST `{ provider, providerId, currency? }` or manual fields |
@@ -44,6 +44,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | GET | `/api/portfolio/holdings` | `?account=&closed=1` |
 | GET | `/api/portfolio/history` | `?range=1m\|ytd\|1y\|max&account=`; one point per day: value, cost, net invested; `gain` and `returns` for the range |
 | GET | `/api/portfolio/periods` | `?group=year\|quarter\|month&from=&to=&account=`; realized, income and fees per period |
+| GET | `/api/portfolio/years` | `?account=`; each year's time-weighted return next to the benchmark's, and since the start |
 | GET | `/api/portfolio/accounts` | per-account figures in the account currency, plus `valueBase` |
 | GET | `/api/portfolio/assets/:id` | one asset across accounts |
 | GET | `/api/income/suggestions` | `?account=`; dividends paid on units held and not recorded |
@@ -59,10 +60,10 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Feature | Path | Pages |
 | --- | --- | --- |
 | App shell | `src/client/app/` | shell, navigation, privacy switch, theme |
-| Shared | `src/client/shared/` | `wealth-api.ts`, `money.ts`, `figures.ts`, `charts.ts`, sheets, page states |
-| Overview | `src/client/overview/` | `/`, `/results`, `/income`; `income.ts` (the Overview panel) |
+| Shared | `src/client/shared/` | `wealth-api.ts`, `income-api.ts`, `money.ts`, `figures.ts`, `charts.ts`, sheets, page states |
+| Overview | `src/client/overview/` | `/`, `/results`, `/income`; `income.ts` (the Overview panel), `years.ts` (year by year) |
 | Holdings | `src/client/holdings/` | `/holdings` |
 | Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts` |
 | Transactions | `src/client/transactions/` | `/transactions`, `/transactions/import`; `transaction-sheet.ts`, `transaction-list.ts` |
 | Accounts | `src/client/accounts/` | `/accounts` |
-| Settings | `src/client/settings/` | `/settings` |
+| Settings | `src/client/settings/` | `/settings`; `benchmark.ts` |
