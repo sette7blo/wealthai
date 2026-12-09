@@ -34,13 +34,15 @@ function hero(data: Summary, filtered: boolean, rangeSlot: HTMLElement): HTMLEle
 function stats(data: Summary): HTMLElement {
   const { summary: s, currency: c } = data
   const income = s.dividendsBase + s.incomeBase
-  return el('section', { class: 'stat-grid', 'aria-label': 'Results' },
+  return el('section', { class: 'overview-results', 'aria-label': 'Results' },
+    el('div', { class: 'panel-head' }, el('h2', { text: 'Results' }), el('a', { class: 'button button--small button--quiet', href: '/results', text: 'By period' })),
+    el('div', { class: 'stat-grid' },
     statTile('Invested', amount(s.costBase, c), 'cost of what you hold'),
     statTile('Unrealized', amount(s.unrealizedBase, c, { signed: true, toned: true }), pct(s.unrealizedPct, { signed: true, toned: true }), 'Value minus cost of what you hold now'),
     statTile('Realized', amount(s.realizedBase, c, { signed: true, toned: true }), 'from sales, after fees'),
     statTile('Dividends and income', amount(income, c, { toned: true }), s.withheldBase > 0 ? `${money(s.withheldBase, c)} withheld` : 'after withholding tax'),
     statTile('Fees', amount(s.feesBase, c), 'trading and account costs'),
-    statTile('Total return', amount(s.totalReturnBase, c, { signed: true, toned: true }), 'unrealized + realized + income'))
+    statTile('Total return', amount(s.totalReturnBase, c, { signed: true, toned: true }), 'unrealized + realized + income')))
 }
 
 function allocationPanel(data: Summary): HTMLElement {

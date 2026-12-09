@@ -5,10 +5,12 @@
 import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
+import { GROUPS, resultsByPeriod } from './periods.js'
 import { rangeReturns } from './returns.js'
 import { httpError } from '../shared/http.js'
 
 const EPSILON = 1e-9
+const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 function finiteOrNull(value) {
   return Number.isFinite(value) ? value : null
@@ -201,5 +203,20 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { ...rest, gain, returns, points: points.map(({ date, value, cost, netDeposits }) => ({ date, value, cost, netDeposits })) }
   }
 
-  return { summary, holdings, assetPosition, accounts, history, series }
+  // Realized results, income and fees per year, quarter or month.
+  function periods({ group = 'year', from = null, to = null, accountId = null } = {}) {
+    if (!GROUPS.includes(group)) throw httpError(`group must be one of ${GROUPS.join(', ')}`, 400)
+    for (const [name, value] of [['from', from], ['to', to]]) {
+      if (value !== null && (!DATE.test(value) || Number.isNaN(Date.parse(value)))) throw httpError(`${name} must be a date (YYYY-MM-DD)`, 400)
+    }
+    if (from && to && from > to) throw httpError('from must be on or before to', 400)
+    const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
+    const currency = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
+    const transactions = transactionRows().filter((row) => accountId === null || Number(row.account_id) === accountId)
+    const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
+    const result = resultsByPeriod({ transactions, accounts, assets, fx: fxTable(), currency, group, from: from ?? undefined, to: to ?? undefined })
+    return { baseCurrency: baseCurrency(), currency, group, from, to, ...result }
+  }
+
+  return { summary, holdings, assetPosition, accounts, history, series, periods }
 }
