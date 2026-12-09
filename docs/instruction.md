@@ -380,10 +380,12 @@ Escape.
 
 ### 10.1 Overview (`/`)
 
-Account filter, the total value with the day change and the chosen range's
-gain, both returns for the range with what each means on tap (9.5), the value
+Account filter, the total value with the day change and the total return
+(9.2), and, after a year, the yearly return since the start next to the
+benchmark's; the range's returns on one line with what each means on tap (9.5), the value
 chart (9.4) with 1M, YTD, 1Y and Max ranges and the net
-invested as a dashed line, the result tiles (9.2), the year-by-year table (9.9), income (9.8: the next and
+invested as a dashed line, the result tiles (9.2), the year-by-year table (9.9: the last five
+years and since the start, all years on request), income (9.8: the next and
 last 12 months, the yield, the earnings owned with the share the companies
 keep (9.10), the next payment and the dividends to record, when anything held
 pays or earns), the

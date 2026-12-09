@@ -10,29 +10,44 @@ import { money, percent, privacyOn, shortDate, tone } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { getProfile, getSummary, listAccounts, type Account, type AllocationKey, type Summary } from '../shared/wealth-api.js'
+import { getProfile, getSummary, getYears, listAccounts, type Account, type AllocationKey, type Summary, type Years } from '../shared/wealth-api.js'
 import { incomePanel } from './income.js'
-import { rangePill, valuePanel } from './value-chart.js'
+import { valuePanel } from './value-chart.js'
 import { yearsPanel } from './years.js'
 
 const ALLOCATIONS: Array<[AllocationKey, string]> = [['kind', 'Asset class'], ['account', 'Account'], ['currency', 'Currency'], ['country', 'Country'], ['sector', 'Sector']]
 let lastAllocation: AllocationKey = 'kind'
 
-// The long view leaves today's move out: the range's gain (Max by default)
-// stands next to the value instead.
-function hero(data: Summary, filtered: boolean, rangeSlot: HTMLElement, longView: boolean): HTMLElement {
+// Each figure once: the value, the day's change (not in the long view), the
+// total return, and the yearly return since the start next to the
+// benchmark's, as a Berkshire letter opens.
+function hero(data: Summary, years: Years | null, filtered: boolean, longView: boolean): HTMLElement {
   const { summary, currency } = data
   const dayPct = summary.valueBase - summary.dayChangeBase > 0 ? summary.dayChangeBase / (summary.valueBase - summary.dayChangeBase) : null
-  const dayTone = tone(summary.dayChangeBase)
+  const delta = (value: number, extra?: string): HTMLElement => {
+    const kind = tone(value)
+    return el('span', { class: `overview-delta${kind ? ` overview-delta--${kind}` : ''}` },
+      el('span', { class: 'num', text: money(value, currency, { signed: true }) }),
+      extra ? el('span', { class: 'num', text: extra }) : '')
+  }
   return el('section', { class: 'overview-hero', 'aria-label': 'Portfolio value' },
     el('span', { class: 'overview-hero-label', text: `${filtered ? 'Account value' : 'Total value'}, ${currency}` }),
     el('strong', { class: 'overview-hero-value num', text: money(summary.valueBase, currency) }),
     el('div', { class: 'overview-hero-change' },
-      longView ? '' : el('span', { class: `overview-delta${dayTone ? ` overview-delta--${dayTone}` : ''}` },
-        el('span', { class: 'num', text: money(summary.dayChangeBase, currency, { signed: true }) }),
-        el('span', { class: 'num', text: percent(dayPct, { signed: true }) })),
-      el('span', { class: 'muted', text: data.asOf ? `${longView ? '' : 'today · '}prices of ${shortDate(data.asOf)}` : 'no prices yet' }),
-      rangeSlot))
+      longView ? '' : el('span', { class: 'overview-hero-pair' }, delta(summary.dayChangeBase, percent(dayPct, { signed: true })), el('span', { class: 'muted', text: 'today' })),
+      el('span', { class: 'overview-hero-pair' }, delta(summary.totalReturnBase), el('span', { class: 'muted', text: 'total return' })),
+      el('span', { class: 'muted', text: data.asOf ? `prices of ${shortDate(data.asOf)}` : 'no prices yet' })),
+    record(years))
+}
+
+// "+14.4% a year since Apr 2019 · VFV.TO +15.1%", once there is a year.
+function record(years: Years | null): HTMLElement | '' {
+  const since = years?.since
+  if (!years || !since?.annualised || since.portfolio === null) return ''
+  const from = new Date(`${since.from}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })
+  return el('p', { class: 'overview-hero-record' },
+    pct(since.portfolio, { signed: true, toned: true }), ` a year since ${from}`,
+    ...(years.benchmark && since.benchmark !== null ? [el('span', { class: 'muted', text: ' · ' }), el('span', { class: 'overview-hero-bench' }, `${years.benchmark.symbol} `, pct(since.benchmark, { signed: true }))] : []))
 }
 
 function stats(data: Summary): HTMLElement {
@@ -105,22 +120,21 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
   let account: number | null = Number(context.query.get('account')) || null
 
   const load = (): void => {
-    Promise.all([getSummary(account), listAccounts(), getProfile()]).then(([data, accounts, profile]) => {
+    Promise.all([getSummary(account), listAccounts(), getProfile(), getYears(account).catch(() => null)]).then(([data, accounts, profile, yearData]) => {
       if (!data.holdings.length && !data.cash.length && data.summary.costBase === 0 && data.summary.realizedBase === 0) {
         body.replaceChildren(emptyState(accounts))
         return
       }
-      const rangeSlot = el('span', { class: 'overview-range-slot' })
       const longView = profile.longView
-      const value = valuePanel(account, (history) => rangeSlot.replaceChildren(rangePill(history)), { longView })
-      const years = yearsPanel(account)
+      const value = valuePanel(account, { longView })
+      const years = yearsPanel(yearData)
       body.replaceChildren(
         accountFilter(accounts, account, (id) => {
           account = id
           context.navigate(id ? `/?account=${id}` : '/', { replace: true })
         }) ?? '',
         warningsNote(data.warnings) ?? '',
-        hero(data, account !== null, rangeSlot, longView),
+        hero(data, yearData, account !== null, longView),
         // The long view puts the years first.
         ...(longView ? [years, value] : [value]),
         stats(data),

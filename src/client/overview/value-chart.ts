@@ -5,7 +5,7 @@ import { lineChart } from '../shared/charts.js'
 import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { pct } from '../shared/figures.js'
-import { money, shortDate, tone } from '../shared/money.js'
+import { money, shortDate } from '../shared/money.js'
 import { skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { getHistory, type History, type HistoryRange } from '../shared/wealth-api.js'
@@ -15,32 +15,23 @@ const RANGE_WORDS: Record<HistoryRange, string> = { '1m': 'this month', ytd: 'th
 let lastRange: HistoryRange = '1y'
 let rangeChosen = false
 
-// The range's result as a pill for the hero, next to today's change.
-export function rangePill(history: History): HTMLElement {
-  const gainTone = tone(history.gain)
-  return el('span', { class: 'overview-range-change' },
-    el('span', { class: `overview-delta${gainTone ? ` overview-delta--${gainTone}` : ''}` },
-      el('span', { class: 'num', text: money(history.gain, history.currency, { signed: true }) })),
-    el('span', { class: 'muted', text: RANGE_WORDS[history.range] }))
-}
-
 const EXPLAIN = {
   time: 'How the investments did, whatever you put in or took out when. Compare it with an index.',
   money: 'How your money did, the timing of your buys and sales included.',
   benchmark: 'The benchmark\'s return over the range, dividends reinvested, in your currency. Compare it with the time-weighted return.'
 }
 
-// The two returns for the range; tapping one shows what it means.
+// The range's returns on one line; tapping one shows what it means.
 function returnsRow(history: History): HTMLElement {
   const { timeWeighted, moneyWeighted, annualised } = history.returns
   const hint = el('p', { class: 'field-hint overview-returns-hint', hidden: true })
-  const figure = (key: keyof typeof EXPLAIN, label: string, value: number | null, unit: string): HTMLElement => {
+  const figure = (key: keyof typeof EXPLAIN, label: string, value: number | null, unit = ''): HTMLElement => {
     const button = el('button', { type: 'button', class: 'overview-return', title: EXPLAIN[key], 'aria-expanded': 'false' },
       el('span', { class: 'overview-return-label', text: label }),
-      el('strong', {}, pct(value, { signed: true, toned: true })),
-      el('span', { class: 'overview-return-unit', text: unit }))
+      pct(value, { signed: true, toned: key !== 'benchmark' }),
+      unit ? el('span', { class: 'overview-return-unit', text: unit }) : '')
     button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true' || hint.textContent !== EXPLAIN[key]
+      const open = button.getAttribute('aria-expanded') !== 'true'
       for (const other of row.querySelectorAll('.overview-return')) other.setAttribute('aria-expanded', 'false')
       button.setAttribute('aria-expanded', String(open))
       hint.textContent = EXPLAIN[key]
@@ -48,16 +39,18 @@ function returnsRow(history: History): HTMLElement {
     })
     return button
   }
+  const benchmark = history.benchmark
+  const late = benchmark?.from && benchmark.from !== history.points[0]?.date
   const row = el('div', { class: 'overview-returns' },
-    figure('time', 'Time-weighted', timeWeighted, RANGE_WORDS[history.range]),
-    figure('money', 'Money-weighted', moneyWeighted, annualised ? 'a year' : RANGE_WORDS[history.range]),
-    history.benchmark ? figure('benchmark', history.benchmark.asset.symbol, history.benchmark.timeWeighted, history.benchmark.from && history.benchmark.from !== history.points[0]?.date ? `since ${shortDate(history.benchmark.from)}` : RANGE_WORDS[history.range]) : '')
+    el('span', { class: 'overview-returns-range', text: `${RANGE_WORDS[history.range][0].toUpperCase()}${RANGE_WORDS[history.range].slice(1)}` }),
+    figure('time', 'time-weighted', timeWeighted),
+    figure('money', 'money-weighted', moneyWeighted, annualised ? 'a year' : ''),
+    benchmark ? figure('benchmark', benchmark.asset.symbol, benchmark.timeWeighted, late ? `since ${shortDate(benchmark.from)}` : '') : '')
   return el('div', {}, row, hint)
 }
 
-// onLoad gets each loaded range, so the hero and returns can follow it.
 // The long view opens on Max until a range is chosen.
-export function valuePanel(account: number | null, onLoad: (history: History) => void, options: { longView?: boolean } = {}): HTMLElement {
+export function valuePanel(account: number | null, options: { longView?: boolean } = {}): HTMLElement {
   if (options.longView && !rangeChosen) lastRange = 'max'
   const holder = el('div', { class: 'overview-chart' })
   const load = (range: HistoryRange): void => {
@@ -71,7 +64,6 @@ export function valuePanel(account: number | null, onLoad: (history: History) =>
         reference: { label: 'Net invested', values: history.points.map((point) => point.netDeposits) },
         compare: history.benchmark ? { label: `Same money in ${history.benchmark.asset.symbol}`, values: history.benchmark.values } : undefined
       }))
-      onLoad(history)
     }, (error) => holder.replaceChildren(el('p', { class: 'muted', text: error instanceof ApiError ? error.message : 'The value history could not be loaded.' })))
   }
   load(lastRange)
