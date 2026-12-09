@@ -11,6 +11,10 @@ import { createFxTable } from './fx.js'
 const STATUS_KEY = 'marketData.lastRun'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const SOURCES = new Set(['yahoo', 'coingecko'])
+// How far back each source's history reaches for an asset page: five years
+// of stocks; a year of coins, all CoinGecko's free plan gives.
+const LOOKBACK_DAYS = { yahoo: 5 * 365 + 1, coingecko: 365 }
+const SLACK_MS = 7 * 86_400_000
 
 export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
   const prices = createPriceRepository(db)
@@ -67,14 +71,19 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     const provider = providers[asset.provider]
     if (!provider) return false
     const firstTrade = firstDates.get(asset.id)
-    const earliest = prices.firstDate(asset.id)
-    // A trade older than the stored history (a backdated entry, an import)
-    // fetches back to it; a week of slack covers weekends and holidays.
-    const behind = firstTrade && earliest && Date.parse(earliest) - Date.parse(firstTrade) > 7 * 86_400_000
-    const from = behind ? firstTrade : prices.lastDate(asset.id) ?? firstTrade ?? daysAgo(30)
+    // History starts at the earlier of the first trade and the source's
+    // lookback. It is fetched in full when it was never asked from that far
+    // back (a new asset, a backdated trade, an import); a week of slack
+    // covers weekends and holidays. Otherwise only the new days.
+    const lookback = daysAgo(LOOKBACK_DAYS[asset.provider] ?? 30)
+    const wanted = firstTrade && firstTrade < lookback ? firstTrade : lookback
+    const asked = prices.requestedFrom(asset.id) ?? prices.firstDate(asset.id)
+    const behind = !asked || Date.parse(asked) - Date.parse(wanted) > SLACK_MS
+    const from = behind ? wanted : prices.lastDate(asset.id) ?? wanted
     try {
       const rows = (await provider.history(asset, from)).filter((row) => row.date >= from && row.date <= today())
       prices.upsert(asset.id, rows, asset.provider)
+      prices.setRequestedFrom(asset.id, behind || !asked ? wanted : asked)
       return true
     } catch (error) {
       errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })

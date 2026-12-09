@@ -20,7 +20,12 @@ export function createPriceRepository(db) {
   const history = (assetId, from = '0000-00-00') => db.prepare('SELECT date, close, source FROM prices WHERE asset_id = ? AND date >= ? ORDER BY date').all(assetId, from)
   // Every close up to a day, for replaying values over time.
   const allUntil = (to) => db.prepare('SELECT asset_id, date, close FROM prices WHERE date <= ? ORDER BY asset_id, date').all(to)
+  const requestedFrom = (assetId) => db.prepare('SELECT requested_from FROM price_history_starts WHERE asset_id = ?').get(assetId)?.requested_from ?? null
+  const setRequestedFrom = (assetId, date) => db.prepare(`
+    INSERT INTO price_history_starts (asset_id, requested_from) VALUES (?, ?)
+    ON CONFLICT (asset_id) DO UPDATE SET requested_from = excluded.requested_from
+  `).run(assetId, date)
   const remove = (assetId, date) => db.prepare('DELETE FROM prices WHERE asset_id = ? AND date = ?').run(assetId, date).changes > 0
 
-  return { upsert, firstDate, lastDate, latestTwo, history, allUntil, remove }
+  return { upsert, firstDate, lastDate, latestTwo, history, allUntil, requestedFrom, setRequestedFrom, remove }
 }

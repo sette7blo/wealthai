@@ -17,6 +17,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Results by period: realized results per asset, dividends (gross, withheld, received), interest and fees per year, quarter or month, or between two dates, with a CSV export. Also at `GET /api/portfolio/periods`.
 - Cash per account: turn on Track cash and the account's cash, replayed from its deposits, trades, income and fees, counts in the value, the chart, the allocation and the returns.
 
+### Changed
+- Price history reaches five years back for stocks, ETFs and funds and a year for coins, not just to the first trade, and the asset page has a 5Y range. Existing assets fill in on the next refresh.
+
 ## [v0.1.0] - 2026-12-09
 
 ### Added

@@ -149,6 +149,20 @@ export const MIGRATIONS = [
       // 1: the account's cash is replayed from its transactions and held.
       db.exec('ALTER TABLE accounts ADD COLUMN track_cash INTEGER NOT NULL DEFAULT 0')
     }
+  },
+  {
+    version: 6,
+    name: 'price history starts',
+    up(db) {
+      // The day each asset's history was last asked to start from, so a
+      // source with less history is not asked again on every refresh.
+      db.exec(`
+        CREATE TABLE price_history_starts (
+          asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+          requested_from TEXT NOT NULL
+        )
+      `)
+    }
   }
 ]
 

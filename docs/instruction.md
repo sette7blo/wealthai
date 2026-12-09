@@ -73,10 +73,13 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 
 - Daily closes per asset and daily exchange rates (one euro in each currency,
   ECB reference rates through the Frankfurter API).
-- A refresh fetches exchange rates, then each priced asset: from its last stored
-  close, or from its first trade when the stored history starts more than a week
-  after it, or the last 30 days for an asset without trades. CoinGecko without a
-  key gives at most 365 days.
+- A refresh fetches exchange rates, then each priced asset. An asset's history
+  starts at the earlier of its first trade and five years back (Yahoo) or a
+  year back (CoinGecko, which gives at most 365 days without a paid plan). It is
+  fetched in full once, and again only when that start moves more than a week
+  earlier (a backdated trade, an import); the start asked for is remembered, so
+  a source with less history is not asked again. Otherwise a refresh fetches
+  from the last stored close.
 - Refreshes run at startup, every four hours, when an asset is added, and when a
   transaction is recorded for an asset. Settings can start one. Only one runs at
   a time; a full refresh asked for during another full one shares it.
@@ -244,7 +247,7 @@ The holdings table (9.1) with an account filter; sold positions on request.
 
 ### 10.3 Asset (`/assets/:id`)
 
-The position across accounts, a price chart (1M, 6M, 1Y, all) with a hover
+The position across accounts, a price chart (1M, 6M, 1Y, 5Y, all) with a hover
 readout, each account's part, the asset's transactions, and sheets to edit its
 details, set a price, or add a transaction.
 
