@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-09
+
 ### Added
 - Value over time: a chart on the Overview with 1M, YTD, 1Y and Max ranges, the money put in as a dashed line, and the range's gain next to today's change. Also at `GET /api/portfolio/history`.
 - Time-weighted and money-weighted returns for each range, for the whole portfolio or one account.
@@ -35,5 +37,6 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.2.0...HEAD
+[v0.2.0]: https://github.com/sette7blo/wealthai/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/sette7blo/wealthai/releases/tag/v0.1.0
