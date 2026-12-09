@@ -1,13 +1,18 @@
 // Year by year: the portfolio's time-weighted return next to the benchmark's,
-// as the first page of a Berkshire letter does. instruction.md 10.1.
+// as the first page of a Berkshire letter does. The last five years show
+// unless all are asked for. instruction.md 10.1.
 import { el } from '../shared/dom.js'
 import { pct } from '../shared/figures.js'
 import { shortDate } from '../shared/money.js'
-import { getYears, type Years } from '../shared/wealth-api.js'
+import type { Years } from '../shared/wealth-api.js'
+
+const SHOWN = 5
+let showAll = false
 
 function table(data: Years): HTMLElement {
   const name = data.benchmark?.symbol ?? 'Benchmark'
-  const rows = [...data.years].reverse().map((row) => el('tr', {},
+  const years = [...data.years].reverse()
+  const rows = (showAll ? years : years.slice(0, SHOWN)).map((row) => el('tr', {},
     el('th', { scope: 'row', text: `${row.year}${row.toDate ? ' to date' : row.partial ? ' (part)' : ''}` }),
     el('td', {}, pct(row.portfolio, { signed: true, toned: true })),
     data.benchmark ? el('td', {}, pct(row.benchmark, { signed: true })) : '',
@@ -27,18 +32,24 @@ function table(data: Years): HTMLElement {
       data.benchmark ? el('td', {}, pct(since.portfolio !== null && since.benchmark !== null ? since.portfolio - since.benchmark : null, { signed: true, toned: true })) : '')) : '')
 }
 
-export function yearsPanel(account: number | null): HTMLElement {
-  const panel = el('section', { class: 'panel overview-years', hidden: true })
-  getYears(account).then((data) => {
-    if (!data.years.length) return
-    panel.hidden = false
-    const note = data.benchmark
-      ? `Time-weighted returns in ${data.currency}, ${data.benchmark.symbol}'s with its dividends reinvested, from ${shortDate(data.since?.from)}. A year the benchmark has no price for at its start shows a dash.`
-      : 'Choose a benchmark in Settings, such as an S&P 500 fund, to see each year next to it.'
+export function yearsPanel(data: Years | null): HTMLElement | '' {
+  if (!data?.years.length) return ''
+  const panel = el('section', { class: 'panel overview-years' })
+  const note = data.benchmark
+    ? `Time-weighted returns in ${data.currency}, ${data.benchmark.symbol}'s with its dividends reinvested, from ${shortDate(data.since?.from)}. A year the benchmark has no price for at its start shows a dash.`
+    : 'Choose a benchmark in Settings, such as an S&P 500 fund, to see each year next to it.'
+  const draw = (): void => {
+    const more = data.years.length > SHOWN
+      ? el('button', { type: 'button', class: 'button button--small button--quiet', 'aria-expanded': String(showAll), text: showAll ? 'Last five years' : `All ${data.years.length} years` })
+      : ''
+    if (more) more.addEventListener('click', () => { showAll = !showAll; draw() })
     panel.replaceChildren(
-      el('div', { class: 'panel-head' }, el('h2', { text: 'Year by year' }), data.benchmark ? '' : el('a', { class: 'button button--small button--quiet', href: '/settings', text: 'Choose a benchmark' })),
+      el('div', { class: 'panel-head' }, el('h2', { text: 'Year by year' }),
+        data.benchmark ? more : el('a', { class: 'button button--small button--quiet', href: '/settings', text: 'Choose a benchmark' })),
       el('div', { class: 'years-scroll' }, table(data)),
+      data.benchmark || !more ? '' : more,
       el('p', { class: 'field-hint', text: note }))
-  }, () => {})
+  }
+  draw()
   return panel
 }

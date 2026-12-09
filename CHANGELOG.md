@@ -33,6 +33,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- Overview: the total shows the total return and the yearly return since the start next to the benchmark's; the year-by-year table shows the last five years (all on request); the range's returns sit on one line.
 - A coin's price currency can be changed in its edit sheet (Priced in) while it has no transactions; its prices are fetched again in the new one.
 - Navigation: Overview, Holdings, Watchlist, Income and Activity. Income is a tab of its own; on phones Accounts moves into Settings (a section that opens in place to add or edit accounts), and on wide screens it sits next to Settings.
 - Sectors use the 11 GICS names everywhere: names from the sources are translated (Finance becomes Financials, Technology becomes Information Technology), stored sectors are converted once on upgrade, and the edit sheet offers them as a menu.
