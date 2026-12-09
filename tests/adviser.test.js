@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { TOOLS } from '../src/server/adviser/tools.js'
+import { fakeProviders, withApp } from './helpers/app.js'
+
+const AI = { AI_ENABLED: 'true', AI_API_KEY: 'xai-test-key-123456', AI_TEXT_MODEL: 'grok-test' }
+
+// A provider answer as server-sent events, the way chat completions stream.
+function stream(chunks) {
+  const body = chunks.map((delta) => `data: ${JSON.stringify({ choices: [{ delta }] })}\n\n`).join('') + 'data: [DONE]\n\n'
+  return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+}
+
+const call = (index, name, args = {}) => ({ tool_calls: [{ index, id: `c${index}`, function: { name, arguments: JSON.stringify(args) } }] })
+
+// Asks every tool once, then answers in two pieces. Records each request body.
+function scriptedAi(requests, { status = 200 } = {}) {
+  return async (url, init) => {
+    requests.push({ url, body: init.body, auth: init.headers.authorization })
+    if (status !== 200) return new Response(JSON.stringify({ error: { message: 'bad key xai-test-key-123456' } }), { status })
+    const round = requests.length
+    if (round === 1) {
+      const args = { business: { symbol: 'VWCE.DE' }, transactions: { symbol: 'VWCE.DE' }, performance: { range: 'max' } }
+      return stream(TOOLS.map((tool, index) => call(index, tool.function.name, args[tool.function.name] ?? {})))
+    }
+    return stream([{ content: 'Your largest holding ' }, { content: 'is VWCE.DE.' }])
+  }
+}
+
+const providers = () => fakeProviders({
+  closes: { 'VWCE.DE': [{ date: '2026-11-02', close: 130 }, { date: '2026-12-07', close: 160 }, { date: '2026-12-08', close: 166 }] }
+})
+
+// Amounts that must never reach the provider unless the owner allows it.
+const SECRET = ['41234', '137.5', '22825', '17882', '23407', '55.55', '99999', '46232']
+
+async function seed(ok) {
+  const account = (await ok('POST', '/api/accounts', { name: 'Broker', currency: 'EUR', trackCash: true })).account
+  const vwce = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'VWCE.DE' })).asset
+  const add = (body) => ok('POST', '/api/transactions', { accountId: account.id, ...body })
+  await add({ type: 'deposit', date: '2026-11-01', amount: 41234.56 })
+  await add({ assetId: vwce.id, type: 'buy', date: '2026-11-02', quantity: 137.5, price: 130, fee: 7.89, note: 'paid 99999 in total' })
+  await add({ assetId: vwce.id, type: 'dividend', date: '2026-11-20', amount: 55.55 })
+  await ok('PATCH', `/api/assets/${vwce.id}`, { valueEstimate: 180, thesis: 'The whole world, cheaply.' })
+  return { account, vwce }
+}
+
+async function ask(base, id, content) {
+  const response = await fetch(`${base}/api/adviser/conversations/${id}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content }) })
+  return { status: response.status, type: response.headers.get('content-type'), text: await response.text() }
+}
+
+test('the Adviser is off without its configuration and until Settings turns it on', () => {
+  return withApp({ providers: providers(), aiFetch: scriptedAi([]) }, async ({ ok, api, base }) => {
+    assert.equal((await ok('GET', '/api/capabilities')).adviser, false)
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    assert.equal((await ask(base, conversation.id, 'Hello')).status, 503)
+    assert.equal((await ok('GET', '/api/profile')).profile.adviser, false)
+    assert.equal((await api('PATCH', '/api/profile', { adviser: 'yes' })).status, 400)
+  }).then(() => withApp({ providers: providers(), env: AI, aiFetch: scriptedAi([]) }, async ({ ok, base }) => {
+    assert.equal((await ok('GET', '/api/capabilities')).adviser, true)
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    const off = await ask(base, conversation.id, 'Hello')
+    assert.equal(off.status, 409)
+    // Nothing was kept from a question that could not be asked.
+    assert.equal((await ok('GET', `/api/adviser/conversations/${conversation.id}`)).conversation.messageList.length, 0)
+  }))
+})
+
+test('without "Send amounts" no money amount, unit or note leaves the server', () => {
+  const requests = []
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi(requests) }, async ({ ok, base, server }) => {
+    await seed(ok)
+    await server.refreshMarketData()
+    await ok('PATCH', '/api/profile', { adviser: true })
+    const before = (await ok('GET', '/api/transactions')).transactions.length
+    const { conversation } = await ok('POST', '/api/adviser/conversations', { focus: { kind: 'portfolio' } })
+    const answer = await ask(base, conversation.id, 'Where am I concentrated?')
+    assert.equal(answer.status, 200)
+    assert.match(answer.type, /text\/event-stream/)
+    assert.match(answer.text, /event: tool\ndata: \{"name":"portfolio"\}/)
+    assert.match(answer.text, /event: text\ndata: \{"text":"Your largest holding "\}/)
+    assert.match(answer.text, /event: done/)
+
+    assert.equal(requests.length, 2)
+    assert.equal(requests[0].auth, 'Bearer xai-test-key-123456')
+    const sent = JSON.parse(requests[1].body)
+    assert.equal(sent.model, 'grok-test')
+    assert.equal(sent.stream, true)
+    const results = sent.messages.filter((m) => m.role === 'tool')
+    assert.equal(results.length, TOOLS.length)
+    for (const result of results) assert.doesNotMatch(result.content, /"error"/, result.content)
+    for (const secret of SECRET) assert.ok(!requests[1].body.includes(secret), `${secret} was sent`)
+    // Ratios do go: the holding's whole weight and its return since bought.
+    const portfolio = JSON.parse(results.find((m) => m.tool_call_id === 'c0').content)
+    assert.equal(portfolio.holdings[0].symbol, 'VWCE.DE')
+    assert.ok(Math.abs(portfolio.holdings[0].unrealizedReturn - (22825 - 17882.89) / 17882.89) < 1e-4)
+    assert.equal(portfolio.holdings[0].thesis, 'The whole world, cheaply.')
+
+    // The tools wrote nothing; the conversation kept the question and answer.
+    assert.equal((await ok('GET', '/api/transactions')).transactions.length, before)
+    const kept = (await ok('GET', `/api/adviser/conversations/${conversation.id}`)).conversation
+    assert.equal(kept.title, 'Where am I concentrated?')
+    assert.deepEqual(kept.messageList.map((m) => [m.role, m.content]), [['user', 'Where am I concentrated?'], ['assistant', 'Your largest holding is VWCE.DE.']])
+  })
+})
+
+test('with "Send amounts" on, the amounts are sent too', () => {
+  const requests = []
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi(requests) }, async ({ ok, base, server }) => {
+    await seed(ok)
+    await server.refreshMarketData()
+    await ok('PATCH', '/api/profile', { adviser: true, adviserAmounts: true })
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    assert.equal((await ask(base, conversation.id, 'How much do I own?')).status, 200)
+    for (const secret of ['41234.56', '137.5', '22825', '99999']) assert.ok(requests[1].body.includes(secret), `${secret} was not sent`)
+  })
+})
+
+test('the tools only read', () => {
+  assert.deepEqual(TOOLS.map((tool) => tool.function.name), ['portfolio', 'accounts', 'performance', 'results', 'business', 'look_through', 'income', 'watchlist', 'transactions', 'assets'])
+})
+
+test('a provider error keeps no half question and never shows the key', () => {
+  const requests = []
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi(requests, { status: 403 }) }, async ({ ok, base }) => {
+    await ok('PATCH', '/api/profile', { adviser: true })
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    const answer = await ask(base, conversation.id, 'Hello')
+    assert.equal(answer.status, 502)
+    assert.doesNotMatch(answer.text, /xai-test-key/)
+    assert.match(answer.text, /declined the request: bad key \[key\]/)
+    assert.equal((await ok('GET', `/api/adviser/conversations/${conversation.id}`)).conversation.messageList.length, 0)
+  })
+})
+
+test('conversations have a focus, are listed by it, and are deleted one or all', () => {
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi([]) }, async ({ ok, api }) => {
+    const { account, vwce } = await seed(ok)
+    const onAsset = (await ok('POST', '/api/adviser/conversations', { focus: { kind: 'asset', id: vwce.id } })).conversation
+    assert.deepEqual(onAsset.focus, { kind: 'asset', id: vwce.id })
+    assert.equal(onAsset.title, 'VWCE.DE')
+    await ok('POST', '/api/adviser/conversations', { focus: { kind: 'account', id: account.id } })
+    await ok('POST', '/api/adviser/conversations', {})
+    assert.equal((await api('POST', '/api/adviser/conversations', { focus: { kind: 'asset', id: 999 } })).status, 400)
+    assert.equal((await api('POST', '/api/adviser/conversations', { focus: { kind: 'trade' } })).status, 400)
+
+    assert.equal((await ok('GET', '/api/adviser/conversations')).conversations.length, 3)
+    assert.deepEqual((await ok('GET', `/api/adviser/conversations?focus=asset&id=${vwce.id}`)).conversations.map((c) => c.id), [onAsset.id])
+
+    assert.equal((await api('DELETE', `/api/adviser/conversations/${onAsset.id}`)).status, 204)
+    assert.equal((await api('GET', `/api/adviser/conversations/${onAsset.id}`)).status, 404)
+    assert.deepEqual(await ok('DELETE', '/api/adviser/conversations'), { deleted: 2 })
+    assert.equal((await ok('GET', '/api/adviser/conversations')).conversations.length, 0)
+  })
+})
+
+test('a read-only key reads conversations but cannot start or delete one', () => {
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi([]) }, async ({ ok, api }) => {
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    const { key } = await ok('POST', '/api/api-keys', { name: 'agent', scope: 'read' })
+    const auth = { authorization: `Bearer ${key}` }
+    assert.equal((await api('GET', '/api/adviser/conversations', undefined, auth)).status, 200)
+    assert.equal((await api('POST', '/api/adviser/conversations', {}, auth)).status, 403)
+    assert.equal((await api('POST', `/api/adviser/conversations/${conversation.id}/messages`, { content: 'Hi' }, auth)).status, 403)
+    assert.equal((await api('DELETE', `/api/adviser/conversations/${conversation.id}`, undefined, auth)).status, 403)
+  })
+})
+
+test('conversations are in backups and come back with a restore', () => {
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi([]) }, async ({ ok, base }) => {
+    await ok('POST', '/api/adviser/conversations', {})
+    const archive = Buffer.from(await (await fetch(`${base}/api/backup`)).arrayBuffer())
+    await ok('DELETE', '/api/adviser/conversations')
+    const restored = await fetch(`${base}/api/backup/restore`, { method: 'POST', headers: { 'x-wealthai-restore-confirm': 'replace', 'content-type': 'application/vnd.wealthai.backup' }, body: archive })
+    assert.equal(restored.status, 200)
+    assert.equal((await ok('GET', '/api/adviser/conversations')).conversations.length, 1)
+  })
+})

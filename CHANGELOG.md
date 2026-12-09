@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- The Adviser (optional, off by default): a chat with an AI model (xAI's Grok by default, any OpenAI-compatible endpoint) that reads your portfolio through read-only tools and answers the way Warren Buffett thinks about owning businesses. It never predicts prices or says buy or sell, and it records nothing. Set `AI_ENABLED`, `AI_API_KEY` and `AI_TEXT_MODEL`, then turn it on in Settings. It sends weights, returns and ratios, never your amounts, unless you choose "Amounts too". Conversations are kept, with their focus, in the database and backups until you delete them. This release adds its API; the in-app chat follows.
+
 ## [v0.3.0] - 2026-12-09
 
 ### Added

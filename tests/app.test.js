@@ -5,7 +5,7 @@ import { withApp } from './helpers/app.js'
 
 test('version, capabilities and unknown routes', () => withApp({ env: { WEALTHAI_VERSION: '1.2.3' } }, async ({ ok, api }) => {
   assert.deepEqual(await ok('GET', '/api/version'), { version: '1.2.3' })
-  assert.deepEqual(await ok('GET', '/api/capabilities'), { marketData: true })
+  assert.deepEqual(await ok('GET', '/api/capabilities'), { marketData: true, adviser: false })
   assert.equal((await api('GET', '/api/nothing')).status, 404)
   assert.equal((await api('PUT', '/api/accounts')).status, 405)
 }))

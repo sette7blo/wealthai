@@ -1,0 +1,109 @@
+// The only code that calls the AI provider: an OpenAI-compatible chat
+// completions endpoint with streaming and tool calls (configuration.md, AI).
+// The API key is sent as a Bearer token and never appears in an error.
+
+export const TIMEOUT_MS = 300 * 1000
+const MAX_DETAIL = 200
+
+function httpError(message, statusCode) {
+  return Object.assign(new Error(message), { statusCode })
+}
+
+// Removes the key, and anything shaped like one, from a provider message.
+export function redactKey(text, apiKey) {
+  let out = String(text ?? '')
+  if (apiKey) out = out.split(apiKey).join('[key]')
+  return out.replace(/\b(?:sk|xai)-[A-Za-z0-9_*.-]{6,}/g, '[key]').slice(0, MAX_DETAIL)
+}
+
+async function providerMessage(response, apiKey) {
+  try {
+    const body = await response.json()
+    return redactKey(body?.error?.message ?? body?.error ?? body?.message ?? '', apiKey)
+  } catch {
+    return ''
+  }
+}
+
+// Server-sent events from a fetch body, one parsed `data:` payload at a time.
+async function* events(body) {
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for await (const chunk of body) {
+    buffer += decoder.decode(chunk, { stream: true })
+    let end
+    while ((end = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, end).trim()
+      buffer = buffer.slice(end + 1)
+      if (!line.startsWith('data:')) continue
+      const data = line.slice(5).trim()
+      if (data === '[DONE]') return
+      try {
+        yield JSON.parse(data)
+      } catch {
+        // A line that is not JSON is skipped; the answer so far stands.
+      }
+    }
+  }
+}
+
+export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch, timeoutMs = TIMEOUT_MS }) {
+  const base = String(baseUrl).replace(/\/+$/, '')
+
+  // One streamed answer. onText gets each piece of text as it arrives; the
+  // result is the whole text and the tool calls the model asked for.
+  async function streamChat({ model, messages, tools = [], reasoningEffort = null, onText = () => {}, signal = null }) {
+    const timeout = AbortSignal.timeout(timeoutMs)
+    let response
+    try {
+      response = await fetch(`${base}/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
+        body: JSON.stringify({ model, messages, stream: true, ...(tools.length ? { tools } : {}), ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) }),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout
+      })
+    } catch (error) {
+      if (error?.name === 'TimeoutError') throw httpError('The AI service did not answer in time', 504)
+      if (error?.name === 'AbortError') throw httpError('The question was stopped', 499)
+      throw httpError('The AI service could not be reached', 502)
+    }
+    if (response.status === 401 || response.status === 403) {
+      const detail = response.status === 403 ? await providerMessage(response, apiKey) : ''
+      throw httpError(detail ? `The AI service declined the request: ${detail}` : 'The AI service refused the API key; check AI_API_KEY', 502)
+    }
+    if (response.status === 429) throw httpError('The AI service is busy or out of credit; try again later', 503)
+    if (!response.ok || !response.body) {
+      const detail = await providerMessage(response, apiKey)
+      throw httpError(`The AI service answered ${response.status}${detail ? `: ${detail}` : ''}`, 502)
+    }
+
+    let text = ''
+    const calls = []
+    try {
+      for await (const event of events(response.body)) {
+        const delta = event?.choices?.[0]?.delta
+        if (!delta) continue
+        if (typeof delta.content === 'string' && delta.content) {
+          text += delta.content
+          onText(delta.content)
+        }
+        // Tool calls arrive in pieces keyed by index: the id and name first,
+        // the JSON arguments in parts.
+        for (const part of Array.isArray(delta.tool_calls) ? delta.tool_calls : []) {
+          const index = Number.isInteger(part.index) ? part.index : calls.length
+          const call = calls[index] ?? (calls[index] = { id: '', name: '', arguments: '' })
+          if (part.id) call.id = part.id
+          if (part.function?.name) call.name = part.function.name
+          if (typeof part.function?.arguments === 'string') call.arguments += part.function.arguments
+        }
+      }
+    } catch (error) {
+      if (error?.name === 'TimeoutError') throw httpError('The AI service did not answer in time', 504)
+      if (error?.name === 'AbortError') throw httpError('The question was stopped', 499)
+      throw httpError('The AI answer was cut off', 502)
+    }
+    return { text, toolCalls: calls.filter((call) => call && call.name) }
+  }
+
+  return { streamChat }
+}

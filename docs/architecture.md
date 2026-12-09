@@ -76,6 +76,8 @@ are never stored (ADR 002, ADR 003).
 | `market-data` | providers, prices, FX rates, dividend events, company figures, refresh | prices, fx-rates, settings, dividends, financials | |
 | `portfolio` | holdings, summary, allocation (read only) | none | `transactions` (the pure ledger) |
 | `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
+| `ai` | the AI provider client (streaming, tool calls) | none | |
+| `adviser` | conversations, the Adviser's tools and their allow-listed views | conversations | |
 | `backup` | backup and restore of the database file | none | |
 | `auth` | API keys and scopes | api-keys | |
 
@@ -91,6 +93,9 @@ Cross-feature needs are passed in by `app.js`:
 - `profile` checks a benchmark asset exists and starts its price refresh.
 - `income` gets rows, the portfolio's holdings, dividend events and earnings
   dates from market data, the FX table and the base currency.
+- `adviser` gets the AI client (only when configured), the profile, and read
+  functions only: the portfolio's and income's answers, transactions, accounts
+  and assets. It is given nothing that writes.
 
 ## 7. Client
 
@@ -112,8 +117,9 @@ The client never imports server code, never sees secrets, and reads only
 
 ## 9. Capabilities
 
-`/api/capabilities` answers `{ marketData: boolean }`. Without market data the
-asset picker offers only manual assets.
+`/api/capabilities` answers `{ marketData: boolean, adviser: boolean }`. Without
+market data the asset picker offers only manual assets; without the Adviser its
+settings explain how to set it up and nothing else shows it.
 
 ## 10. Market data
 

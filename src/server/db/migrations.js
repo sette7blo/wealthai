@@ -269,6 +269,36 @@ export const MIGRATIONS = [
         WHERE provider = 'yahoo' AND kind = 'stock' AND (upper(provider_id) LIKE '%.TO' OR upper(provider_id) LIKE '%.V') AND (sector IS NULL OR website IS NULL);
       `)
     }
+  },
+  {
+    version: 12,
+    name: 'adviser conversations',
+    up(db) {
+      db.exec(`
+        -- A conversation with the Adviser and what it was opened from: the
+        -- whole portfolio, an account or an asset (focus_id null for the
+        -- portfolio). Deleting the account or asset keeps the conversation.
+        CREATE TABLE adviser_conversations (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          focus_kind TEXT NOT NULL CHECK (focus_kind IN ('portfolio', 'account', 'asset')),
+          focus_id INTEGER,
+          created_at TEXT NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX adviser_conversations_focus ON adviser_conversations (focus_kind, focus_id);
+        -- The owner's questions and the Adviser's answers, as shown; the
+        -- figures it read are asked for again on each question.
+        CREATE TABLE adviser_messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          conversation_id INTEGER NOT NULL REFERENCES adviser_conversations(id) ON DELETE CASCADE,
+          role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+          content TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX adviser_messages_conversation ON adviser_messages (conversation_id, id);
+      `)
+    }
   }
 ]
 

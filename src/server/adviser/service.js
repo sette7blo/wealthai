@@ -1,0 +1,139 @@
+// The Adviser (instruction.md, Adviser): conversations kept in the database,
+// and questions answered by a model that reads the portfolio through tools.
+// It writes nothing but its own conversations.
+import { createConversationRepository } from '../db/repositories/conversations.js'
+import { httpError } from '../shared/http.js'
+import { ADVISER_PROMPT, focusLine } from './prompts.js'
+import { createTools } from './tools.js'
+
+const MAX_QUESTION = 4000
+const MAX_TURNS = 20
+// Tool rounds per question; the last round is asked to answer without tools.
+const MAX_ROUNDS = 6
+const TITLE = 80
+
+function conversationOut(row) {
+  return {
+    id: Number(row.id),
+    title: row.title,
+    focus: { kind: row.focus_kind, id: row.focus_id === null ? null : Number(row.focus_id) },
+    messages: Number(row.messages),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
+  }
+}
+
+const messageOut = (row) => ({ id: Number(row.id), role: row.role, content: row.content, createdAt: row.created_at })
+
+// ai: { ready, streamChat } or null; profile(): { adviser, adviserAmounts,
+// baseCurrency }; readers: see tools.js, plus accountRows and today.
+export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, readers }) {
+  const repository = createConversationRepository(db)
+  const tools = createTools(readers)
+
+  function focusOf(kind = 'portfolio', id = null) {
+    if (kind === 'portfolio') return { kind, id: null }
+    if (kind === 'account') {
+      const account = readers.accountRows().find((row) => row.id === id)
+      if (!account) throw httpError('focus.id does not name an account', 400)
+      return { kind, id, account }
+    }
+    if (kind === 'asset') {
+      const asset = readers.assets().find((row) => row.id === id)
+      if (!asset) throw httpError('focus.id does not name an asset', 400)
+      return { kind, id, asset }
+    }
+    throw httpError('focus.kind must be portfolio, account or asset', 400)
+  }
+
+  function list({ focusKind = null, focusId = null } = {}) {
+    if (focusKind && !['portfolio', 'account', 'asset'].includes(focusKind)) throw httpError('focus must be portfolio, account or asset', 400)
+    return repository.list({ focusKind, focusId: focusKind === 'portfolio' ? null : focusId }).map(conversationOut)
+  }
+
+  function found(id) {
+    const row = repository.get(id)
+    if (!row) throw httpError('Conversation not found', 404)
+    return row
+  }
+
+  const get = (id) => ({ ...conversationOut(found(id)), messageList: repository.messages(id).map(messageOut) })
+
+  function create(input = {}) {
+    const focus = input.focus ?? {}
+    const resolved = focusOf(focus.kind ?? 'portfolio', focus.id === undefined || focus.id === null ? null : Number(focus.id))
+    const title = resolved.asset?.symbol ?? resolved.account?.name ?? 'Portfolio'
+    return conversationOut(repository.create({ title, focusKind: resolved.kind, focusId: resolved.id }))
+  }
+
+  function remove(id) {
+    if (!repository.remove(id)) throw httpError('Conversation not found', 404)
+  }
+
+  const removeAll = () => ({ deleted: repository.removeAll() })
+
+  // Checked before anything is stored or sent.
+  function assertReady() {
+    if (!ai) throw httpError('The Adviser is not set up: set AI_ENABLED, AI_API_KEY and AI_TEXT_MODEL', 503)
+    if (!profile().adviser) throw httpError('The Adviser is off; turn it on in Settings', 409)
+  }
+
+  // emit(event, data) sends to the owner: 'text' pieces, 'tool' names while
+  // the figures are read, then 'done' with the stored answer. A failure
+  // removes the question again, so asking twice does not repeat it.
+  async function ask(conversationId, input = {}, { emit = () => {}, signal = null } = {}) {
+    assertReady()
+    const row = found(conversationId)
+    const question = typeof input.content === 'string' ? input.content.trim() : ''
+    if (!question) throw httpError('Ask a question first', 400)
+    if (question.length > MAX_QUESTION) throw httpError(`A question is at most ${MAX_QUESTION} characters`, 400)
+    const focus = focusOf(row.focus_kind, row.focus_id === null ? null : Number(row.focus_id))
+    const { adviserAmounts: amounts, baseCurrency } = profile()
+
+    const earlier = repository.messages(conversationId).slice(-MAX_TURNS).map((m) => ({ role: m.role, content: m.content }))
+    const questionId = repository.addMessage(conversationId, 'user', question)
+    const system = `${ADVISER_PROMPT}\n\nToday is ${readers.today()}. Totals are in ${baseCurrency}. ${focusLine(focus)}`
+    const messages = [{ role: 'system', content: system }, ...earlier, { role: 'user', content: question }]
+
+    let answer = ''
+    try {
+      for (let round = 0; round < MAX_ROUNDS; round += 1) {
+        const last = round === MAX_ROUNDS - 1
+        const reply = await ai.streamChat({
+          model,
+          reasoningEffort,
+          messages,
+          tools: last ? [] : tools.definitions,
+          signal,
+          onText: (piece) => {
+            answer += piece
+            emit('text', { text: piece })
+          }
+        })
+        if (!reply.toolCalls.length) break
+        messages.push({
+          role: 'assistant',
+          content: reply.text || null,
+          tool_calls: reply.toolCalls.map((call, index) => ({ id: call.id || `call_${round}_${index}`, type: 'function', function: { name: call.name, arguments: call.arguments || '{}' } }))
+        })
+        for (const [index, call] of reply.toolCalls.entries()) {
+          emit('tool', { name: call.name })
+          messages.push({ role: 'tool', tool_call_id: call.id || `call_${round}_${index}`, content: tools.run(call.name, call.arguments, { amounts }) })
+        }
+      }
+      answer = answer.trim()
+      if (!answer) throw httpError('The Adviser gave no answer; try asking again', 502)
+    } catch (error) {
+      repository.removeMessage(questionId)
+      throw error
+    }
+
+    if (Number(row.messages) === 0) repository.setTitle(conversationId, question.replace(/\s+/g, ' ').slice(0, TITLE))
+    const id = repository.addMessage(conversationId, 'assistant', answer)
+    const message = repository.messages(conversationId).find((m) => Number(m.id) === id)
+    emit('done', { message: messageOut(message) })
+    return messageOut(message)
+  }
+
+  return { list, get, create, remove, removeAll, ask }
+}

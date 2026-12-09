@@ -11,6 +11,7 @@ import { choiceGroup } from '../shared/sheet.js'
 import { getProfile, listAssets, listCurrencies, updateProfile } from '../shared/wealth-api.js'
 import { getVersion } from './api.js'
 import { accountsSection, accountsSummary } from './accounts.js'
+import { adviserSection, adviserSummary } from './adviser.js'
 import { apiKeysSection } from './api-keys.js'
 import { backupSection } from './backup.js'
 import { benchmarkSection, benchmarkSummary } from './benchmark.js'
@@ -77,6 +78,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       const currency = disclosure('coins', 'Base currency', profile.baseCurrency)
       const benchmark = disclosure('bars', 'Benchmark', benchmarkSummary(profile, assets))
       const market = disclosure('refresh', 'Prices and rates', context.capabilities.marketData ? 'Loading...' : 'Off: prices are set by hand')
+      const adviser = disclosure('sparkle', 'Adviser', adviserSummary(profile, context.capabilities.adviser))
       const privacy = disclosure(privacyOn() ? 'eyeOff' : 'eye', 'Privacy', privacyOn() ? 'Amounts hidden on this device' : 'Amounts shown')
       const appearance = disclosure('contrast', 'Appearance', appearanceSummary(themePreference()))
       const keys = disclosure('key', 'API keys', 'Loading...')
@@ -85,6 +87,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       currency.body.append(currencyBody(profile.baseCurrency, currencies, (code) => currency.setSummary(code)))
       benchmark.body.append(benchmarkSection(profile, { marketData: context.capabilities.marketData, onSaved: (saved, list) => benchmark.setSummary(benchmarkSummary(saved, list)) }))
       market.body.append(marketDataSection((status) => market.setSummary(marketSummary(status))))
+      adviser.body.append(adviserSection(profile, { available: context.capabilities.adviser, onSaved: (saved) => adviser.setSummary(adviserSummary(saved, context.capabilities.adviser)) }))
       privacy.body.append(privacyBody())
       appearance.body.append(appearanceBody((preference) => appearance.setSummary(appearanceSummary(preference))))
       keys.body.append(apiKeysSection((count) => keys.setSummary(count ? `${count} key${count === 1 ? '' : 's'}` : 'No keys yet')))
@@ -95,7 +98,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       accounts.body.append(accountsSection(profile.baseCurrency, (count) => accounts.setSummary(accountsSummary(count))))
       body.replaceChildren(el('div', { class: 'disclosure-list' },
         accounts.element,
-        currency.element, benchmark.element, market.element, privacy.element, appearance.element, keys.element, backup.element, about.element))
+        currency.element, benchmark.element, market.element, adviser.element, privacy.element, appearance.element, keys.element, backup.element, about.element))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()
