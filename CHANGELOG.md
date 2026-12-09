@@ -28,6 +28,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Fixed
 
+- Overview: an account with nothing in it keeps the account choice on top, to go back to the others.
 - A price refresh no longer stalls the app while it stores years of prices: each asset's closes, dividends and rates are written in one go.
 - The Holdings table fits a phone screen again instead of scrolling sideways.
 
