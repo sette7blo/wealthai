@@ -61,8 +61,11 @@ export function parseTmxQuote(answer) {
   if (!quote) return null
   const figures = {}
   for (const [key, field] of Object.entries(TMX_FIELDS)) {
-    const value = Number(quote[key])
-    if (quote[key] !== null && quote[key] !== undefined && Number.isFinite(value)) figures[field] = value
+    // A blank is TMX's "not known" (a ratio of a company losing money), not 0.
+    const raw = quote[key]
+    if (raw === null || raw === undefined || (typeof raw === 'string' && !raw.trim())) continue
+    const value = Number(raw)
+    if (Number.isFinite(value)) figures[field] = value
   }
   // TMX gives return on equity in percent.
   if (figures.returnOnEquity !== undefined) figures.returnOnEquity /= 100

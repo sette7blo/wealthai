@@ -107,8 +107,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 - Each Yahoo stock not yet looked up gets its country and website from Wikidata (by ISIN,
   or by ticker on the exchange its Yahoo suffix names; nothing when two
   companies match) and its sector from Nasdaq's company profile (by its US
-  ticker, so a share listed only outside the US gets a country alone). A stock
-  is looked up once; a source that fails is tried again on the next refresh.
+  ticker). A TSX or TSX Venture share Nasdaq does not know takes its sector,
+  and its website when Wikidata has none, from TMX Money; it gets no country
+  from it. A stock is looked up once; a source that fails is tried again on the next refresh.
 - Dividends: Yahoo's chart answer carries each asset's past dividends per
   share by ex-date, so they are kept with every price fetch (split-adjusted,
   like the closes). Once a week, for each Yahoo stock or ETF with trades or
@@ -127,7 +128,8 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   debt, operating cash flow, capital spending, stock bought back or issued;
   amounts in thousands of dollars) and its market value; TMX Money's quote for
   TSX listings (earnings per share, price to earnings, return on equity, debt
-  to equity, price to book, market value, shares). A fetch replaces what was
+  to equity, price to book, market value, shares; a blank, as for a company
+  losing money, is unknown, not 0). A fetch replaces what was
   known; a listing with none is not asked again for a month.
 - Watching an asset refreshes it at once; for a US stock the next full
   refresh also runs the earnings calendar again, for its date.

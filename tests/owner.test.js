@@ -20,6 +20,8 @@ test('Nasdaq tables and TMX quotes are read', () => {
   assert.deepEqual(years[0], { periodEnd: '2025-12-31', figures: { revenue: 1e6, netIncome: 1e5, equity: 5e5, longTermDebt: 2e5, operatingCashFlow: 1.5e5, capitalExpenditures: -5e4, stockIssuedOrBought: -2e4 } })
   assert.deepEqual(parseNasdaqFinancials({ data: null }), [])
   assert.equal(parseNasdaqMarketValue({ data: { summaryData: { MarketCap: { value: '2,802,116,660,617' } } } }), 2802116660617)
+  // Blanks are unknown, not 0: a company losing money has no P/E or ROE.
+  assert.deepEqual(parseTmxQuote({ data: { getQuoteBySymbol: { eps: -5.5, peRatio: '', returnOnEquity: '', totalDebtToEquity: ' ', priceToBook: -0.08, currency: 'CAD' } } }).figures, { eps: -5.5, priceToBook: -0.08 })
   assert.deepEqual(parseTmxQuote({ data: { getQuoteBySymbol: { eps: 3.48, peRatio: 17.32, returnOnEquity: 12.7, totalDebtToEquity: 0.68, priceToBook: 2.08, MarketCap: 100389596925, shareOutStanding: 1651959798, currency: 'CAD' } } }),
     { currency: 'CAD', figures: { eps: 3.48, priceEarnings: 17.32, returnOnEquity: 0.127, debtToEquity: 0.68, priceToBook: 2.08, marketValue: 100389596925, shares: 1651959798 } })
 })

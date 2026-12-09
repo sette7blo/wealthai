@@ -256,6 +256,19 @@ export const MIGRATIONS = [
       // The day an asset was put on the watchlist; null when it is not on it.
       db.exec('ALTER TABLE assets ADD COLUMN watched_since TEXT')
     }
+  },
+  {
+    version: 11,
+    name: 'tmx profiles and blanks',
+    up(db) {
+      // TMX blanks were stored as 0 and TSX shares had no TMX profile: look
+      // again at the next refresh. What the owner typed is kept.
+      db.exec(`
+        DELETE FROM financial_checks WHERE asset_id IN (SELECT asset_id FROM asset_financials WHERE source = 'tmx');
+        UPDATE assets SET profile_checked_at = NULL
+        WHERE provider = 'yahoo' AND kind = 'stock' AND (upper(provider_id) LIKE '%.TO' OR upper(provider_id) LIKE '%.V') AND (sector IS NULL OR website IS NULL);
+      `)
+    }
   }
 ]
 
