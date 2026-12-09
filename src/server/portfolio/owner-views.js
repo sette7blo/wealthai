@@ -41,14 +41,27 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     }
   }
 
-  // The owner's share of the earnings of the stocks held, paid out or not.
+  // The last 12 months of dividends on the units held, in the base currency.
+  function dividendsPaid(holding, events, fx, currency, yearAgo, day) {
+    const paid = (events.get(holding.asset.id) ?? []).filter((event) => event.exDate > yearAgo && event.exDate <= day)
+    const converted = paid.map((event) => fx.convert(event.amount * holding.quantity, event.currency, currency))
+    return converted.includes(null) ? null : converted.reduce((sum, value) => sum + value, 0)
+  }
+
+  // The stocks held seen as one business, Buffett's look-through view: the
+  // owner's share of their earnings, paid out or not, what that is on their
+  // value, the part the companies keep, and their return on equity and debt
+  // weighted by value. Only the stocks with known earnings count.
   function lookThrough({ accountId = null } = {}) {
     const result = compute({ accountId })
     const all = companyFigures()
+    const events = dividendEvents()
     const fx = fxTable()
+    const day = today()
+    const yearAgo = new Date(Date.parse(`${day}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10)
     const rows = []
     let stockValue = 0
-    let coveredValue = 0
+    const weighted = { returnOnEquity: [0, 0], debtToEquity: [0, 0] }
     for (const holding of result.holdings) {
       if (holding.asset.kind !== 'stock') continue
       stockValue += holding.valueBase ?? 0
@@ -56,15 +69,32 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       if (!figures) continue
       const share = shareOfEarnings(holding, figures, fx, result.currency)
       if (share.earningsBase === null) continue
-      coveredValue += holding.valueBase ?? 0
-      rows.push({ assetId: holding.asset.id, symbol: holding.asset.symbol, eps: share.now.eps, currency: figures.currency, earnings: share.earnings, earningsBase: share.earningsBase })
+      const valueBase = holding.valueBase ?? 0
+      for (const key of Object.keys(weighted)) {
+        if (share.now[key] === null || !Number.isFinite(share.now[key])) continue
+        weighted[key][0] += share.now[key] * valueBase
+        weighted[key][1] += valueBase
+      }
+      rows.push({ assetId: holding.asset.id, symbol: holding.asset.symbol, eps: share.now.eps, currency: figures.currency, earnings: share.earnings, earningsBase: share.earningsBase, valueBase, dividendsBase: dividendsPaid(holding, events, fx, result.currency, yearAgo, day) })
     }
     rows.sort((a, b) => b.earningsBase - a.earningsBase)
+    const sum = (key) => rows.reduce((total, row) => total + (row[key] ?? 0), 0)
+    const earningsBase = sum('earningsBase')
+    const valueBase = sum('valueBase')
+    const dividendsBase = rows.some((row) => row.dividendsBase === null) ? null : sum('dividendsBase')
+    const average = ([total, weight]) => weight > 0 ? total / weight : null
     return {
       currency: result.currency,
-      earningsBase: rows.reduce((sum, row) => sum + row.earningsBase, 0),
+      earningsBase,
+      valueBase,
+      earningsYield: valueBase > 0 ? earningsBase / valueBase : null,
+      dividendsBase,
+      // The part of the earnings the companies keep and reinvest.
+      kept: dividendsBase !== null && earningsBase > 0 ? Math.max(0, 1 - dividendsBase / earningsBase) : null,
+      returnOnEquity: average(weighted.returnOnEquity),
+      debtToEquity: average(weighted.debtToEquity),
       // The share of the stocks' value whose earnings are known.
-      covered: stockValue > 0 ? coveredValue / stockValue : null,
+      covered: stockValue > 0 ? valueBase / stockValue : null,
       holdings: rows
     }
   }

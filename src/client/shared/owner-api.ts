@@ -46,8 +46,17 @@ export interface OwnerView {
 export interface LookThrough {
   currency: string
   earningsBase: number
+  // The value of the stocks with known earnings, what they earn on it, their
+  // last 12 months of dividends and the part of the earnings kept.
+  valueBase: number
+  earningsYield: number | null
+  dividendsBase: number | null
+  kept: number | null
+  // Weighted by value.
+  returnOnEquity: number | null
+  debtToEquity: number | null
   covered: number | null
-  holdings: Array<{ assetId: number, symbol: string, eps: number, currency: string, earnings: number, earningsBase: number }>
+  holdings: Array<{ assetId: number, symbol: string, eps: number, currency: string, earnings: number, earningsBase: number, valueBase: number, dividendsBase: number | null }>
 }
 
 export const getOwnerView = (assetId: number): Promise<OwnerView> => request(`/api/portfolio/assets/${assetId}/owner`)

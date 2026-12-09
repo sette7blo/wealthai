@@ -345,7 +345,11 @@ score or a verdict:
 - Look-through earnings (1990 and 1991 letters): units held times earnings per
   share, per holding and in total for the stocks with figures
   (`GET /api/portfolio/look-through`), with the share of the stocks' value
-  they cover.
+  they cover. Over those stocks it also gives their value, the earnings
+  yield (earnings owned over that value), the last 12 months of dividends on
+  the units held, the part of the earnings kept (one less dividends over
+  earnings, not below zero), and return on equity and debt to equity
+  weighted by value.
 - Margin of safety: one less the price over the owner's value estimate;
   negative when the price is above it.
 - `GET /api/portfolio/assets/:id/owner` gives the figures, the per-share
@@ -391,15 +395,17 @@ chart (9.4) with 1M, YTD, 1Y and Max ranges, as Value (with the net invested
 as a dashed line) or Growth (the growth of 100 from the range's start), the
 result tiles (9.2: invested, unrealized, realized, income) with the fees under
 them, the year-by-year table (9.9: the last five
-years and since the start, all years on request), income (9.8: the next and
-last 12 months, the yield, the earnings owned with the share the companies
-keep (9.10), the next payment and the dividends to record, when anything held
-pays or earns), the
-allocation with a choice of grouping, and the largest holdings. With a
+years and since the start, all years on request), your businesses (9.10: the
+look-through earnings, earnings yield, the part kept, return on equity and
+debt to equity, with the share of the stocks covered; hidden without
+figures), income in a line (9.8: the next 12 months, the yield, the next
+payment) with the dividends to record, and what you own: the largest
+holdings with their weight, or the value by sector, country, currency,
+account or asset class, each offered when it has two groups or more. With a
 benchmark, the chart also draws the same money in it (Growth: its growth of
 100) and its return sits next to the portfolio's. The long view (3) opens on
-Max and Growth, puts the years right
-under the total and leaves the day's change out of it. Empty states lead
+Max and Growth, puts the years right under the total and the businesses
+before the results, and leaves the day's change out of it. Empty states lead
 to adding an account, then a first transaction.
 
 ### 10.2 Holdings (`/holdings`)
