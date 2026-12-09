@@ -15,7 +15,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Assets | `src/server/assets/` | `createAssetService`, `toAsset` | 5 |
 | Market data | `src/server/market-data/` | `createMarketDataService` (`refresh`, `quotes`, `fxTable`, `setPrice`), providers `yahoo.js`, `coingecko.js`, `frankfurter.js`, `profiles.js` (Wikidata country and website, Nasdaq sector), `logos.js` (site icons, coin images), pure `fx.js` | 6 |
 | Transactions | `src/server/transactions/` | `createTransactionService`; pure `ledger.js` (`replay`), `validation.js`, `csv.js`, `import.js` | 7, 8 |
-| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history`); pure `allocation.js`, `history.js` | 9 |
+| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history`); pure `allocation.js`, `history.js`, `returns.js` | 9 |
 | Backup | `src/server/backup/` | `createBackupService` | security.md 9 |
 | Auth | `src/server/auth/` | `createAuthService`, `authenticate` | 11 |
 
@@ -41,7 +41,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | POST | `/api/transactions/import/preview`, `/api/transactions/import` | `{ accountId, csv }` |
 | GET | `/api/portfolio/summary` | `?account=`; figures in `currency` (the account's when filtered) |
 | GET | `/api/portfolio/holdings` | `?account=&closed=1` |
-| GET | `/api/portfolio/history` | `?range=1m\|ytd\|1y\|max&account=`; one point per day: value, cost, net invested |
+| GET | `/api/portfolio/history` | `?range=1m\|ytd\|1y\|max&account=`; one point per day: value, cost, net invested; `gain` and `returns` for the range |
 | GET | `/api/portfolio/accounts` | per-account figures in the account currency, plus `valueBase` |
 | GET | `/api/portfolio/assets/:id` | one asset across accounts |
 | GET, POST, DELETE | `/api/api-keys`, `/api/api-keys/:id`, `/api/api-keys/current` | POST `{ name, scope }` |

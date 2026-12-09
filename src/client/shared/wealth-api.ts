@@ -125,6 +125,12 @@ export interface History {
   to: string
   // The change in value over the range less the money put in.
   gain: number
+  returns: {
+    timeWeighted: number | null
+    // Yearly when annualised, else over the range.
+    moneyWeighted: number | null
+    annualised: boolean
+  }
   points: HistoryPoint[]
   warnings: string[]
 }

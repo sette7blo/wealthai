@@ -188,6 +188,16 @@ value) less money taken out (sales, dividends, interest, transfers out); cash
 deposits are not holdings. `gain` is the range's change in value less the
 money put in. The last point equals the summary's value. Never stored.
 
+### 9.5 Returns
+
+The history response carries `returns` for its range. Time-weighted: daily
+returns chained, each day's flows taken at its close, so money in or out is not
+performance; a day that starts with nothing is measured from the money put in.
+Money-weighted: the internal rate of return of the value the day before the
+range, each day's net flow and the closing value (Newton, with bisection when
+it strays), as a yearly rate when money was at work for a year or more
+(`annualised: true`), otherwise over that time.
+
 ## 10. Web app
 
 Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
@@ -197,7 +207,8 @@ prices stay visible.
 ### 10.1 Overview (`/`)
 
 Account filter, the total value with the day change and the chosen range's
-gain, the value chart (9.4) with 1M, YTD, 1Y and Max ranges and the net
+gain, both returns for the range with what each means on tap (9.5), the value
+chart (9.4) with 1M, YTD, 1Y and Max ranges and the net
 invested as a dashed line, the result tiles (9.2), the
 allocation with a choice of grouping, and the largest holdings. Empty states lead
 to adding an account, then a first transaction.
