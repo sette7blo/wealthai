@@ -402,6 +402,14 @@ you own it, editable in place), a price chart (1M, 6M, 1Y, 5Y, all) with a hover
 readout, each account's part, the asset's transactions, and sheets to edit its
 details, set a price, or add a transaction.
 
+Dividends and dates, for an asset with any (held or watched): how often it
+pays, the next ex-date (estimated or announced) and the next results date;
+each year's dividends per unit with the change from the year before; and the
+last five years of dividends (eight shown, all on request), each with the
+units held on its ex-date and whether it was recorded, marked not received,
+not held or still to be paid, or a Record button that opens the transaction
+sheet filled in (`GET /api/income/assets/:id`).
+
 The header's star watches the asset or stops watching it (9.11). An asset
 not held but watched leads back to the Watchlist.
 

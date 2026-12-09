@@ -14,6 +14,7 @@ import { choiceGroup } from '../shared/sheet.js'
 import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, updateAsset, type Asset } from '../shared/wealth-api.js'
 import { getIncomeSummary } from '../shared/income-api.js'
 import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
+import { dividendRecordSection } from './dividend-record.js'
 import { ownerSection } from './owner.js'
 
 const RANGES: Array<[string, string, number | null]> = [['1m', '1M', 31], ['6m', '6M', 183], ['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]
@@ -101,6 +102,10 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
             'This holding\'s share of the value of everything you hold.')) : '',
         chartPanel(asset),
         ownerSection(asset, () => load()),
+        dividendRecordSection(asset.id, (due) => openTransactionSheet({
+          accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, onSaved: load,
+          preset: { accountId: due.accountId, assetId: due.assetId, type: 'dividend', date: due.date, amount: due.amount, fee: due.withheld || undefined, currency: due.currency }
+        })),
         position.accounts.length > 1 ? el('section', { class: 'panel' },
           el('div', { class: 'panel-head' }, el('h2', { text: 'By account' })),
           el('table', { class: 'data-table' },
