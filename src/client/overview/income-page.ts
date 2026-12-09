@@ -50,16 +50,22 @@ function monthName(date: string): string {
   return new Date(`${date.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 }
 
-function entryRow(entry: CalendarEntry): HTMLElement {
+const day = (date: string): string => new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+// paidOn: the pay date of the payment an ex-dividend date belongs to, when
+// the calendar has it; the amount then shows once, on the payment.
+function entryRow(entry: CalendarEntry, paidOn?: string): HTMLElement {
   const figure = entry.type === 'earnings' || entry.amount === undefined
     ? el('span', { class: 'muted', text: '' })
+    : paidOn
+      ? el('span', { class: 'asset-cell calendar-figure' }, el('small', { text: `paid ${day(paidOn)}` }))
     : entry.watched
       ? el('span', { class: 'asset-cell calendar-figure' }, el('small', { text: `${money(entry.perUnit ?? null, entry.currency ?? '', { isPrice: true })} per unit` }))
       : el('span', { class: 'asset-cell calendar-figure' },
       el('span', { class: 'num', text: money(entry.amount, entry.currency ?? '') }),
       entry.perUnit !== undefined ? el('small', { text: `${money(entry.perUnit, entry.currency ?? '', { isPrice: true })} per unit` }) : '')
   return el('li', { class: `calendar-row calendar-row--${entry.type}${entry.watched ? ' calendar-row--watched' : ''}` },
-    el('span', { class: 'calendar-date num', text: new Date(`${entry.date}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }) }),
+    el('span', { class: 'calendar-date num', text: day(entry.date) }),
     el('span', { class: 'asset-cell' },
       el('span', { class: 'watch-symbol' }, el('a', { href: `/assets/${entry.assetId}` }, el('strong', { text: entry.symbol ?? 'Asset' })), entry.watched ? el('span', { class: 'kind-badge', text: 'Watching' }) : ''),
       el('small', { text: `${LABELS[entry.type]}${entry.estimated ? ', estimated' : ''}` })),
@@ -67,6 +73,7 @@ function entryRow(entry: CalendarEntry): HTMLElement {
 }
 
 function calendarList(data: IncomeCalendar): HTMLElement {
+  const paid = new Map(data.entries.filter((entry) => entry.type === 'pay' && entry.exDate).map((entry) => [`${entry.assetId}|${entry.exDate}`, entry.date]))
   const months = new Map<string, CalendarEntry[]>()
   for (const entry of data.entries) {
     const key = entry.date.slice(0, 7)
@@ -75,7 +82,7 @@ function calendarList(data: IncomeCalendar): HTMLElement {
   }
   return el('div', { class: 'calendar' }, ...[...months].map(([key, entries]) => el('section', { class: 'panel calendar-month' },
     el('h2', { text: monthName(key) }),
-    el('ul', { class: 'calendar-rows' }, ...entries.map(entryRow)))))
+    el('ul', { class: 'calendar-rows' }, ...entries.map((entry) => entryRow(entry, entry.type === 'ex' ? paid.get(`${entry.assetId}|${entry.date}`) : undefined))))))
 }
 
 export function renderIncome(main: HTMLElement, context: PageContext): void {

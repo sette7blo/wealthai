@@ -102,6 +102,24 @@ export function parseNasdaq(answer) {
   return { sector: value('Sector'), website: site ? mainHost([/^https?:\/\//i.test(site) ? site : `https://${site}`]) : null }
 }
 
+// An ETF's name starts with its issuer's brand: its site gives the logo. A
+// fund has no single country or sector.
+const ISSUERS = [
+  ['Vanguard', 'vanguard.com'], ['iShares', 'ishares.com'], ['SPDR', 'ssga.com'], ['BMO', 'bmo.com'],
+  ['Harvest', 'harvestportfolios.com'], ['Hamilton', 'hamiltonetfs.com'], ['Global X', 'globalx.ca'], ['Horizons', 'globalx.ca'],
+  ['Invesco', 'invesco.com'], ['Schwab', 'schwab.com'], ['CI', 'ci.com'], ['TD', 'td.com'], ['RBC', 'rbcgam.com'],
+  ['Purpose', 'purposeinvest.com'], ['Evolve', 'evolveetfs.com'], ['Mackenzie', 'mackenzieinvestments.com'],
+  ['Fidelity', 'fidelity.com'], ['Franklin', 'franklintempleton.com'], ['Desjardins', 'desjardins.com'],
+  ['Xtrackers', 'xtrackers.com'], ['Amundi', 'amundietf.com'], ['WisdomTree', 'wisdomtree.com'], ['ProShares', 'proshares.com'],
+  ['Direxion', 'direxion.com'], ['ARK', 'ark-funds.com'], ['JPMorgan', 'jpmorgan.com'], ['Dimensional', 'dimensional.com'],
+  ['VanEck', 'vaneck.com'], ['Ninepoint', 'ninepoint.com'], ['Brompton', 'bromptongroup.com'], ['Manulife', 'manulifeim.com']
+]
+
+export function issuerSite(name) {
+  const text = String(name ?? '').trim()
+  return ISSUERS.find(([brand]) => new RegExp(`^${brand.replace(/ /g, '\\s+')}\\b`, 'i').test(text))?.[1] ?? null
+}
+
 export function parseTmxProfile(answer) {
   const quote = answer?.data?.getQuoteBySymbol
   const text = (value) => typeof value === 'string' && value.trim() ? value.trim() : null
@@ -127,6 +145,7 @@ export function createProfileProvider(fetchImpl = fetch) {
 
   // Yahoo stocks only; anything else has no single country or sector.
   async function lookup(asset) {
+    if (asset.provider === 'yahoo' && asset.kind === 'etf') return { country: null, sector: null, website: issuerSite(asset.name) }
     const found = listing(asset.provider_id)
     if (asset.provider !== 'yahoo' || asset.kind !== 'stock' || (!found && !asset.isin)) return { country: null, sector: null, website: null }
     const { country, usTickers, website } = await wikidata(asset, found?.ticker ?? null)
