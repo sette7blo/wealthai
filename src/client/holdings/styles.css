@@ -1,8 +1,12 @@
 .holdings { display: grid; gap: var(--space-4); }
 .holdings-panel { padding: 6px 18px; overflow-x: auto; }
 .holdings-closed-title { margin: 0; font-size: var(--text-title); }
+.holdings-yield-sub { display: none; }
 @media (max-width: 719px) {
   .holdings-table .col-wide { display: none; }
-  .holdings-panel { padding: 4px 14px; }
+  .holdings-yield-sub { display: block; }
+  .holdings-table th, .holdings-table td { padding-left: 4px; padding-right: 4px; }
+  .holdings-table th:last-child, .holdings-table td:last-child { padding-right: 0; }
+  .holdings-panel { padding: 4px 8px 4px 12px; }
 }
 .holdings-cash tbody tr { cursor: default; }

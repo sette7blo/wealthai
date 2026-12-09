@@ -76,3 +76,9 @@
 .asset-mark--large { width: 52px; height: 52px; font-size: 0.95rem; border-radius: var(--radius-lg); }
 .asset-mark--initials { background: var(--color-utility); }
 .asset-line { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.stat-info-button { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; margin: 1px -4px 0 0; padding: 0; border: 1px solid var(--color-border-strong, currentColor); border-radius: 50%; background: transparent; color: var(--color-muted); font: italic 600 11px/1 Georgia, serif; cursor: pointer; position: relative; }
+.stat-info-button::after { content: ''; position: absolute; inset: -12px; }
+.stat-info-button:hover, .stat-info-button[aria-expanded="true"] { color: var(--color-text); border-color: var(--color-text); }
+.stat-info-button:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+.stat-info { margin-top: 6px; padding-top: 8px; border-top: var(--border-subtle); color: var(--color-muted-strong); font-size: var(--text-meta); line-height: 1.45; }

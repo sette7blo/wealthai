@@ -20,11 +20,14 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - A benchmark (Settings, any asset, held or not): the value chart shows the same money in it with its return, and a Year by year table compares each calendar year's time-weighted return with it, dividends reinvested, as Berkshire's letters do with the S&P 500.
 - Owner's view on each stock's page: four years of the business from Nasdaq (US) or today's figures from TMX (Toronto), with return on equity, margins, debt, owner earnings and buybacks; earnings per share and earnings yield; the earnings you own; your own value per share with the margin of safety; and why you own it, shown again when you sell.
 - Earnings you own on the Overview: your share of the companies' profits, paid out or not, and how much of it they keep.
+- Every figure tile has an "i" that explains what it measures, with a tap, on a phone too.
+- Dividend yield: its own tile on a paying asset's page, and a Yield column on Holdings.
 - Long view (Settings): the Overview opens on the years and the value since the start, without the day's change.
 
 ### Fixed
 
 - A price refresh no longer stalls the app while it stores years of prices: each asset's closes, dividends and rates are written in one go.
+- The Holdings table fits a phone screen again instead of scrolling sideways.
 
 ### Changed
 

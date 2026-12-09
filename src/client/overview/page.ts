@@ -41,12 +41,18 @@ function stats(data: Summary): HTMLElement {
   return el('section', { class: 'overview-results', 'aria-label': 'Results' },
     el('div', { class: 'panel-head' }, el('h2', { text: 'Results' }), el('a', { class: 'button button--small button--quiet', href: '/results', text: 'By period' })),
     el('div', { class: 'stat-grid' },
-    statTile('Invested', amount(s.costBase, c), 'cost of what you hold'),
-    statTile('Unrealized', amount(s.unrealizedBase, c, { signed: true, toned: true }), pct(s.unrealizedPct, { signed: true, toned: true }), 'Value minus cost of what you hold now'),
-    statTile('Realized', amount(s.realizedBase, c, { signed: true, toned: true }), 'from sales, after fees'),
-    statTile('Dividends and income', amount(income, c, { toned: true }), s.withheldBase > 0 ? `${money(s.withheldBase, c)} withheld` : 'after withholding tax'),
-    statTile('Fees', amount(s.feesBase, c), 'trading and account costs'),
-    statTile('Total return', amount(s.totalReturnBase, c, { signed: true, toned: true }), 'unrealized + realized + income')))
+    statTile('Invested', amount(s.costBase, c), 'cost of what you hold',
+      'What you paid for the units you still hold, fees included, by each account\'s cost method. Units already sold leave it.'),
+    statTile('Unrealized', amount(s.unrealizedBase, c, { signed: true, toned: true }), pct(s.unrealizedPct, { signed: true, toned: true }),
+      'The gain or loss on what you hold now: today\'s value less what it cost. It becomes realized only when you sell.'),
+    statTile('Realized', amount(s.realizedBase, c, { signed: true, toned: true }), 'from sales, after fees',
+      'Gains and losses locked in by selling: the sale price less the cost of the units sold, after fees.'),
+    statTile('Dividends and income', amount(income, c, { toned: true }), s.withheldBase > 0 ? `${money(s.withheldBase, c)} withheld` : 'after withholding tax',
+      'Dividends and other income you recorded, after the tax withheld at the source.'),
+    statTile('Fees', amount(s.feesBase, c), 'trading and account costs',
+      'Commissions on trades and account fees you recorded. They are already taken out of the other results.'),
+    statTile('Total return', amount(s.totalReturnBase, c, { signed: true, toned: true }), 'unrealized + realized + income',
+      'Everything your investments have earned: unrealized plus realized gains plus income. Money you added or took out is not counted.')))
 }
 
 function allocationPanel(data: Summary): HTMLElement {

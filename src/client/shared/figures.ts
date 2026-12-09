@@ -12,12 +12,26 @@ export function pct(value: number | null | undefined, options: { toned?: boolean
   return el('span', { class: `num${toneClass ? ` tone-${toneClass}` : ''}`, text: percent(value, { signed: options.signed }) })
 }
 
-// A labelled figure with an optional line under it.
-export function statTile(label: string, value: HTMLElement, sub?: HTMLElement | string | null, hint?: string): HTMLElement {
-  return el('div', { class: 'stat-tile', title: hint ?? null },
-    el('span', { class: 'stat-label', text: label }),
+let infoCount = 0
+
+// A labelled figure with an optional line under it. The info text opens
+// under the figure from a small "i" beside the label: a tap, not a hover, so
+// it works on a phone.
+export function statTile(label: string, value: HTMLElement, sub: HTMLElement | string | null, info: string): HTMLElement {
+  const id = `stat-info-${++infoCount}`
+  const note = el('span', { class: 'stat-info', id, hidden: true, text: info })
+  const button = el('button', { type: 'button', class: 'stat-info-button', 'aria-label': `About ${label}`, 'aria-expanded': 'false', 'aria-controls': id, text: 'i' })
+  button.addEventListener('click', (event) => {
+    event.stopPropagation()
+    const open = note.hidden
+    note.hidden = !open
+    button.setAttribute('aria-expanded', String(open))
+  })
+  return el('div', { class: 'stat-tile' },
+    el('span', { class: 'stat-head' }, el('span', { class: 'stat-label', text: label }), button),
     el('strong', { class: 'stat-value' }, value),
-    sub ? el('span', { class: 'stat-sub' }, sub) : null)
+    sub ? el('span', { class: 'stat-sub' }, sub) : null,
+    note)
 }
 
 // "No price for X" lines from the portfolio, shown once above the figures.

@@ -21,7 +21,8 @@ function earningsTile(look: LookThrough, dividends: number | null): HTMLElement 
   const kept = dividends !== null && look.earningsBase > 0 ? 1 - dividends / look.earningsBase : null
   const sub = kept === null ? 'paid out or not' : `${percent(Math.max(0, kept))} kept by the companies`
   const partly = look.covered !== null && look.covered < 0.995 ? `, for ${percent(look.covered)} of your stocks` : ''
-  return statTile('Earnings you own', amount(look.earningsBase, look.currency), `${sub}${partly}`, 'Units held times each company\'s earnings per share, from Nasdaq and TMX; what is not paid out is reinvested for you')
+  return statTile('Earnings you own', amount(look.earningsBase, look.currency), `${sub}${partly}`,
+    'Your share of the companies\' yearly profits: units held times earnings per share, from Nasdaq and TMX. Buffett\'s look-through earnings. The part not paid to you as dividends is kept and reinvested by the companies on your behalf.')
 }
 
 function suggestionRow(entry: DividendSuggestion, record: () => void, dismiss: () => void): HTMLElement {
@@ -65,11 +66,14 @@ export function incomePanel(context: PageContext, options: { account: number | n
       panel.replaceChildren(
         el('div', { class: 'panel-head' }, el('h2', { text: 'Income' }), el('a', { class: 'button button--small button--quiet', href: options.account ? `/income?account=${options.account}` : '/income', text: 'Calendar' })),
         el('div', { class: 'stat-grid' },
-          statTile('Next 12 months', amount(summary.forwardBase, c), summary.yield === null ? 'expected dividends' : `${percent(summary.yield)} yield`, 'Each holding\'s usual payments times the units held now, at today\'s rates'),
-          statTile('Last 12 months', amount(summary.receivedBase, c), 'received, after withholding'),
+          statTile('Next 12 months', amount(summary.forwardBase, c), summary.yield === null ? 'expected dividends' : `${percent(summary.yield)} yield`,
+            'Dividends to expect over the next year: each holding\'s usual payments times the units you hold now, at today\'s exchange rates. The yield is that income over the value of everything you hold.'),
+          statTile('Last 12 months', amount(summary.receivedBase, c), 'received, after withholding',
+            'Dividends you recorded over the last year, after tax withheld at the source.'),
           look.holdings.length ? earningsTile(look, summary.forwardBase) : '',
           statTile('Next payment', next?.next ? el('span', { text: next.symbol }) : el('span', { class: 'muted', text: 'None expected' }),
-            next?.next ? `${shortDate(next.next.payDate ?? next.next.exDate)}${next.next.estimated ? ' (estimated)' : ''} · ${money(next.next.amount, next.currency)}` : null)),
+            next?.next ? `${shortDate(next.next.payDate ?? next.next.exDate)}${next.next.estimated ? ' (estimated)' : ''} · ${money(next.next.amount, next.currency)}` : null,
+            'The next dividend due to you. Estimated means the company has not announced it yet: the date and amount follow its past payments.')),
         suggestions.length
           ? el('div', { class: 'income-suggestions' },
             el('h3', { text: 'Dividends to record' }),
