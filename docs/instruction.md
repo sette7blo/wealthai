@@ -55,6 +55,10 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 
 - Fields: symbol, name, kind, currency, provider, provider id, ISIN, country,
   sector, website (kept as a bare host, like `amazon.com`), and a logo.
+- The owner's notes: a value estimate per share in the asset's currency (more
+  than zero, dated the day it is set; clearing it clears the date) and a
+  thesis ("why I own it", up to 2000 characters). Wealthai never estimates a
+  value itself.
 - The logo is the website's square icon (Google's favicon service), or a coin's
   image from CoinGecko. The server fetches it once, keeps it in the database
   and serves it from `/api/assets/:id/logo`; the browser never asks a third
@@ -112,6 +116,13 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   An exchange's amount wins over Yahoo's for the same ex-date. Both exchange
   sources are the APIs behind their websites, not published services: asked
   rarely, and their failure leaves only the Yahoo history.
+- Company figures, once a month for each stock with trades: Nasdaq's company
+  financials for US listings (four fiscal years: revenue, net income, equity,
+  debt, operating cash flow, capital spending, stock bought back or issued;
+  amounts in thousands of dollars) and its market value; TMX Money's quote for
+  TSX listings (earnings per share, price to earnings, return on equity, debt
+  to equity, price to book, market value, shares). A fetch replaces what was
+  known; a listing with none is not asked again for a month.
 - A failing source never stops the others. The last full run is kept with its
   errors per asset and shown in Settings.
 - A manual close for a day wins over a fetched one and is never overwritten.
@@ -304,6 +315,30 @@ with dividends; Wealthai does the same with the chosen benchmark.
   on the starting day; the difference; the current year to date. Since the
   start, both are annualised once the span is a year or more.
 
+### 9.10 Owner's view
+
+Buffett's questions about a business, answered with its figures, never with a
+score or a verdict:
+
+- Per fiscal year, newest first: revenue, net income, owner earnings
+  (operating cash flow less capital spending, 1986 letter), return on equity
+  (net income over equity), net margin (over revenue), debt to equity (long-
+  and short-term debt over equity), and stock bought back less issued.
+  Ratios over a base not above zero are unknown.
+- Per share at today's price (converted to the figures' currency): the share
+  count is TMX's, or the market value over the price for US listings;
+  earnings per share is TMX's, or the last year's net income over the shares.
+  Price to earnings, earnings yield (earnings per share over the price),
+  owner earnings yield, price to book.
+- Look-through earnings (1990 and 1991 letters): units held times earnings per
+  share, per holding and in total for the stocks with figures
+  (`GET /api/portfolio/look-through`), with the share of the stocks' value
+  they cover.
+- Margin of safety: one less the price over the owner's value estimate;
+  negative when the price is above it.
+- `GET /api/portfolio/assets/:id/owner` gives the figures, the per-share
+  figures, the earnings owned, the estimate with its margin, and the thesis.
+
 ## 10. Web app
 
 Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
@@ -316,8 +351,9 @@ Account filter, the total value with the day change and the chosen range's
 gain, both returns for the range with what each means on tap (9.5), the value
 chart (9.4) with 1M, YTD, 1Y and Max ranges and the net
 invested as a dashed line, the result tiles (9.2), the year-by-year table (9.9), income (9.8: the next and
-last 12 months, the yield, the next payment and the dividends to record, when
-anything held pays), the
+last 12 months, the yield, the earnings owned with the share the companies
+keep (9.10), the next payment and the dividends to record, when anything held
+pays or earns), the
 allocation with a choice of grouping, and the largest holdings. With a
 benchmark, the chart also draws the same money in it and its return sits
 next to the portfolio's. The long view (3) opens on Max, puts the years right
@@ -331,11 +367,15 @@ The holdings table (9.1) with an account filter; sold positions on request.
 ### 10.3 Asset (`/assets/:id`)
 
 The position across accounts (with the yield, yield on cost and next payment
-under its dividends), a price chart (1M, 6M, 1Y, 5Y, all) with a hover
+under its dividends), the owner's view (9.10: the years, the per-share
+figures, the earnings owned, your value with its margin of safety, and why
+you own it, editable in place), a price chart (1M, 6M, 1Y, 5Y, all) with a hover
 readout, each account's part, the asset's transactions, and sheets to edit its
 details, set a price, or add a transaction.
 
 ### 10.4 Activity (`/transactions`)
+
+Recording a sale of an asset with a thesis shows the thesis in the sheet.
 
 All transactions, newest first by month, filtered by kind and account; a sheet
 to add, edit or delete one; and the CSV import page (`/transactions/import`)

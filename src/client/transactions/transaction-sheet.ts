@@ -41,6 +41,8 @@ export function openTransactionSheet(options: SheetOptions): void {
   const currency = currencySelect(existing?.currency ?? options.preset?.currency ?? '', { empty: 'The account\'s currency' })
   const note = el('input', { class: 'input', maxlength: 500, value: existing?.note ?? '' })
   const total = el('p', { class: 'tx-sheet-total num', 'aria-live': 'polite' })
+  // A sale shows why the asset was bought, written on its page.
+  const thesis = el('p', { class: 'tx-sheet-thesis', hidden: true })
   const message = el('p', { class: 'field-error', role: 'alert' })
 
   let asset: Asset | null = existing?.assetId ? options.assets.get(existing.assetId) ?? null : options.preset?.assetId ? options.assets.get(options.preset.assetId) ?? null : null
@@ -79,6 +81,8 @@ export function openTransactionSheet(options: SheetOptions): void {
     fields.amount.hidden = trade || t === 'split'
     fields.withheld.hidden = !WITHHELD.includes(t)
     fields.currency.hidden = trade || t === 'split'
+    thesis.hidden = !(t === 'sell' && asset?.thesis)
+    thesis.textContent = asset?.thesis ? `Why you own it: ${asset.thesis}` : ''
     // The fee input lives in two fields; put it where this type shows it.
     if (WITHHELD.includes(t)) fields.withheld.insertBefore(fee, fields.withheld.querySelector('.field-hint'))
     else fields.fee.append(fee)
@@ -93,7 +97,7 @@ export function openTransactionSheet(options: SheetOptions): void {
 
   const form = el('form', { class: 'form-grid', id: 'tx-form' },
     field('Type', type), field('Account', account),
-    fields.asset, field('Date', date), fields.quantity, fields.price, fields.fee, fields.ratio, fields.amount, fields.withheld, fields.currency,
+    fields.asset, thesis, field('Date', date), fields.quantity, fields.price, fields.fee, fields.ratio, fields.amount, fields.withheld, fields.currency,
     field('Note', note, undefined, true), el('div', { class: 'field--wide' }, total, message))
   const save = el('button', { type: 'submit', class: 'button button--accent', form: 'tx-form', text: existing ? 'Save' : 'Add' })
   const footer: HTMLElement[] = [save]

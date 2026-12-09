@@ -1,17 +1,27 @@
 // Income on the Overview: the next 12 months, the last 12 months, the yield,
-// the next payment, and dividends paid but not recorded, to record with one
-// tap or dismiss. Hidden when nothing held pays. instruction.md 10.1.
+// the next payment, the earnings owned with the share the companies keep, and
+// dividends paid but not recorded, to record with one tap or dismiss. Hidden
+// when nothing held pays or earns. instruction.md 10.1.
 import type { PageContext } from '../app/pages.js'
 import { el } from '../shared/dom.js'
 import { amount, statTile } from '../shared/figures.js'
 import { money, percent, shortDate } from '../shared/money.js'
 import { dismissDividend, getDividendSuggestions, getIncomeSummary, type DividendSuggestion, type IncomeSummary } from '../shared/income-api.js'
+import { getLookThrough, type LookThrough } from '../shared/owner-api.js'
 import { listAssets, type Account } from '../shared/wealth-api.js'
 import { openTransactionSheet } from '../transactions/transaction-sheet.js'
 
 export function nextPayment(summary: IncomeSummary): IncomeSummary['holdings'][number] | null {
   const when = (row: IncomeSummary['holdings'][number]): string => row.next?.payDate ?? row.next?.exDate ?? '9999'
   return summary.holdings.filter((row) => row.next).sort((a, b) => when(a).localeCompare(when(b)))[0] ?? null
+}
+
+// Buffett's look-through earnings: the profits owned, paid out or not.
+function earningsTile(look: LookThrough, dividends: number | null): HTMLElement {
+  const kept = dividends !== null && look.earningsBase > 0 ? 1 - dividends / look.earningsBase : null
+  const sub = kept === null ? 'paid out or not' : `${percent(Math.max(0, kept))} kept by the companies`
+  const partly = look.covered !== null && look.covered < 0.995 ? `, for ${percent(look.covered)} of your stocks` : ''
+  return statTile('Earnings you own', amount(look.earningsBase, look.currency), `${sub}${partly}`, 'Units held times each company\'s earnings per share, from Nasdaq and TMX; what is not paid out is reinvested for you')
 }
 
 function suggestionRow(entry: DividendSuggestion, record: () => void, dismiss: () => void): HTMLElement {
@@ -33,8 +43,9 @@ function suggestionRow(entry: DividendSuggestion, record: () => void, dismiss: (
 export function incomePanel(context: PageContext, options: { account: number | null, accounts: Account[], baseCurrency: string }): HTMLElement {
   const panel = el('section', { class: 'panel overview-income', hidden: true })
   const load = (): void => {
-    Promise.all([getIncomeSummary(options.account), getDividendSuggestions(options.account)]).then(([summary, suggestions]) => {
-      if (!summary.holdings.length && !suggestions.length) {
+    const noLook: LookThrough = { currency: '', earningsBase: 0, covered: null, holdings: [] }
+    Promise.all([getIncomeSummary(options.account), getDividendSuggestions(options.account), getLookThrough(options.account).catch(() => noLook)]).then(([summary, suggestions, look]) => {
+      if (!summary.holdings.length && !suggestions.length && !look.holdings.length) {
         panel.hidden = true
         return
       }
@@ -56,6 +67,7 @@ export function incomePanel(context: PageContext, options: { account: number | n
         el('div', { class: 'stat-grid' },
           statTile('Next 12 months', amount(summary.forwardBase, c), summary.yield === null ? 'expected dividends' : `${percent(summary.yield)} yield`, 'Each holding\'s usual payments times the units held now, at today\'s rates'),
           statTile('Last 12 months', amount(summary.receivedBase, c), 'received, after withholding'),
+          look.holdings.length ? earningsTile(look, summary.forwardBase) : '',
           statTile('Next payment', next?.next ? el('span', { text: next.symbol }) : el('span', { class: 'muted', text: 'None expected' }),
             next?.next ? `${shortDate(next.next.payDate ?? next.next.exDate)}${next.next.estimated ? ' (estimated)' : ''} · ${money(next.next.amount, next.currency)}` : null)),
         suggestions.length

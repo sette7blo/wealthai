@@ -2,6 +2,7 @@
 // read by the portfolio. A failing source never stops the others; its error
 // is kept in the status for Settings. instruction.md 6.
 import { createDividendRepository } from '../db/repositories/dividends.js'
+import { createFinancialsRepository } from '../db/repositories/financials.js'
 import { createFxRateRepository } from '../db/repositories/fx-rates.js'
 import { createPriceRepository } from '../db/repositories/prices.js'
 import { createSettingsRepository } from '../db/repositories/settings.js'
@@ -23,12 +24,15 @@ const SLACK_MS = 7 * 86_400_000
 const EVENT_DAYS = 7
 const EARNINGS_AHEAD_DAYS = 28
 const EARNINGS_KEY = 'marketData.earningsSweep'
+// Company figures change quarterly: asked at most once a month per stock.
+const FINANCIAL_DAYS = 30
 
 export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, benchmarkAssetId = () => null, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
   const prices = createPriceRepository(db)
   const fxRates = createFxRateRepository(db)
   const settings = createSettingsRepository(db)
   const dividends = createDividendRepository(db)
+  const financials = createFinancialsRepository(db)
   let running = null
   let fxCache = null
   let fxKey = null
@@ -189,6 +193,41 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     settings.setMany([[EARNINGS_KEY, today()]])
   }
 
+  // Each stock's business figures, monthly, for stocks with trades.
+  async function refreshFinancials(assetIds, firstDates, errors) {
+    if (!providers.financials) return
+    const wanted = listAssets().filter((asset) => asset.kind === 'stock' && eventSource(asset) && (assetIds ? assetIds.includes(asset.id) : firstDates.has(asset.id)))
+    for (const asset of wanted) {
+      const checked = financials.checkedAt(asset.id)
+      if (checked && Date.parse(today()) - Date.parse(checked) < FINANCIAL_DAYS * 86_400_000) continue
+      try {
+        const found = await providers.financials.lookup(asset)
+        if (found) financials.replace(asset.id, found, today())
+        else financials.setChecked(asset.id, today())
+      } catch (error) {
+        errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })
+      }
+    }
+  }
+
+  // Map assetId -> { source, currency, years: [{ periodEnd, figures }] oldest
+  // first, current: figures }.
+  function companyFigures() {
+    const map = new Map()
+    for (const row of financials.all()) {
+      const id = Number(row.asset_id)
+      if (!map.has(id)) map.set(id, { source: row.source, currency: row.currency, years: [], current: {} })
+      const entry = map.get(id)
+      if (row.period_end === 'current') entry.current[row.field] = row.value
+      else {
+        let year = entry.years.find((item) => item.periodEnd === row.period_end)
+        if (!year) entry.years.push(year = { periodEnd: row.period_end, figures: {} })
+        year.figures[row.field] = row.value
+      }
+    }
+    return map
+  }
+
   // Map assetId -> [{ exDate, payDate, amount, currency, source }], oldest first.
   function dividendEvents() {
     const map = new Map()
@@ -226,6 +265,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     await refreshProfiles(assetIds, errors)
     await refreshLogos(assetIds, errors)
     await refreshEvents(assetIds, firstDates, errors)
+    await refreshFinancials(assetIds, firstDates, errors)
     if (!assetIds) await refreshUsEarnings(firstDates, errors)
     const status = { startedAt, finishedAt: new Date().toISOString(), assets: assets.length, updated, errors }
     if (!assetIds) settings.setMany([[STATUS_KEY, status]])
@@ -297,5 +337,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     if (!prices.remove(assetId, date)) throw httpError('No price on that day', 404)
   }
 
-  return { refresh, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates }
+  return { refresh, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures }
 }

@@ -18,6 +18,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Pay dates, upcoming dividends and earnings dates from TMX Money for TSX listings and from Nasdaq for US listings, weekly and keyless; other listings get estimated payments from their history.
 - The asset page shows the yield, yield on cost and next payment under its dividends.
 - A benchmark (Settings, any asset, held or not): the value chart shows the same money in it with its return, and a Year by year table compares each calendar year's time-weighted return with it, dividends reinvested, as Berkshire's letters do with the S&P 500.
+- Owner's view on each stock's page: four years of the business from Nasdaq (US) or today's figures from TMX (Toronto), with return on equity, margins, debt, owner earnings and buybacks; earnings per share and earnings yield; the earnings you own; your own value per share with the margin of safety; and why you own it, shown again when you sell.
+- Earnings you own on the Overview: your share of the companies' profits, paid out or not, and how much of it they keep.
 - Long view (Settings): the Overview opens on the years and the value since the start, without the day's change.
 
 ### Fixed

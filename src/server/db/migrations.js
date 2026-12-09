@@ -221,6 +221,33 @@ export const MIGRATIONS = [
         );
       `)
     }
+  },
+  {
+    version: 9,
+    name: 'owner view',
+    up(db) {
+      db.exec(`
+        -- A company's figures per fiscal year end, or 'current' for figures
+        -- as of the fetch, in the currency the source gives.
+        CREATE TABLE asset_financials (
+          asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+          period_end TEXT NOT NULL,
+          field TEXT NOT NULL,
+          value REAL NOT NULL,
+          currency TEXT NOT NULL,
+          source TEXT NOT NULL,
+          PRIMARY KEY (asset_id, period_end, field)
+        );
+        CREATE TABLE financial_checks (
+          asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+          checked_at TEXT NOT NULL
+        );
+        -- The owner's own value per share, its date, and why they own it.
+        ALTER TABLE assets ADD COLUMN value_estimate REAL;
+        ALTER TABLE assets ADD COLUMN value_estimate_date TEXT;
+        ALTER TABLE assets ADD COLUMN thesis TEXT;
+      `)
+    }
   }
 ]
 

@@ -22,9 +22,9 @@ export function quiet(run) {
 // profiles: { AAPL: { country, sector, website } }; dividends (Yahoo history):
 // { AAPL: [{ exDate, amount, currency }] }; events (exchanges):
 // { AAPL: { dividends: [{ exDate, payDate, amount, currency }], earnings: [date] } };
-// earningsDays: { '2026-12-10': ['AAPL'] }
+// earningsDays: { '2026-12-10': ['AAPL'] }; financials: { AAPL: { source, currency, years, current } }
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52])
-export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, fail = new Set(), calls = [] } = {}) {
+export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
     AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
@@ -66,6 +66,13 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividend
         calls.push({ source: 'logo', id: asset.provider_id, website: asset.website })
         if (fail.has('logo')) throw Object.assign(new Error('Site icons: could not be reached'), { statusCode: 502 })
         return asset.website === 'none.example' ? null : { mime: 'image/png', data: PNG }
+      }
+    },
+    financials: {
+      lookup: async (asset) => {
+        calls.push({ source: 'financials', id: asset.provider_id })
+        if (fail.has('financials')) throw Object.assign(new Error('Nasdaq: could not be reached'), { statusCode: 502 })
+        return financials[asset.provider_id] ?? null
       }
     },
     events: {

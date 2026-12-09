@@ -1,4 +1,4 @@
-const COLUMNS = `id, symbol, name, kind, currency, provider, provider_id, isin, country, sector, website, created_at, updated_at,
+const COLUMNS = `id, symbol, name, kind, currency, provider, provider_id, isin, country, sector, website, value_estimate, value_estimate_date, thesis, created_at, updated_at,
   (SELECT fetched_at FROM asset_logos WHERE asset_id = assets.id AND data IS NOT NULL) AS logo_at`
 
 export function createAssetRepository(db) {
@@ -17,9 +17,10 @@ export function createAssetRepository(db) {
 
   function update(id, asset) {
     db.prepare(`
-      UPDATE assets SET symbol = ?, name = ?, kind = ?, isin = ?, country = ?, sector = ?, website = ?, updated_at = datetime('now')
+      UPDATE assets SET symbol = ?, name = ?, kind = ?, isin = ?, country = ?, sector = ?, website = ?,
+        value_estimate = ?, value_estimate_date = ?, thesis = ?, updated_at = datetime('now')
       WHERE id = ?
-    `).run(asset.symbol, asset.name, asset.kind, asset.isin, asset.country, asset.sector, asset.website, id)
+    `).run(asset.symbol, asset.name, asset.kind, asset.isin, asset.country, asset.sector, asset.website, asset.valueEstimate ?? null, asset.valueEstimateDate ?? null, asset.thesis ?? null, id)
     return get(id)
   }
 

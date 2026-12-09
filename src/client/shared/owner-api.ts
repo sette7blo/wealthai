@@ -1,0 +1,54 @@
+// The owner's view of a company and the earnings owned. instruction.md 9.10.
+import { request } from './http.js'
+import { query, type Asset } from './wealth-api.js'
+
+export interface BusinessYear {
+  periodEnd: string
+  revenue: number | null
+  netIncome: number | null
+  equity: number | null
+  debt: number | null
+  operatingCashFlow: number | null
+  capitalExpenditures: number | null
+  ownerEarnings: number | null
+  boughtBack: number | null
+  returnOnEquity: number | null
+  netMargin: number | null
+  debtToEquity: number | null
+}
+
+export interface CurrentFigures {
+  source: 'nasdaq' | 'tmx'
+  shares: number | null
+  eps: number | null
+  ownerEarningsPerShare: number | null
+  priceEarnings: number | null
+  earningsYield: number | null
+  ownerEarningsYield: number | null
+  returnOnEquity: number | null
+  debtToEquity: number | null
+  priceToBook: number | null
+  marketValue: number | null
+}
+
+export interface OwnerView {
+  currency: string
+  asset: Asset
+  price: number | null
+  figures: { source: 'nasdaq' | 'tmx', currency: string, price: number | null, years: BusinessYear[], current: CurrentFigures } | null
+  valueEstimate: number | null
+  valueEstimateDate: string | null
+  marginOfSafety: number | null
+  thesis: string | null
+  lookThrough: { units: number, earnings: number | null, earningsBase: number | null } | null
+}
+
+export interface LookThrough {
+  currency: string
+  earningsBase: number
+  covered: number | null
+  holdings: Array<{ assetId: number, symbol: string, eps: number, currency: string, earnings: number, earningsBase: number }>
+}
+
+export const getOwnerView = (assetId: number): Promise<OwnerView> => request(`/api/portfolio/assets/${assetId}/owner`)
+export const getLookThrough = (account?: number | null): Promise<LookThrough> => request(`/api/portfolio/look-through${query({ account })}`)

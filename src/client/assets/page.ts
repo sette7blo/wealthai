@@ -14,6 +14,7 @@ import { choiceGroup } from '../shared/sheet.js'
 import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, type Asset } from '../shared/wealth-api.js'
 import { getIncomeSummary } from '../shared/income-api.js'
 import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
+import { ownerSection } from './owner.js'
 
 const RANGES: Array<[string, string, number | null]> = [['1m', '1M', 31], ['6m', '6M', 183], ['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]
 const SOURCES: Record<string, string> = { yahoo: 'Yahoo Finance', coingecko: 'CoinGecko', manual: 'Priced by hand' }
@@ -85,6 +86,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
           statTile('Dividends', amount(holding.dividendsBase, base, { toned: true }), dividendLine, 'Received after withholding; yield is the last 12 months of dividends per unit over the price'),
           statTile('Weight', el('span', { class: 'num', text: percent(holding.weight ?? null) }), 'of the portfolio')) : '',
         chartPanel(asset),
+        ownerSection(asset, () => load()),
         position.accounts.length > 1 ? el('section', { class: 'panel' },
           el('div', { class: 'panel-head' }, el('h2', { text: 'By account' })),
           el('table', { class: 'data-table' },

@@ -1,0 +1,104 @@
+// The owner's view on a stock's page: the business over the years, its
+// figures per share today, the earnings you own, your own value with the
+// margin of safety, and why you own it. Facts and your notes; no score.
+// instruction.md 10.3.
+import { el } from '../shared/dom.js'
+import { amount, pct, statTile } from '../shared/figures.js'
+import { money, percent, shortDate } from '../shared/money.js'
+import { getOwnerView, type BusinessYear, type OwnerView } from '../shared/owner-api.js'
+import { updateAsset, type Asset } from '../shared/wealth-api.js'
+import { errorText } from './asset-sheets.js'
+
+const SOURCES = { nasdaq: 'Nasdaq', tmx: 'TMX Money' }
+
+// Company figures are public: they stay visible in privacy mode.
+const big = (value: number | null, currency: string): string => money(value, currency, { compact: true, isPrice: true })
+const times = (value: number | null): string => (value === null || !Number.isFinite(value) ? '—' : `${value.toFixed(2)}x`)
+
+function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
+  const rows: Array<[string, (year: BusinessYear) => string, string?]> = [
+    ['Revenue', (y) => big(y.revenue, currency)],
+    ['Net income', (y) => big(y.netIncome, currency)],
+    ['Owner earnings', (y) => big(y.ownerEarnings, currency), 'Cash from operations less capital spending'],
+    ['Return on equity', (y) => percent(y.returnOnEquity)],
+    ['Net margin', (y) => percent(y.netMargin)],
+    ['Debt to equity', (y) => times(y.debtToEquity)],
+    ['Bought back', (y) => big(y.boughtBack, currency), 'Shares bought back less shares issued; below zero, more issued']
+  ]
+  return el('div', { class: 'owner-scroll' }, el('table', { class: 'data-table owner-years' },
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Fiscal year' }), ...years.map((year) => el('th', { scope: 'col', text: year.periodEnd.slice(0, 4) })))),
+    el('tbody', {}, ...rows.map(([label, value, hint]) => el('tr', {},
+      el('th', { scope: 'row', text: label, title: hint ?? null }),
+      ...years.map((year) => el('td', { class: 'num', text: value(year) })))))))
+}
+
+function figuresBlock(view: OwnerView): HTMLElement {
+  const f = view.figures!
+  const now = f.current
+  const c = f.currency
+  return el('div', { class: 'owner-figures' },
+    f.years.length ? yearsTable(f.years, c) : '',
+    el('div', { class: 'stat-grid' },
+      statTile('Earnings per share', el('span', { class: 'num', text: money(now.eps, c, { isPrice: true }) }), now.priceEarnings ? `${now.priceEarnings.toFixed(1)} times earnings` : null),
+      statTile('Earnings yield', pct(now.earningsYield), 'earnings per share over the price', 'The inverse of the price to earnings ratio: what each unit of price earns'),
+      now.ownerEarningsYield !== null ? statTile('Owner earnings yield', pct(now.ownerEarningsYield), 'owner earnings per share over the price') : '',
+      statTile('Return on equity', pct(now.returnOnEquity), f.years.length ? 'last fiscal year' : 'trailing'),
+      statTile('Debt to equity', el('span', { class: 'num', text: times(now.debtToEquity) })),
+      now.priceToBook !== null ? statTile('Price to book', el('span', { class: 'num', text: times(now.priceToBook) })) : '',
+      view.lookThrough ? statTile('Earnings you own', amount(view.lookThrough.earningsBase, view.currency), 'units held times earnings per share, paid out or not') : ''),
+    el('p', { class: 'field-hint', text: f.years.length
+      ? `From ${SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. Per-share figures use the share count implied by today's market value.`
+      : `From ${SOURCES[f.source]}, current figures in ${c}.` }))
+}
+
+function estimateBlock(asset: Asset, view: OwnerView, onSaved: (asset: Asset) => void): HTMLElement {
+  const input = el('input', { class: 'input', type: 'number', step: 'any', min: 0, inputmode: 'decimal', value: asset.valueEstimate ?? '', placeholder: 'Per share' })
+  const save = el('button', { type: 'button', class: 'button button--small', text: 'Save' })
+  const status = el('span', { class: 'settings-status', role: 'status' })
+  save.addEventListener('click', async () => {
+    status.textContent = 'Saving...'
+    try {
+      onSaved(await updateAsset(asset.id, { valueEstimate: input.value === '' ? null : Number(input.value) }))
+    } catch (error) {
+      status.textContent = errorText(error)
+    }
+  })
+  const margin = view.marginOfSafety
+  const line = margin === null
+    ? 'Your own estimate of what one share is worth. Wealthai never makes one.'
+    : `${percent(Math.abs(margin))} ${margin >= 0 ? 'below' : 'above'} your value of ${money(asset.valueEstimate, asset.currency, { isPrice: true })}, set ${shortDate(asset.valueEstimateDate)}.`
+  return el('div', { class: 'owner-note' },
+    el('label', { class: 'field' }, el('span', { class: 'field-label', text: `Your value per share, ${asset.currency}` }),
+      el('span', { class: 'owner-inline' }, input, save), status),
+    el('p', { class: `field-hint${margin !== null && margin < 0 ? ' tone-loss' : ''}`, text: margin === null ? line : `The price is ${line}` }))
+}
+
+function thesisBlock(asset: Asset, onSaved: (asset: Asset) => void): HTMLElement {
+  const area = el('textarea', { class: 'textarea', rows: 4, maxlength: 2000, placeholder: 'What the business does, why it will earn more in ten years, what would make you sell.' })
+  area.value = asset.thesis ?? ''
+  const save = el('button', { type: 'button', class: 'button button--small', text: 'Save' })
+  const status = el('span', { class: 'settings-status', role: 'status' })
+  save.addEventListener('click', async () => {
+    status.textContent = 'Saving...'
+    try {
+      onSaved(await updateAsset(asset.id, { thesis: area.value }))
+    } catch (error) {
+      status.textContent = errorText(error)
+    }
+  })
+  return el('div', { class: 'owner-note' },
+    el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'Why I own it' }), area),
+    el('div', { class: 'row' }, save, status),
+    el('p', { class: 'field-hint', text: 'Shown again when you record a sale.' }))
+}
+
+export function ownerSection(asset: Asset, onSaved: (asset: Asset) => void): HTMLElement {
+  const holder = el('div', { class: 'owner-body' })
+  const section = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'Owner\'s view' })), holder)
+  getOwnerView(asset.id).then((view) => {
+    holder.replaceChildren(
+      view.figures ? figuresBlock(view) : el('p', { class: 'muted', text: asset.kind === 'stock' ? 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' : 'Funds and coins have no business figures; your value and notes still apply.' }),
+      el('div', { class: 'owner-notes' }, estimateBlock(asset, view, onSaved), thesisBlock(asset, onSaved)))
+  }, (error) => holder.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
+  return section
+}

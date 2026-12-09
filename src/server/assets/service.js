@@ -2,7 +2,7 @@
 // Yahoo or CoinGecko fills its name, kind and currency from the source; a
 // manual asset is described by hand and priced by hand. instruction.md 5.
 import { createAssetRepository } from '../db/repositories/assets.js'
-import { currencyCode, oneOf, text } from '../shared/fields.js'
+import { amount, currencyCode, oneOf, text } from '../shared/fields.js'
 import { httpError } from '../shared/http.js'
 import { normaliseSector } from '../shared/sectors.js'
 
@@ -22,6 +22,11 @@ export function toAsset(row) {
     country: row.country ?? null,
     sector: row.sector ?? null,
     website: row.website ?? null,
+    // The owner's own value per share, in the asset's currency, and why they
+    // own it. Wealthai never estimates a value itself.
+    valueEstimate: row.value_estimate ?? null,
+    valueEstimateDate: row.value_estimate_date ?? null,
+    thesis: row.thesis ?? null,
     // Versioned so a browser drops its cached copy when the logo changes.
     logo: row.logo_at ? `/api/assets/${row.id}/logo?v=${encodeURIComponent(row.logo_at)}` : null
   }
@@ -53,6 +58,19 @@ function details(input, current = {}) {
       return host
     })()
   }
+}
+
+// A new estimate is dated today; clearing it clears the date.
+function ownerNotes(input, current) {
+  let valueEstimate = current.valueEstimate
+  let valueEstimateDate = current.valueEstimateDate
+  if (input.valueEstimate !== undefined) {
+    valueEstimate = input.valueEstimate === null || input.valueEstimate === '' ? null : amount(input.valueEstimate, 'valueEstimate')
+    if (valueEstimate === 0) throw httpError('valueEstimate must be more than 0', 400)
+    if (valueEstimate !== current.valueEstimate) valueEstimateDate = valueEstimate === null ? null : new Date().toISOString().slice(0, 10)
+  }
+  const thesis = input.thesis === undefined ? current.thesis : text(input.thesis, 'thesis', { max: 2000 })
+  return { valueEstimate, valueEstimateDate, thesis }
 }
 
 export function createAssetService(db, { describe, countTransactions, onCreated = () => {}, onWebsiteChanged = () => {} }) {
@@ -102,7 +120,8 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
       symbol: input.symbol === undefined ? current.symbol : text(input.symbol, 'symbol', { max: 40, required: true }).toUpperCase(),
       name: input.name === undefined ? current.name : text(input.name, 'name', { max: 120, required: true }),
       kind: input.kind === undefined ? current.kind : oneOf(input.kind, 'kind', ASSET_KINDS),
-      ...details(input, current)
+      ...details(input, current),
+      ...ownerNotes(input, current)
     }))
     // A new site means a new logo: look again, now.
     if (updated.website !== current.website) {

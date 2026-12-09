@@ -31,6 +31,10 @@ export interface Asset {
   country: string | null
   sector: string | null
   website: string | null
+  // The owner's value per share (asset currency), its date, and why they own it.
+  valueEstimate: number | null
+  valueEstimateDate: string | null
+  thesis: string | null
   // Served by Wealthai; null when none was found.
   logo: string | null
 }
