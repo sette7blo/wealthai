@@ -43,3 +43,9 @@
 .overview-value .panel-head { flex-wrap: wrap; gap: 8px; }
 .overview-value .choice-group { margin: 0; }
 .overview-value .choice-group legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.overview-chart { display: grid; gap: 12px; }
+.overview-returns { display: flex; flex-wrap: wrap; gap: 8px; }
+.overview-return { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 12px; border: var(--border-subtle); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-meta); cursor: pointer; }
+.overview-return[aria-expanded='true'] { border-color: var(--color-border-strong); background: var(--color-utility); }
+.overview-return-label, .overview-return-unit { color: var(--color-muted); }
+.overview-returns-hint { margin: 6px 0 0; }

@@ -5,6 +5,7 @@
 import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
+import { rangeReturns } from './returns.js'
 import { httpError } from '../shared/http.js'
 
 const EPSILON = 1e-9
@@ -196,7 +197,8 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     const last = points.at(-1)
     // What the range made: the change in value less the money put in.
     const gain = last ? last.value - opening.value - (last.netDeposits - opening.netDeposits) : 0
-    return { ...rest, gain, points: points.map(({ date, value, cost, netDeposits }) => ({ date, value, cost, netDeposits })) }
+    const returns = rest.from ? rangeReturns(rest.from, opening, points) : { timeWeighted: null, moneyWeighted: null, annualised: false }
+    return { ...rest, gain, returns, points: points.map(({ date, value, cost, netDeposits }) => ({ date, value, cost, netDeposits })) }
   }
 
   return { summary, holdings, assetPosition, accounts, history, series }

@@ -3,6 +3,7 @@
 import { lineChart } from '../shared/charts.js'
 import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
+import { pct } from '../shared/figures.js'
 import { money, tone } from '../shared/money.js'
 import { skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
@@ -21,6 +22,35 @@ export function rangePill(history: History): HTMLElement {
     el('span', { class: 'muted', text: RANGE_WORDS[history.range] }))
 }
 
+const EXPLAIN = {
+  time: 'How the investments did, whatever you put in or took out when. Compare it with an index.',
+  money: 'How your money did, the timing of your buys and sales included.'
+}
+
+// The two returns for the range; tapping one shows what it means.
+function returnsRow(history: History): HTMLElement {
+  const { timeWeighted, moneyWeighted, annualised } = history.returns
+  const hint = el('p', { class: 'field-hint overview-returns-hint', hidden: true })
+  const figure = (key: keyof typeof EXPLAIN, label: string, value: number | null, unit: string): HTMLElement => {
+    const button = el('button', { type: 'button', class: 'overview-return', title: EXPLAIN[key], 'aria-expanded': 'false' },
+      el('span', { class: 'overview-return-label', text: label }),
+      el('strong', {}, pct(value, { signed: true, toned: true })),
+      el('span', { class: 'overview-return-unit', text: unit }))
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true' || hint.textContent !== EXPLAIN[key]
+      for (const other of row.querySelectorAll('.overview-return')) other.setAttribute('aria-expanded', 'false')
+      button.setAttribute('aria-expanded', String(open))
+      hint.textContent = EXPLAIN[key]
+      hint.hidden = !open
+    })
+    return button
+  }
+  const row = el('div', { class: 'overview-returns' },
+    figure('time', 'Time-weighted', timeWeighted, RANGE_WORDS[history.range]),
+    figure('money', 'Money-weighted', moneyWeighted, annualised ? 'a year' : RANGE_WORDS[history.range]))
+  return el('div', {}, row, hint)
+}
+
 // onLoad gets each loaded range, so the hero and returns can follow it.
 export function valuePanel(account: number | null, onLoad: (history: History) => void): HTMLElement {
   const holder = el('div', { class: 'overview-chart' })
@@ -30,7 +60,7 @@ export function valuePanel(account: number | null, onLoad: (history: History) =>
     getHistory(range, account).then((history) => {
       if (range !== lastRange) return
       const points = history.points.map((point) => ({ date: point.date, value: point.value }))
-      holder.replaceChildren(lineChart(points, (value) => money(value, history.currency), `Value in ${history.currency}`, {
+      holder.replaceChildren(returnsRow(history), lineChart(points, (value) => money(value, history.currency), `Value in ${history.currency}`, {
         name: 'Value',
         reference: { label: 'Net invested', values: history.points.map((point) => point.netDeposits) }
       }))
