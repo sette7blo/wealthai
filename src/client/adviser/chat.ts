@@ -41,7 +41,7 @@ function waiting(): { element: HTMLElement, label: (text: string) => void, stop:
   return { element, label: (value) => { text.textContent = value }, stop: () => window.clearInterval(timer) }
 }
 
-export function showChat(sheet: AdviserSheet, options: { question?: string, conversationId?: number }): void {
+export function showChat(sheet: AdviserSheet, options: { question?: string, conversationId?: number, mode?: 'thesis' }): void {
   let conversationId = options.conversationId ?? null
   const turns: Turn[] = []
   const log = el('div', { class: 'adviser-log', 'aria-live': 'polite' })
@@ -74,10 +74,13 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
     toBottom()
     let text = ''
     const first = turns.length === 1
+    // The thesis mode goes with the question that opened the chat only.
+    const mode = first && question === options.question ? options.mode : undefined
     try {
       if (conversationId === null) conversationId = (await createConversation(sheet.focus)).id
       const message: AdviserMessage = await askAdviser(conversationId, question, {
         signal: sheet.signal,
+        mode,
         onTool: (name) => { if (!text) wait.label(readingLabel(name)) },
         onText: (piece) => {
           const follow = nearBottom()

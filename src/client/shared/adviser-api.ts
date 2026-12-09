@@ -34,6 +34,8 @@ export interface OpenRequest {
   focus?: AdviserFocus
   conversationId?: number
   list?: boolean
+  // Starts a thesis test on the focus (a stock with a written thesis).
+  thesis?: boolean
 }
 
 export function openAdviser(detail: OpenRequest): void {
@@ -82,6 +84,7 @@ export interface AskHandlers {
   onText: (text: string) => void
   onTool: (name: string) => void
   signal?: AbortSignal
+  mode?: 'thesis'
 }
 
 // One question; the answer streams in through the handlers and the stored
@@ -92,7 +95,7 @@ export async function askAdviser(conversationId: number, content: string, handle
     response = await fetch(`/api/adviser/conversations/${conversationId}/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, ...(handlers.mode ? { mode: handlers.mode } : {}) }),
       signal: handlers.signal
     })
   } catch {

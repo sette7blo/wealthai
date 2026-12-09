@@ -116,7 +116,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
           statTile('Weight', el('span', { class: 'num', text: percent(holding.weight ?? null) }), 'of the portfolio',
             'This holding\'s share of the value of everything you hold.')) : '',
         chartPanel(asset),
-        ownerSection(asset, () => load()),
+        ownerSection(asset, () => load(), { adviser: context.capabilities.adviser && profile.adviser }),
         dividendRecordSection(asset.id, (due) => openTransactionSheet({
           accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, onSaved: load,
           preset: { accountId: due.accountId, assetId: due.assetId, type: 'dividend', date: due.date, amount: due.amount, fee: due.withheld || undefined, currency: due.currency }

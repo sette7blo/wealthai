@@ -4,6 +4,7 @@
 import type { AdviserPage } from './place.js'
 
 export const GREETING = 'What would you like to understand?'
+export const THESIS_QUESTION = 'Test my reason for owning this against the business.'
 
 export function subline(label: string): string {
   return label

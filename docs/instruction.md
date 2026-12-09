@@ -397,6 +397,15 @@ records nothing.
   amounts (`docs/security.md`, Adviser). "Amounts too" sends values, costs,
   units, cash, money received and paid, and transaction notes.
 - A missing figure is said to be missing, never guessed.
+- Test my thesis: on a stock with a written reason for owning it, the
+  question is sent with `mode: "thesis"`. The Adviser gets the business
+  (the `business` view) with the question, and answers in order: the thesis
+  in one sentence; the figures for it and against it, each with its year; at
+  most five questions (circle of competence, what would prove it wrong, and
+  whether a value estimate over a year old still holds); the margin of safety
+  to the owner's value. No verdict, score, target or buy and sell words. A
+  fund, a coin, or a stock without a thesis is refused (400). The rest of the
+  conversation is ordinary.
 - Conversations are kept with their focus (the portfolio, an account or an
   asset), listed newest first, and deleted one by one or all at once. Each
   question reads the figures again.
@@ -530,6 +539,9 @@ that fit the page; the question box is always there.
   open and carry on or delete, one or all, with a second tap to confirm.
 - An asset's page says "Talked about with the Adviser N times" when it has
   conversations, and opens them.
+- On a stock's page, "Test it with the Adviser" beside Why I own it starts a
+  thesis test on the saved reason; with none saved, or unsaved changes, it
+  asks to save first.
 - Privacy mode hides amounts in the answers as on the page.
 
 ## 11. API keys

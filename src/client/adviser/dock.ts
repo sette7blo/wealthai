@@ -45,7 +45,7 @@ export function mountAdviserDock(root: HTMLElement): void {
       const place: Place = request.focus ? { page: here.page, focus: request.focus } : here
       const { label, assetKind } = await describe(place)
       const focus = label ? place.focus : { kind: 'portfolio' as const, id: null }
-      openAdviserSheet({ page: place.page, focus, label, assetKind, amounts: profile.adviserAmounts, conversationId: request.conversationId, list: request.list })
+      openAdviserSheet({ page: place.page, focus, label, assetKind, amounts: profile.adviserAmounts, conversationId: request.conversationId, list: request.list, thesis: request.thesis })
     } finally {
       opening = false
     }
