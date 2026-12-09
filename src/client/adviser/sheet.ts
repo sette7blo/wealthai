@@ -6,7 +6,7 @@ import { onPrivacyChange } from '../shared/money.js'
 import { listConversations, type AdviserFocus } from '../shared/adviser-api.js'
 import { showChat } from './chat.js'
 import { showHistory } from './history.js'
-import { GREETING, starterQuestions, subline } from './persona.js'
+import { GREETING, starterQuestions, subline, THESIS_QUESTION } from './persona.js'
 import type { AdviserPage } from './place.js'
 
 export interface Screen {
@@ -42,6 +42,7 @@ export interface OpenOptions {
   amounts: boolean
   conversationId?: number
   list?: boolean
+  thesis?: boolean
 }
 
 export function openAdviserSheet(options: OpenOptions): void {
@@ -100,6 +101,7 @@ export function openAdviserSheet(options: OpenOptions): void {
   showStart(sheet)
   if (options.conversationId) showChat(sheet, { conversationId: options.conversationId })
   else if (options.list) showHistory(sheet, { focus: options.focus })
+  else if (options.thesis) showChat(sheet, { question: THESIS_QUESTION, mode: 'thesis' })
 }
 
 // The greeting, what the Adviser is looking at, three questions that fit the

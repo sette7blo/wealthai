@@ -4,6 +4,7 @@
 import { createConversationRepository } from '../db/repositories/conversations.js'
 import { httpError } from '../shared/http.js'
 import { ADVISER_PROMPT, focusLine } from './prompts.js'
+import { THESIS_PROMPT } from './thesis-prompt.js'
 import { createTools } from './tools.js'
 
 const MAX_QUESTION = 4000
@@ -91,16 +92,27 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     if (question.length > MAX_QUESTION) throw httpError(`A question is at most ${MAX_QUESTION} characters`, 400)
     const focus = focusOf(row.focus_kind, row.focus_id === null ? null : Number(row.focus_id))
     const { adviserAmounts: amounts, baseCurrency } = profile()
+    // A thesis test is about one stock with a written reason; checked before
+    // anything is stored or sent.
+    let thesis = ''
+    if (input.mode === 'thesis') {
+      if (focus.kind !== 'asset' || focus.asset.kind !== 'stock') throw httpError('A thesis test is for a stock', 400)
+      if (!focus.asset.thesis?.trim()) throw httpError('Write why you own it first', 400)
+      thesis = `\n\n${THESIS_PROMPT}\n\nBusiness data (JSON): ${tools.run('business', JSON.stringify({ symbol: focus.asset.symbol }), { amounts })}`
+    } else if (input.mode !== undefined && input.mode !== null) throw httpError('mode must be thesis', 400)
 
     const earlier = repository.messages(conversationId).slice(-MAX_TURNS).map((m) => ({ role: m.role, content: m.content }))
     const questionId = repository.addMessage(conversationId, 'user', question)
-    const system = `${ADVISER_PROMPT}\n\nToday is ${readers.today()}. Totals are in ${baseCurrency}. ${focusLine(focus)}`
+    const system = `${ADVISER_PROMPT}\n\nToday is ${readers.today()}. Totals are in ${baseCurrency}. ${focusLine(focus)}${thesis}`
     const messages = [{ role: 'system', content: system }, ...earlier, { role: 'user', content: question }]
 
     let answer = ''
     try {
       for (let round = 0; round < MAX_ROUNDS; round += 1) {
         const last = round === MAX_ROUNDS - 1
+        // Text before a tool call ("I'll look at the figures") is its own
+        // paragraph, apart from what follows.
+        let opened = false
         const reply = await ai.streamChat({
           model,
           reasoningEffort,
@@ -108,8 +120,10 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
           tools: last ? [] : tools.definitions,
           signal,
           onText: (piece) => {
-            answer += piece
-            emit('text', { text: piece })
+            const text = !opened && answer && !answer.endsWith('\n') ? `\n\n${piece}` : piece
+            opened = true
+            answer += text
+            emit('text', { text })
           }
         })
         if (!reply.toolCalls.length) break

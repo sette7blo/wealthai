@@ -22,7 +22,7 @@ function scriptedAi(requests, { status = 200 } = {}) {
     const round = requests.length
     if (round === 1) {
       const args = { business: { symbol: 'VWCE.DE' }, transactions: { symbol: 'VWCE.DE' }, performance: { range: 'max' } }
-      return stream(TOOLS.map((tool, index) => call(index, tool.function.name, args[tool.function.name] ?? {})))
+      return stream([{ content: 'Let me look.' }, ...TOOLS.map((tool, index) => call(index, tool.function.name, args[tool.function.name] ?? {}))])
     }
     return stream([{ content: 'Your largest holding ' }, { content: 'is VWCE.DE.' }])
   }
@@ -85,7 +85,7 @@ test('without "Send amounts" no money amount, unit or note leaves the server', (
     assert.equal(answer.status, 200)
     assert.match(answer.type, /text\/event-stream/)
     assert.match(answer.text, /event: tool\ndata: \{"name":"portfolio"\}/)
-    assert.match(answer.text, /event: text\ndata: \{"text":"Your largest holding "\}/)
+    assert.match(answer.text, /event: text\ndata: \{"text":"\\n\\nYour largest holding "\}/)
     assert.match(answer.text, /event: done/)
 
     assert.equal(requests.length, 2)
@@ -107,7 +107,7 @@ test('without "Send amounts" no money amount, unit or note leaves the server', (
     assert.equal((await ok('GET', '/api/transactions')).transactions.length, before)
     const kept = (await ok('GET', `/api/adviser/conversations/${conversation.id}`)).conversation
     assert.equal(kept.title, 'Where am I concentrated?')
-    assert.deepEqual(kept.messageList.map((m) => [m.role, m.content]), [['user', 'Where am I concentrated?'], ['assistant', 'Your largest holding is VWCE.DE.']])
+    assert.deepEqual(kept.messageList.map((m) => [m.role, m.content]), [['user', 'Where am I concentrated?'], ['assistant', 'Let me look.\n\nYour largest holding is VWCE.DE.']])
   })
 })
 
@@ -186,5 +186,36 @@ test('conversations are in backups and come back with a restore', () => {
     const restored = await fetch(`${base}/api/backup/restore`, { method: 'POST', headers: { 'x-wealthai-restore-confirm': 'replace', 'content-type': 'application/vnd.wealthai.backup' }, body: archive })
     assert.equal(restored.status, 200)
     assert.equal((await ok('GET', '/api/adviser/conversations')).conversations.length, 1)
+  })
+})
+
+test('a thesis test reads the stock\'s business with its thesis, and is refused without one', () => {
+  const requests = []
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi(requests) }, async ({ ok, api, base }) => {
+    const { vwce } = await seed(ok)
+    await ok('PATCH', '/api/profile', { adviser: true })
+    const aapl = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'AAPL' })).asset
+    const thesisAsk = async (id, mode = 'thesis') => {
+      const response = await fetch(`${base}/api/adviser/conversations/${id}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content: 'Test my thesis', mode }) })
+      return { status: response.status, text: await response.text() }
+    }
+    const onEtf = (await ok('POST', '/api/adviser/conversations', { focus: { kind: 'asset', id: vwce.id } })).conversation
+    assert.equal((await thesisAsk(onEtf.id)).status, 400)
+    const onStock = (await ok('POST', '/api/adviser/conversations', { focus: { kind: 'asset', id: aapl.id } })).conversation
+    assert.match((await thesisAsk(onStock.id)).text, /Write why you own it first/)
+    assert.equal((await thesisAsk(onStock.id, 'verdict')).status, 400)
+    assert.equal(requests.length, 0)
+
+    await ok('PATCH', `/api/assets/${aapl.id}`, { thesis: 'Customers stay for a decade.', valueEstimate: 150 })
+    assert.equal((await thesisAsk(onStock.id)).status, 200)
+    const system = JSON.parse(requests[0].body).messages[0].content
+    assert.match(system, /This question is a thesis test/)
+    assert.match(system, /Give no verdict/)
+    assert.match(system, /"thesis":"Customers stay for a decade."/)
+    assert.match(system, /"valueEstimatePerShare":150/)
+    // The next question in the same conversation is an ordinary one.
+    requests.length = 0
+    assert.equal((await ask(base, onStock.id, 'And the debt?')).status, 200)
+    assert.doesNotMatch(JSON.parse(requests[0].body).messages[0].content, /thesis test/)
   })
 })
