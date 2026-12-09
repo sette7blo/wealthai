@@ -36,8 +36,14 @@ export function parseChart(answer) {
   if (Number.isFinite(meta.regularMarketPrice) && Number.isFinite(meta.regularMarketTime)) {
     byDate.set(isoDate(meta.regularMarketTime * 1000), meta.regularMarketPrice / divisor)
   }
+  // Dividends per share by ex-date, adjusted for later splits like the closes.
+  const dividends = Object.values(result.events?.dividends ?? {})
+    .filter((event) => Number.isFinite(event?.date) && Number.isFinite(event?.amount) && event.amount > 0)
+    .map((event) => ({ exDate: isoDate(event.date * 1000), amount: event.amount / divisor, currency }))
+    .sort((a, b) => a.exDate.localeCompare(b.exDate))
   return {
     currency,
+    dividends,
     name: meta.longName || meta.shortName || meta.symbol || null,
     kind: yahooKind(meta.instrumentType),
     closes: [...byDate].map(([date, close]) => ({ date, close })).sort((a, b) => a.date.localeCompare(b.date))
@@ -63,7 +69,7 @@ export function createYahooProvider(fetchImpl = fetch) {
   async function chart(symbol, from) {
     const start = Math.floor(Date.parse(`${from}T00:00:00Z`) / 1000)
     const end = Math.floor(Date.now() / 1000) + 86_400
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${start}&period2=${end}&interval=1d`
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${start}&period2=${end}&interval=1d&events=div`
     return parseChart(await fetchJson(fetchImpl, SOURCE, url))
   }
 
@@ -74,8 +80,10 @@ export function createYahooProvider(fetchImpl = fetch) {
     return { symbol, name: name || symbol, kind, currency }
   }
 
+  // Closes and dividends come in the same answer.
   async function history(asset, from) {
-    return (await chart(asset.provider_id, from)).closes
+    const { closes, dividends } = await chart(asset.provider_id, from)
+    return { closes, dividends }
   }
 
   return { search, describe, history }

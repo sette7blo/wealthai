@@ -18,8 +18,11 @@ import { createCoinGeckoProvider } from './market-data/coingecko.js'
 import { createFrankfurterProvider } from './market-data/frankfurter.js'
 import { createProfileProvider } from './market-data/profiles.js'
 import { createLogoProvider } from './market-data/logos.js'
+import { createEventProvider } from './market-data/events.js'
 import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
+import { createIncomeService } from './income/service.js'
+import { createIncomeRoutes } from './income/routes.js'
 import { createBackupService } from './backup/service.js'
 import { createBackupRoutes } from './backup/routes.js'
 import { assertSameOriginWrite, httpError, sendJson } from './shared/http.js'
@@ -34,6 +37,7 @@ export function defaultProviders(config, fetchImpl = fetch) {
     coingecko,
     fx: createFrankfurterProvider(fetchImpl),
     profile: createProfileProvider(fetchImpl),
+    events: createEventProvider(fetchImpl),
     logo: createLogoProvider(fetchImpl, { coinImage: async (id) => (await coingecko.describe(id)).image })
   }
 }
@@ -105,6 +109,17 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     toAsset,
     toAccount
   })
+  const incomeService = createIncomeService(db, {
+    accountRows: () => accountService.listAccounts(),
+    assetRows: () => assetService.listAssets(),
+    transactionRows: () => transactionService.rows(),
+    holdings: (options) => portfolioService.holdings(options),
+    dividendEvents: () => marketDataService.dividendEvents(),
+    earningsDates: () => marketDataService.earningsDates(),
+    fxTable: () => marketDataService.fxTable(),
+    baseCurrency: () => profileService.getProfile().baseCurrency,
+    today: clock
+  })
 
   const featureRoutes = [
     authRoutes,
@@ -114,6 +129,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createAssetRoutes(assetService),
     createTransactionRoutes(transactionService),
     createPortfolioRoutes(portfolioService),
+    createIncomeRoutes(incomeService),
     createBackupRoutes(createBackupService(db, { dataDir: config.server.dataDir }))
   ]
 

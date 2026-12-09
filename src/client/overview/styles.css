@@ -73,5 +73,30 @@
 .results-panel > .field-hint { margin: 12px 0 0; }
 .results-table tbody tr:hover th { background: var(--color-utility-soft); }
 .results-table tfoot th { border-bottom: 0; }
-@media (max-width: 599px) { .results-table .col-wide { display: none; } }
+@media (max-width: 599px) { .results-table .col-wide, .income-table .col-wide { display: none; } }
 .results-table tfoot th { color: var(--color-text); }
+
+.overview-income .stat-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.income-suggestions { display: grid; gap: 6px; margin-top: 16px; }
+.income-suggestions h3 { margin: 0; font-size: var(--text-title); }
+.income-suggestions ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.income-suggestions li + li { border-top: var(--border-subtle); }
+.income-suggestion { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 10px 0; }
+.income-suggestion-actions { display: flex; grid-column: 1 / -1; gap: 8px; justify-content: flex-end; }
+@media (min-width: 720px) {
+  .income-suggestion { grid-template-columns: 1fr auto auto; }
+  .income-suggestion-actions { grid-column: auto; }
+}
+.income { display: grid; gap: 16px; }
+.income-table td, .income-table tfoot td { text-align: right; }
+.calendar { display: grid; gap: 12px; }
+.calendar-month h2 { margin: 0 0 4px; font-size: var(--text-title); }
+.calendar-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.calendar-rows li + li { border-top: var(--border-subtle); }
+.calendar-row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 8px 0; }
+.calendar-date { color: var(--color-muted); }
+.calendar-figure { justify-items: end; text-align: right; }
+.calendar-row a { color: inherit; text-decoration: none; }
+.calendar-row a:hover { text-decoration: underline; }
+.calendar-row .asset-cell small { white-space: normal; }
+.income-table { width: 100%; }

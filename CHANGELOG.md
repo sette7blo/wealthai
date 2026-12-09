@@ -11,6 +11,13 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- Dividends from the market data: paid dividends on units you held are suggested on the Overview, to record with one tap or dismiss; nothing is added on its own.
+- Income page (`/income`): each holding's yield, yield on cost, expected income for the next 12 months and next payment, and a calendar of ex-dividend dates, payments, earnings dates and received dividends.
+- Pay dates, upcoming dividends and earnings dates from TMX Money for TSX listings and from Nasdaq for US listings, weekly and keyless; other listings get estimated payments from their history.
+- The asset page shows the yield, yield on cost and next payment under its dividends.
+
 ### Changed
 
 - Sectors use the 11 GICS names everywhere: names from the sources are translated (Finance becomes Financials, Technology becomes Information Technology), stored sectors are converted once on upgrade, and the edit sheet offers them as a menu.

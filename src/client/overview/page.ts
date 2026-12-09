@@ -11,6 +11,7 @@ import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { getSummary, listAccounts, type Account, type AllocationKey, type Summary } from '../shared/wealth-api.js'
+import { incomePanel } from './income.js'
 import { rangePill, valuePanel } from './value-chart.js'
 
 const ALLOCATIONS: Array<[AllocationKey, string]> = [['kind', 'Asset class'], ['account', 'Account'], ['currency', 'Currency'], ['country', 'Country'], ['sector', 'Sector']]
@@ -110,6 +111,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
         hero(data, account !== null, rangeSlot),
         valuePanel(account, (history) => rangeSlot.replaceChildren(rangePill(history))),
         stats(data),
+        incomePanel(context, { account, accounts, baseCurrency: data.baseCurrency }),
         el('div', { class: 'overview-columns' }, allocationPanel(data), topHoldings(data)))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The portfolio could not be loaded.', load)))
   }

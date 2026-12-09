@@ -19,18 +19,23 @@ export function quiet(run) {
 }
 
 // closes: { 'VWCE.DE': [{ date, close }] }; rates: [{ currency, date, perEur }];
-// profiles: { AAPL: { country, sector, website } }
+// profiles: { AAPL: { country, sector, website } }; dividends (Yahoo history):
+// { AAPL: [{ exDate, amount, currency }] }; events (exchanges):
+// { AAPL: { dividends: [{ exDate, payDate, amount, currency }], earnings: [date] } };
+// earningsDays: { '2026-12-10': ['AAPL'] }
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52])
-export function fakeProviders({ closes = {}, rates = [], profiles = {}, fail = new Set(), calls = [] } = {}) {
+export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
     AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
+    'MFC.TO': { name: 'Manulife Financial', kind: 'stock', currency: 'CAD' },
     bitcoin: { symbol: 'BTC', name: 'Bitcoin', kind: 'crypto' }
   }
   const history = (name) => async (asset, from) => {
     calls.push({ source: name, id: asset.provider_id, from })
     if (fail.has(asset.provider_id)) throw Object.assign(new Error(`${name}: not found`), { statusCode: 502 })
-    return closes[asset.provider_id] ?? []
+    const rows = closes[asset.provider_id] ?? []
+    return name === 'yahoo' && dividends[asset.provider_id] ? { closes: rows, dividends: dividends[asset.provider_id] } : rows
   }
   return {
     yahoo: {
@@ -61,6 +66,17 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, fail = n
         calls.push({ source: 'logo', id: asset.provider_id, website: asset.website })
         if (fail.has('logo')) throw Object.assign(new Error('Site icons: could not be reached'), { statusCode: 502 })
         return asset.website === 'none.example' ? null : { mime: 'image/png', data: PNG }
+      }
+    },
+    events: {
+      lookup: async (asset) => {
+        calls.push({ source: 'events', id: asset.provider_id })
+        if (fail.has('events')) throw Object.assign(new Error('TMX Money: could not be reached'), { statusCode: 502 })
+        return events[asset.provider_id] ?? { dividends: [], earnings: [] }
+      },
+      earningsDay: async (date) => {
+        calls.push({ source: 'earnings', date })
+        return earningsDays[date] ?? []
       }
     },
     fx: {

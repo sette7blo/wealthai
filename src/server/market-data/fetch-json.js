@@ -8,10 +8,10 @@ export function sourceError(source, message) {
   return Object.assign(new Error(`${source}: ${message}`), { statusCode: 502 })
 }
 
-export async function fetchJson(fetchImpl, source, url, headers = {}) {
+export async function fetchJson(fetchImpl, source, url, headers = {}, init = {}) {
   let response
   try {
-    response = await fetchImpl(url, { headers: { 'User-Agent': AGENT, Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    response = await fetchImpl(url, { ...init, headers: { 'User-Agent': AGENT, Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(TIMEOUT_MS) })
   } catch (error) {
     throw sourceError(source, error?.name === 'TimeoutError' ? 'no answer in time' : 'could not be reached')
   }
