@@ -28,3 +28,5 @@
 .import-status--ok { color: var(--color-gain); font-weight: var(--weight-bold); }
 .import-status--error { color: var(--color-danger); font-weight: var(--weight-medium); white-space: normal; }
 .import-row--duplicate td { color: var(--color-muted); }
+
+.tx-sheet-thesis { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-radius: var(--radius-md, 10px); background: var(--color-utility); color: var(--color-muted-strong); font-size: var(--text-meta); white-space: pre-wrap; }

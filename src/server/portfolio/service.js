@@ -6,6 +6,7 @@ import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
 import { mirror, totalReturnIndex, yearly } from './benchmark.js'
 import { cashBalances } from './cash.js'
+import { createOwnerViews } from './owner-views.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
 import { rangeReturns } from './returns.js'
@@ -18,7 +19,7 @@ function finiteOrNull(value) {
   return Number.isFinite(value) ? value : null
 }
 
-export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map() }) {
+export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map(), companyFigures = () => new Map() }) {
   function compute({ accountId = null } = {}) {
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const base = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
@@ -282,5 +283,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { baseCurrency: baseCurrency(), currency, group, from, to, ...result }
   }
 
-  return { summary, holdings, assetPosition, accounts, history, series, periods, years }
+  const { ownerView, lookThrough } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures })
+
+  return { summary, holdings, assetPosition, ownerView, lookThrough, accounts, history, series, periods, years }
 }

@@ -19,6 +19,7 @@ import { createFrankfurterProvider } from './market-data/frankfurter.js'
 import { createProfileProvider } from './market-data/profiles.js'
 import { createLogoProvider } from './market-data/logos.js'
 import { createEventProvider } from './market-data/events.js'
+import { createFinancialsProvider } from './market-data/financials.js'
 import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
 import { createIncomeService } from './income/service.js'
@@ -38,6 +39,7 @@ export function defaultProviders(config, fetchImpl = fetch) {
     fx: createFrankfurterProvider(fetchImpl),
     profile: createProfileProvider(fetchImpl),
     events: createEventProvider(fetchImpl),
+    financials: createFinancialsProvider(fetchImpl),
     logo: createLogoProvider(fetchImpl, { coinImage: async (id) => (await coingecko.describe(id)).image })
   }
 }
@@ -116,7 +118,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     toAsset,
     toAccount,
     benchmarkAssetId: () => profileService.getProfile().benchmarkAssetId,
-    dividendEvents: () => marketDataService.dividendEvents()
+    dividendEvents: () => marketDataService.dividendEvents(),
+    companyFigures: () => marketDataService.companyFigures()
   })
   const incomeService = createIncomeService(db, {
     accountRows: () => accountService.listAccounts(),

@@ -73,7 +73,7 @@ are never stored (ADR 002, ADR 003).
 | `accounts` | accounts | accounts | |
 | `assets` | assets | assets | |
 | `transactions` | transactions, ledger, CSV import | transactions | |
-| `market-data` | providers, prices, FX rates, dividend events, refresh | prices, fx-rates, settings, dividends | |
+| `market-data` | providers, prices, FX rates, dividend events, company figures, refresh | prices, fx-rates, settings, dividends, financials | |
 | `portfolio` | holdings, summary, allocation (read only) | none | `transactions` (the pure ledger) |
 | `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
 | `backup` | backup and restore of the database file | none | |
@@ -87,7 +87,7 @@ Cross-feature needs are passed in by `app.js`:
   starts a price refresh for the assets it changes.
 - `market-data` gets the asset list and first trade dates.
 - `portfolio` gets rows, quotes, the FX table, the base currency, the
-  benchmark asset and dividend events.
+  benchmark asset, dividend events and company figures.
 - `profile` checks a benchmark asset exists and starts its price refresh.
 - `income` gets rows, the portfolio's holdings, dividend events and earnings
   dates from market data, the FX table and the base currency.
@@ -97,7 +97,7 @@ Cross-feature needs are passed in by `app.js`:
 A Vite-built TypeScript app with no framework. `app/main.ts` is the only place
 features are mounted; each feature exports `pages` from `pages.ts`. Pages build
 DOM with `shared/dom.ts` (`textContent`, never `innerHTML`). All portfolio API
-calls and types are in `shared/wealth-api.ts` (income's in `shared/income-api.ts`); money, percentages and privacy
+calls and types are in `shared/wealth-api.ts` (income's in `shared/income-api.ts`, the owner's view in `shared/owner-api.ts`); money, percentages and privacy
 mode in `shared/money.ts`; charts in `shared/charts.ts`.
 
 Client features: `app`, `overview`, `holdings`, `assets`, `transactions`,
