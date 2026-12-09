@@ -127,6 +127,8 @@ export interface HistoryPoint {
   cost: number
   // Money put into positions less money taken out of them, to that day.
   netDeposits: number
+  // The time-weighted growth of 100, deposits left out; null before money is in.
+  growth: number | null
 }
 
 export interface BenchmarkAsset {
@@ -174,8 +176,8 @@ export interface History {
   }
   points: HistoryPoint[]
   // The same money in the benchmark, one value per point (null before its
-  // first price), and its return over the range.
-  benchmark: { asset: BenchmarkAsset, values: Array<number | null>, timeWeighted: number | null, from: string | null } | null
+  // first price), its growth on the portfolio's scale, and its return over the range.
+  benchmark: { asset: BenchmarkAsset, values: Array<number | null>, growth: Array<number | null>, timeWeighted: number | null, from: string | null } | null
   warnings: string[]
 }
 

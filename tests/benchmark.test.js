@@ -71,6 +71,10 @@ test('a portfolio that only holds its benchmark matches it, a mid-year buy inclu
     assert.equal(history.benchmark.asset.id, vwce.id)
     history.points.forEach((point, i) => assert.ok(Math.abs(point.value - history.benchmark.values[i]) < 1e-6, point.date))
     assert.ok(Math.abs(history.benchmark.timeWeighted - 0.21) < 1e-9)
+    // Growth of 100: the same line for both, deposits left out.
+    assert.equal(history.points[0].growth, 100)
+    history.points.forEach((point, i) => assert.ok(Math.abs(point.growth - history.benchmark.growth[i]) < 1e-6, point.date))
+    assert.ok(Math.abs(history.points.at(-1).growth - 121) < 1e-6)
     assert.equal((await ok('PATCH', '/api/profile', { benchmarkAssetId: null })).profile.benchmarkAssetId, null)
     assert.equal((await ok('GET', '/api/portfolio/history?range=max')).benchmark, null)
   })

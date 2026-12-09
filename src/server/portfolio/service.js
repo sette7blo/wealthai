@@ -9,7 +9,7 @@ import { cashBalances } from './cash.js'
 import { createOwnerViews } from './owner-views.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
-import { rangeReturns } from './returns.js'
+import { rangeReturns, growthIndex, rebase } from './returns.js'
 import { httpError } from '../shared/http.js'
 
 const EPSILON = 1e-9
@@ -250,16 +250,18 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     const returns = rest.from ? rangeReturns(rest.from, opening, points) : { timeWeighted: null, moneyWeighted: null, annualised: false }
     // The benchmark under the same flows, and its return over the range from
     // the range's start (or its first price).
+    const growth = growthIndex(opening, points)
     const benchmark = index && {
       asset: index.asset,
       values: mirror(points, index.values),
+      growth: rebase(index.values, growth),
       timeWeighted: (() => {
         const first = index.values.findIndex((value) => value !== null)
         return first >= 0 && index.values.at(-1) ? index.values.at(-1) / index.values[first] - 1 : null
       })(),
       from: points[index.values.findIndex((value) => value !== null)]?.date ?? null
     }
-    return { ...rest, gain, returns, benchmark: benchmark ?? null, points: points.map(({ date, value, cost, netDeposits }) => ({ date, value, cost, netDeposits })) }
+    return { ...rest, gain, returns, benchmark: benchmark ?? null, points: points.map(({ date, value, cost, netDeposits }, i) => ({ date, value, cost, netDeposits, growth: growth[i] })) }
   }
 
   // Each calendar year's return next to the benchmark's. instruction.md 9.9.

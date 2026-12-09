@@ -4,7 +4,7 @@ import type { PageContext } from '../app/pages.js'
 import { assetMark } from '../shared/asset-mark.js'
 import { allocationChart } from '../shared/charts.js'
 import { el } from '../shared/dom.js'
-import { amount, pct, statTile, warningsNote } from '../shared/figures.js'
+import { amount, infoButton, pct, statTile, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
 import { money, percent, privacyOn, shortDate, tone } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
@@ -35,7 +35,8 @@ function hero(data: Summary, years: Years | null, filtered: boolean, longView: b
     el('strong', { class: 'overview-hero-value num', text: money(summary.valueBase, currency) }),
     el('div', { class: 'overview-hero-change' },
       longView ? '' : el('span', { class: 'overview-hero-pair' }, delta(summary.dayChangeBase, percent(dayPct, { signed: true })), el('span', { class: 'muted', text: 'today' })),
-      el('span', { class: 'overview-hero-pair' }, delta(summary.totalReturnBase), el('span', { class: 'muted', text: 'total return' })),
+      el('span', { class: 'overview-hero-pair' }, delta(summary.totalReturnBase), el('span', { class: 'muted', text: 'total return' }),
+        infoButton('Total return', 'Everything your investments have earned: unrealized plus realized gains plus income. Money you added or took out is not counted.')),
       el('span', { class: 'muted', text: data.asOf ? `prices of ${shortDate(data.asOf)}` : 'no prices yet' })),
     record(years))
 }
@@ -62,12 +63,11 @@ function stats(data: Summary): HTMLElement {
       'The gain or loss on what you hold now: today\'s value less what it cost. It becomes realized only when you sell.'),
     statTile('Realized', amount(s.realizedBase, c, { signed: true, toned: true }), 'from sales, after fees',
       'Gains and losses locked in by selling: the sale price less the cost of the units sold, after fees.'),
-    statTile('Dividends and income', amount(income, c, { toned: true }), s.withheldBase > 0 ? `${money(s.withheldBase, c)} withheld` : 'after withholding tax',
-      'Dividends and other income you recorded, after the tax withheld at the source.'),
-    statTile('Fees', amount(s.feesBase, c), 'trading and account costs',
-      'Commissions on trades and account fees you recorded. They are already taken out of the other results.'),
-    statTile('Total return', amount(s.totalReturnBase, c, { signed: true, toned: true }), 'unrealized + realized + income',
-      'Everything your investments have earned: unrealized plus realized gains plus income. Money you added or took out is not counted.')))
+    statTile('Income', amount(income, c, { toned: true }), s.withheldBase > 0 ? `${money(s.withheldBase, c)} withheld` : 'after withholding tax',
+      'Dividends and other income you recorded, after the tax withheld at the source.')),
+    // Costs stay in view without a tile of their own.
+    el('p', { class: 'overview-fees' }, 'After ', el('span', { class: 'num', text: money(s.feesBase, c) }), ' of trading and account fees',
+      s.costBase > 0 ? `, ${percent(s.feesBase / s.costBase)} of what you hold cost` : '', '.'))
 }
 
 function allocationPanel(data: Summary): HTMLElement {

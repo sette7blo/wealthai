@@ -28,6 +28,7 @@
 .overview-delta--gain { background: var(--color-gain-soft); color: var(--color-gain); }
 .overview-delta--loss { background: var(--color-loss-soft); color: var(--color-loss); }
 .overview-hero-pair { display: inline-flex; align-items: center; gap: 8px; }
+.overview-hero-pair .stat-info-button { margin: 0; }
 .overview-hero-record { margin: 2px 0 0; font-size: var(--text-body); font-weight: var(--weight-bold); }
 .overview-hero-record .muted { color: var(--color-muted); font-weight: var(--weight-regular); }
 .overview-hero-bench { white-space: nowrap; }
@@ -44,6 +45,7 @@
 
 .overview-value .panel-head { flex-wrap: wrap; gap: 8px; }
 .overview-value .choice-group { margin: 0; }
+.overview-value-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .overview-value .choice-group legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .overview-chart { display: grid; gap: 12px; }
 .overview-returns { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: var(--text-meta); }
@@ -53,6 +55,9 @@
 .overview-return-label, .overview-return-unit { color: var(--color-muted); font-weight: var(--weight-medium); }
 .overview-returns-hint { margin: 6px 0 0; }
 .overview-results { display: grid; gap: 12px; }
+.overview-results .stat-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.overview-fees { margin: 0; color: var(--color-muted); font-size: var(--text-meta); }
+.overview-fees .num { color: var(--color-text); font-weight: var(--weight-bold); }
 
 .results { display: grid; gap: var(--space-5); }
 .results-filters { display: grid; gap: 4px; }
