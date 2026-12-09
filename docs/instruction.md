@@ -59,6 +59,7 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   than zero, dated the day it is set; clearing it clears the date) and a
   thesis ("why I own it", up to 2000 characters). Wealthai never estimates a
   value itself.
+- Watched (on the watchlist, 9.11) since a day, held or not.
 - The logo is the website's square icon (Google's favicon service), or a coin's
   image from CoinGecko. The server fetches it once, keeps it in the database
   and serves it from `/api/assets/:id/logo`; the browser never asks a third
@@ -106,23 +107,26 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   is looked up once; a source that fails is tried again on the next refresh.
 - Dividends: Yahoo's chart answer carries each asset's past dividends per
   share by ex-date, so they are kept with every price fetch (split-adjusted,
-  like the closes). Once a week, for each Yahoo stock or ETF with trades, the
+  like the closes). Once a week, for each Yahoo stock or ETF with trades or
+  watched (9.11), the
   exchange's own data adds pay dates and upcoming dividends: TMX Money for
   TSX and TSX Venture listings (`.TO`, `.V`), which also gives the next
   earnings date once announced; Nasdaq for US listings (it answers for
-  Nasdaq-listed shares only). Once a week, when a US stock is held, four
+  Nasdaq-listed shares only). Once a week, when a US stock is held or watched, four
   weeks of Nasdaq's daily earnings calendar give US earnings dates. Other
   listings get no pay dates or earnings; their next dividend is estimated.
   An exchange's amount wins over Yahoo's for the same ex-date. Both exchange
   sources are the APIs behind their websites, not published services: asked
   rarely, and their failure leaves only the Yahoo history.
-- Company figures, once a month for each stock with trades: Nasdaq's company
+- Company figures, once a month for each stock with trades or watched: Nasdaq's company
   financials for US listings (four fiscal years: revenue, net income, equity,
   debt, operating cash flow, capital spending, stock bought back or issued;
   amounts in thousands of dollars) and its market value; TMX Money's quote for
   TSX listings (earnings per share, price to earnings, return on equity, debt
   to equity, price to book, market value, shares). A fetch replaces what was
   known; a listing with none is not asked again for a month.
+- Watching an asset refreshes it at once; for a US stock the next full
+  refresh also runs the earnings calendar again, for its date.
 - A failing source never stops the others. The last full run is kept with its
   errors per asset and shown in Settings.
 - A manual close for a day wins over a fetched one and is never overwritten.
@@ -339,6 +343,20 @@ score or a verdict:
 - `GET /api/portfolio/assets/:id/owner` gives the figures, the per-share
   figures, the earnings owned, the estimate with its margin, and the thesis.
 
+### 9.11 Watchlist
+
+Businesses you would like to own, waited on until the price is fair (the
+list Buffett and Munger keep). `PATCH /api/assets/:id { watched }` puts an
+asset on it or takes it off; `GET /api/portfolio/watchlist` gives, for each
+watched asset, the price and the day's change, your value estimate and the
+margin of safety (9.10), the earnings yield, P/E and return on equity (9.10),
+the dividend yield (the last 12 months of dividends per unit over the price),
+the next earnings date and whether it is held. Sorted by the margin of
+safety, highest first; assets without an estimate last, by symbol. The
+income calendar (9.8) shows a watched asset's coming ex-dates, pay dates and
+earnings dates, marked as watched, without amounts and outside every total,
+when the whole portfolio is shown.
+
 ## 10. Web app
 
 Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
@@ -380,6 +398,9 @@ you own it, editable in place), a price chart (1M, 6M, 1Y, 5Y, all) with a hover
 readout, each account's part, the asset's transactions, and sheets to edit its
 details, set a price, or add a transaction.
 
+The header's star watches the asset or stops watching it (9.11). An asset
+not held but watched leads back to the Watchlist.
+
 ### 10.4 Activity (`/transactions`)
 
 Recording a sale of an asset with a thesis shows the thesis in the sheet.
@@ -410,7 +431,15 @@ Export CSV downloads the table as shown.
 
 Reached from the Overview's income. Each paying holding's yield, yield on
 cost, next 12 months and next payment, with the total; then the calendar
-(9.8) by month, upcoming or the past year, with an account filter.
+(9.8) by month, upcoming or the past year, with an account filter. Watched
+assets' dates carry a "Watching" mark and show the amount per unit only.
+
+### 10.9 Watchlist (`/watchlist`)
+
+The watchlist (9.11): each asset with its price and day change, how far the
+price is below or above your value, and, on wide screens, the earnings yield
+with P/E, return on equity, dividend yield and next results date. Add opens
+the asset picker; a row opens the asset. Empty, it explains the idea.
 
 ## 11. API keys
 

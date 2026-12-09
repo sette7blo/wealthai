@@ -1,0 +1,77 @@
+// Dividend events, earnings dates and company figures for the assets that are
+// followed (held at some point, or watched), each on its own rhythm.
+// instruction.md 6.
+import { eventSource } from './events.js'
+import { isoDate } from './fetch-json.js'
+
+// Upcoming dividends and earnings are asked for at most once a week per asset;
+// US earnings dates come from four weeks of Nasdaq's daily calendar.
+const EVENT_DAYS = 7
+const EARNINGS_AHEAD_DAYS = 28
+export const EARNINGS_KEY = 'marketData.earningsSweep'
+// Company figures change quarterly: asked at most once a month per stock.
+const FINANCIAL_DAYS = 30
+
+export function createCompanyRefresh({ providers, listAssets, dividends, financials, settings, today, pause, pauseMs }) {
+  // Followed: held at some point, or on the watchlist.
+  async function refreshEvents(assetIds, followed, errors) {
+    if (!providers.events) return
+    const wanted = listAssets().filter((asset) => eventSource(asset) && (!assetIds || assetIds.includes(asset.id)) && followed.has(asset.id))
+    for (const asset of wanted) {
+      const checked = dividends.checkedAt(asset.id)
+      if (checked && Date.parse(today()) - Date.parse(checked) < EVENT_DAYS * 86_400_000) continue
+      try {
+        const found = await providers.events.lookup(asset)
+        const source = eventSource(asset).source
+        dividends.upsert(asset.id, found.dividends.map((row) => ({ ...row, currency: row.currency ?? asset.currency })), source)
+        if (source === 'tmx') dividends.setEarnings(asset.id, found.earnings.filter((date) => date >= today()), source, today())
+        dividends.setChecked(asset.id, today())
+      } catch (error) {
+        errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })
+      }
+    }
+  }
+
+  // Nasdaq's earnings calendar names every US listing reporting on a day.
+  async function refreshUsEarnings(followed, errors) {
+    if (!providers.events) return
+    const us = listAssets().filter((asset) => followed.has(asset.id) && asset.kind === 'stock' && eventSource(asset)?.source === 'nasdaq')
+    if (!us.length) return
+    const last = settings.getMany([EARNINGS_KEY])[EARNINGS_KEY]
+    if (last && Date.parse(today()) - Date.parse(last) < EVENT_DAYS * 86_400_000) return
+    const byTicker = new Map(us.map((asset) => [eventSource(asset).ticker, []]))
+    try {
+      for (let day = 0; day < EARNINGS_AHEAD_DAYS; day++) {
+        const date = isoDate(Date.parse(`${today()}T00:00:00Z`) + day * 86_400_000)
+        const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
+        if (weekday === 0 || weekday === 6) continue
+        if (day > 0) await pause(Math.min(pauseMs, 1000))
+        for (const symbol of await providers.events.earningsDay(date)) byTicker.get(symbol)?.push(date)
+      }
+    } catch (error) {
+      errors.push({ assetId: null, symbol: 'Earnings calendar', message: error.message })
+      return
+    }
+    for (const asset of us) dividends.setEarnings(asset.id, byTicker.get(eventSource(asset).ticker), 'nasdaq', today())
+    settings.setMany([[EARNINGS_KEY, today()]])
+  }
+
+  // Each stock's business figures, monthly, for stocks held or watched.
+  async function refreshFinancials(assetIds, followed, errors) {
+    if (!providers.financials) return
+    const wanted = listAssets().filter((asset) => asset.kind === 'stock' && eventSource(asset) && (!assetIds || assetIds.includes(asset.id)) && followed.has(asset.id))
+    for (const asset of wanted) {
+      const checked = financials.checkedAt(asset.id)
+      if (checked && Date.parse(today()) - Date.parse(checked) < FINANCIAL_DAYS * 86_400_000) continue
+      try {
+        const found = await providers.financials.lookup(asset)
+        if (found) financials.replace(asset.id, found, today())
+        else financials.setChecked(asset.id, today())
+      } catch (error) {
+        errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })
+      }
+    }
+  }
+
+  return { refreshEvents, refreshUsEarnings, refreshFinancials }
+}

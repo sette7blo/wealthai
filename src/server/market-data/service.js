@@ -10,6 +10,7 @@ import { httpError } from '../shared/http.js'
 import { gicsSector } from '../shared/sectors.js'
 import { eventSource } from './events.js'
 import { isoDate } from './fetch-json.js'
+import { createCompanyRefresh, EARNINGS_KEY } from './company-refresh.js'
 import { createFxTable } from './fx.js'
 
 const STATUS_KEY = 'marketData.lastRun'
@@ -19,20 +20,14 @@ const SOURCES = new Set(['yahoo', 'coingecko'])
 // of stocks; a year of coins, all CoinGecko's free plan gives.
 const LOOKBACK_DAYS = { yahoo: 5 * 365 + 1, coingecko: 365 }
 const SLACK_MS = 7 * 86_400_000
-// Upcoming dividends and earnings are asked for at most once a week per asset;
-// US earnings dates come from four weeks of Nasdaq's daily calendar.
-const EVENT_DAYS = 7
-const EARNINGS_AHEAD_DAYS = 28
-const EARNINGS_KEY = 'marketData.earningsSweep'
-// Company figures change quarterly: asked at most once a month per stock.
-const FINANCIAL_DAYS = 30
 
-export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, benchmarkAssetId = () => null, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
+export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, benchmarkAssetId = () => null, watchedAssetIds = () => [], pauseMs = 2500, today = () => isoDate(Date.now()) }) {
   const prices = createPriceRepository(db)
   const fxRates = createFxRateRepository(db)
   const settings = createSettingsRepository(db)
   const dividends = createDividendRepository(db)
   const financials = createFinancialsRepository(db)
+  const { refreshEvents, refreshUsEarnings, refreshFinancials } = createCompanyRefresh({ providers, listAssets, dividends, financials, settings, today, pause: (ms) => pause(ms), pauseMs })
   let running = null
   let fxCache = null
   let fxKey = null
@@ -151,65 +146,6 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
 
   // Pay dates and upcoming dividends and earnings from the exchanges, for
   // assets that have trades, weekly. A failure is tried again next run.
-  async function refreshEvents(assetIds, firstDates, errors) {
-    if (!providers.events) return
-    const wanted = listAssets().filter((asset) => eventSource(asset) && (assetIds ? assetIds.includes(asset.id) : firstDates.has(asset.id)))
-    for (const asset of wanted) {
-      const checked = dividends.checkedAt(asset.id)
-      if (checked && Date.parse(today()) - Date.parse(checked) < EVENT_DAYS * 86_400_000) continue
-      try {
-        const found = await providers.events.lookup(asset)
-        const source = eventSource(asset).source
-        dividends.upsert(asset.id, found.dividends.map((row) => ({ ...row, currency: row.currency ?? asset.currency })), source)
-        if (source === 'tmx') dividends.setEarnings(asset.id, found.earnings.filter((date) => date >= today()), source, today())
-        dividends.setChecked(asset.id, today())
-      } catch (error) {
-        errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })
-      }
-    }
-  }
-
-  // Nasdaq's earnings calendar names every US listing reporting on a day.
-  async function refreshUsEarnings(firstDates, errors) {
-    if (!providers.events) return
-    const us = listAssets().filter((asset) => firstDates.has(asset.id) && asset.kind === 'stock' && eventSource(asset)?.source === 'nasdaq')
-    if (!us.length) return
-    const last = settings.getMany([EARNINGS_KEY])[EARNINGS_KEY]
-    if (last && Date.parse(today()) - Date.parse(last) < EVENT_DAYS * 86_400_000) return
-    const byTicker = new Map(us.map((asset) => [eventSource(asset).ticker, []]))
-    try {
-      for (let day = 0; day < EARNINGS_AHEAD_DAYS; day++) {
-        const date = isoDate(Date.parse(`${today()}T00:00:00Z`) + day * 86_400_000)
-        const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
-        if (weekday === 0 || weekday === 6) continue
-        if (day > 0) await pause(Math.min(pauseMs, 1000))
-        for (const symbol of await providers.events.earningsDay(date)) byTicker.get(symbol)?.push(date)
-      }
-    } catch (error) {
-      errors.push({ assetId: null, symbol: 'Earnings calendar', message: error.message })
-      return
-    }
-    for (const asset of us) dividends.setEarnings(asset.id, byTicker.get(eventSource(asset).ticker), 'nasdaq', today())
-    settings.setMany([[EARNINGS_KEY, today()]])
-  }
-
-  // Each stock's business figures, monthly, for stocks with trades.
-  async function refreshFinancials(assetIds, firstDates, errors) {
-    if (!providers.financials) return
-    const wanted = listAssets().filter((asset) => asset.kind === 'stock' && eventSource(asset) && (assetIds ? assetIds.includes(asset.id) : firstDates.has(asset.id)))
-    for (const asset of wanted) {
-      const checked = financials.checkedAt(asset.id)
-      if (checked && Date.parse(today()) - Date.parse(checked) < FINANCIAL_DAYS * 86_400_000) continue
-      try {
-        const found = await providers.financials.lookup(asset)
-        if (found) financials.replace(asset.id, found, today())
-        else financials.setChecked(asset.id, today())
-      } catch (error) {
-        errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })
-      }
-    }
-  }
-
   // Map assetId -> { source, currency, years: [{ periodEnd, figures }] oldest
   // first, current: figures }.
   function companyFigures() {
@@ -264,9 +200,10 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     }
     await refreshProfiles(assetIds, errors)
     await refreshLogos(assetIds, errors)
-    await refreshEvents(assetIds, firstDates, errors)
-    await refreshFinancials(assetIds, firstDates, errors)
-    if (!assetIds) await refreshUsEarnings(firstDates, errors)
+    const followed = new Set([...firstDates.keys(), ...watchedAssetIds()])
+    await refreshEvents(assetIds, followed, errors)
+    await refreshFinancials(assetIds, followed, errors)
+    if (!assetIds) await refreshUsEarnings(followed, errors)
     const status = { startedAt, finishedAt: new Date().toISOString(), assets: assets.length, updated, errors }
     if (!assetIds) settings.setMany([[STATUS_KEY, status]])
     return status
@@ -288,6 +225,14 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     running = next
     if (!assetIds) runningFull = next
     return next
+  }
+
+  // A newly watched asset: its own refresh now, and for a US stock the next
+  // full refresh (within hours) runs the earnings sweep again for its dates.
+  function follow(assetId) {
+    const asset = listAssets().find((row) => Number(row.id) === assetId)
+    if (asset?.kind === 'stock' && eventSource(asset)?.source === 'nasdaq') settings.setMany([[EARNINGS_KEY, '']])
+    return refresh({ assetIds: [assetId] })
   }
 
   function status() {
@@ -337,5 +282,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     if (!prices.remove(assetId, date)) throw httpError('No price on that day', 404)
   }
 
-  return { refresh, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures }
+  return { refresh, follow, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures }
 }

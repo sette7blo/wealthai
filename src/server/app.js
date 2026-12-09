@@ -66,6 +66,9 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     describe: (provider, providerId, currency) => marketDataService.describe(provider, providerId, currency),
     countTransactions: (id) => transactionService.countForAsset(id),
     // A new asset gets its prices at once, in the background.
+    onWatched: (id) => {
+      if (config.marketData.enabled) marketDataService.follow(id).catch(() => {})
+    },
     onCreated: (id) => {
       if (config.marketData.enabled) marketDataService.refresh({ assetIds: [id] }).catch(() => {})
     },
@@ -103,6 +106,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     firstTradeDates: () => transactionService.firstDates(),
     earliestTradeDate: () => transactionService.earliestDate(),
     benchmarkAssetId: () => profileService.getProfile().benchmarkAssetId,
+    watchedAssetIds: () => assetService.rows().filter((row) => row.watched_since).map((row) => Number(row.id)),
     pauseMs,
     today: clock
   })
@@ -119,7 +123,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     toAccount,
     benchmarkAssetId: () => profileService.getProfile().benchmarkAssetId,
     dividendEvents: () => marketDataService.dividendEvents(),
-    companyFigures: () => marketDataService.companyFigures()
+    companyFigures: () => marketDataService.companyFigures(),
+    earningsDates: () => marketDataService.earningsDates()
   })
   const incomeService = createIncomeService(db, {
     accountRows: () => accountService.listAccounts(),

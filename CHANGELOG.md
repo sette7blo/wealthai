@@ -22,6 +22,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Earnings you own on the Overview: your share of the companies' profits, paid out or not, and how much of it they keep.
 - Every figure tile has an "i" that explains what it measures in a small bubble: on hover with a mouse, on a tap on a phone.
 - Dividend yield: its own tile on a paying asset's page, and a Yield column on Holdings.
+- Watchlist: businesses you would like to own, with the price against your own value (margin of safety), earnings yield, return on equity, dividend yield and the next results date. Watch with the star on any asset's page; watched stocks get their dividends, earnings dates and company figures, and their coming dates appear in the Income calendar marked "Watching".
 - Long view (Settings): the Overview opens on the years and the value since the start, without the day's change.
 
 ### Fixed

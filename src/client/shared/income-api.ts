@@ -53,9 +53,11 @@ export interface CalendarEntry {
   perUnit?: number
   currency?: string
   units?: number
-  amount?: number
+  amount?: number | null
   amountBase?: number | null
   estimated?: boolean
+  // A watched asset not held: its dates, without amounts.
+  watched?: boolean
 }
 
 export interface IncomeCalendar {

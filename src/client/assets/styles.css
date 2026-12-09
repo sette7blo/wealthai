@@ -21,3 +21,4 @@
 .owner-inline { display: flex; gap: 8px; align-items: center; }
 .owner-inline .input { max-width: 200px; }
 .owner-figures { display: grid; gap: var(--space-4); }
+.watch-button[aria-pressed="true"] svg { fill: currentColor; }

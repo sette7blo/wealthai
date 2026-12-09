@@ -52,3 +52,20 @@ export interface LookThrough {
 
 export const getOwnerView = (assetId: number): Promise<OwnerView> => request(`/api/portfolio/assets/${assetId}/owner`)
 export const getLookThrough = (account?: number | null): Promise<LookThrough> => request(`/api/portfolio/look-through${query({ account })}`)
+
+export interface WatchRow {
+  asset: Asset
+  held: boolean
+  price: number | null
+  date: string | null
+  dayChange: number | null
+  valueEstimate: number | null
+  marginOfSafety: number | null
+  earningsYield: number | null
+  returnOnEquity: number | null
+  priceEarnings: number | null
+  dividendYield: number | null
+  nextEarnings: string | null
+}
+
+export const getWatchlist = async (): Promise<WatchRow[]> => (await request<{ rows: WatchRow[] }>('/api/portfolio/watchlist')).rows

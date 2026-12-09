@@ -3,7 +3,7 @@
 import { httpError } from '../shared/http.js'
 import { businessYears, currentFigures, marginOfSafety } from './owner.js'
 
-export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures }) {
+export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), today = () => new Date().toISOString().slice(0, 10) }) {
   // A held stock's per-share figures, at today's price in the figures'
   // currency, and the owner's share of its earnings. instruction.md 9.10.
   function shareOfEarnings(holding, figures, fx, currency) {
@@ -69,5 +69,46 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     }
   }
 
-  return { ownerView, lookThrough }
+  // The businesses you would like to own, next to your value for them.
+  // instruction.md 9.11.
+  function watchlist() {
+    const result = compute()
+    const held = new Map(result.holdings.map((holding) => [holding.asset.id, holding.quantity]))
+    const all = companyFigures()
+    const events = dividendEvents()
+    const earnings = earningsDates()
+    const prices = quotes()
+    const fx = fxTable()
+    const day = today()
+    const yearAgo = new Date(Date.parse(`${day}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10)
+    const rows = assetRows().map(toAsset).filter((asset) => asset.watched).map((asset) => {
+      const quote = prices.get(asset.id) ?? null
+      const price = quote?.price ?? null
+      const figures = all.get(asset.id) ?? null
+      const now = figures ? currentFigures(figures, price === null ? null : fx.convert(price, asset.currency, figures.currency)) : null
+      // The last 12 months of dividends per unit, in the asset's currency.
+      const paid = (events.get(asset.id) ?? []).filter((event) => event.exDate > yearAgo && event.exDate <= day)
+      const converted = paid.map((event) => fx.convert(event.amount, event.currency, asset.currency))
+      const perUnit = converted.includes(null) ? null : converted.reduce((sum, value) => sum + value, 0)
+      return {
+        asset,
+        held: (held.get(asset.id) ?? 0) > 0,
+        price,
+        date: quote?.date ?? null,
+        dayChange: price !== null && quote?.previous ? price / quote.previous - 1 : null,
+        valueEstimate: asset.valueEstimate,
+        marginOfSafety: marginOfSafety(asset.valueEstimate, price),
+        earningsYield: now?.earningsYield ?? null,
+        returnOnEquity: now?.returnOnEquity ?? null,
+        priceEarnings: now?.priceEarnings ?? null,
+        dividendYield: paid.length && perUnit !== null && price ? perUnit / price : null,
+        nextEarnings: (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null
+      }
+    })
+    // Furthest below your value first; without a value, by symbol, last.
+    rows.sort((a, b) => (b.marginOfSafety ?? -Infinity) - (a.marginOfSafety ?? -Infinity) || a.asset.symbol.localeCompare(b.asset.symbol))
+    return { rows }
+  }
+
+  return { ownerView, lookThrough, watchlist }
 }

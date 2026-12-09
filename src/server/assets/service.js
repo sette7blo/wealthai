@@ -27,6 +27,9 @@ export function toAsset(row) {
     valueEstimate: row.value_estimate ?? null,
     valueEstimateDate: row.value_estimate_date ?? null,
     thesis: row.thesis ?? null,
+    // On the watchlist since that day. instruction.md 9.11.
+    watched: Boolean(row.watched_since),
+    watchedSince: row.watched_since ?? null,
     // Versioned so a browser drops its cached copy when the logo changes.
     logo: row.logo_at ? `/api/assets/${row.id}/logo?v=${encodeURIComponent(row.logo_at)}` : null
   }
@@ -73,7 +76,14 @@ function ownerNotes(input, current) {
   return { valueEstimate, valueEstimateDate, thesis }
 }
 
-export function createAssetService(db, { describe, countTransactions, onCreated = () => {}, onWebsiteChanged = () => {} }) {
+// Watching keeps the day it started; unwatching forgets it.
+function watching(input, current) {
+  if (input.watched === undefined) return current.watchedSince
+  if (typeof input.watched !== 'boolean') throw httpError('watched must be true or false', 400)
+  return input.watched ? current.watchedSince ?? new Date().toISOString().slice(0, 10) : null
+}
+
+export function createAssetService(db, { describe, countTransactions, onCreated = () => {}, onWebsiteChanged = () => {}, onWatched = () => {} }) {
   const repository = createAssetRepository(db)
 
   const listAssets = () => repository.list().map(toAsset)
@@ -121,8 +131,11 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
       name: input.name === undefined ? current.name : text(input.name, 'name', { max: 120, required: true }),
       kind: input.kind === undefined ? current.kind : oneOf(input.kind, 'kind', ASSET_KINDS),
       ...details(input, current),
-      ...ownerNotes(input, current)
+      ...ownerNotes(input, current),
+      watchedSince: watching(input, current)
     }))
+    // A newly watched asset needs its dates and figures now, not next week.
+    if (updated.watched && !current.watched) onWatched(id)
     // A new site means a new logo: look again, now.
     if (updated.website !== current.website) {
       repository.forgetLogo(id)
