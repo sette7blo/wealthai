@@ -61,9 +61,9 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       const open = holding && holding.quantity > 0
       const unrealizedPct = holding?.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null
       const paying = income?.holdings.find((row) => row.assetId === asset.id) ?? null
-      const dividendLine = paying
-        ? `${percent(paying.yield)} yield, ${percent(paying.yieldOnCost)} on cost${paying.next ? ` · next ${shortDate(paying.next.payDate ?? paying.next.exDate)}${paying.next.estimated ? ' (estimated)' : ''}` : ''}`
-        : 'after withholding'
+      const yieldLine = paying
+        ? `${percent(paying.yieldOnCost)} on your cost${paying.next ? ` · next ${shortDate(paying.next.payDate ?? paying.next.exDate)}${paying.next.estimated ? ' (estimated)' : ''}` : ''}`
+        : null
       const details = [asset.name, asset.isin, asset.country, asset.sector, asset.website].filter(Boolean).join(' · ')
       const remove = el('button', { type: 'button', class: 'button button--small button--danger', text: 'Delete asset' })
       remove.addEventListener('click', async () => {
@@ -79,12 +79,20 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       body.replaceChildren(
         el('div', { class: 'asset-line asset-intro' }, assetMark(asset, 'large'), el('p', { class: 'asset-details muted', text: details })),
         holding ? el('section', { class: 'stat-grid', 'aria-label': 'Position' },
-          statTile('Value', amount(open ? holding.valueBase : 0, base), open ? `${quantity(holding.quantity)} units` : 'sold out'),
-          statTile('Price', el('span', { class: 'num', text: money(holding.price, asset.currency, { isPrice: true }) }), holding.averagePrice ? `average cost ${money(holding.averagePrice, asset.currency, { isPrice: true })}` : null),
-          statTile('Unrealized', amount(open ? holding.unrealizedBase : 0, base, { signed: true, toned: true }), pct(unrealizedPct, { signed: true, toned: true })),
-          statTile('Realized', amount(holding.realizedBase, base, { signed: true, toned: true }), 'from sales'),
-          statTile('Dividends', amount(holding.dividendsBase, base, { toned: true }), dividendLine, 'Received after withholding; yield is the last 12 months of dividends per unit over the price'),
-          statTile('Weight', el('span', { class: 'num', text: percent(holding.weight ?? null) }), 'of the portfolio')) : '',
+          statTile('Value', amount(open ? holding.valueBase : 0, base), open ? `${quantity(holding.quantity)} units` : 'sold out',
+            `What your units are worth at the last price, in ${base}.`),
+          statTile('Price', el('span', { class: 'num', text: money(holding.price, asset.currency, { isPrice: true }) }), holding.averagePrice ? `average cost ${money(holding.averagePrice, asset.currency, { isPrice: true })}` : null,
+            'The last price of one unit. The average cost is what you paid per unit you still hold, fees included.'),
+          statTile('Unrealized', amount(open ? holding.unrealizedBase : 0, base, { signed: true, toned: true }), pct(unrealizedPct, { signed: true, toned: true }),
+            'The gain or loss on the units you hold: today\'s value less what they cost. It becomes realized only when you sell.'),
+          statTile('Realized', amount(holding.realizedBase, base, { signed: true, toned: true }), 'from sales',
+            'Gains and losses locked in by selling units of this asset, after fees.'),
+          paying ? statTile('Dividend yield', pct(paying.yield), yieldLine,
+            'The last 12 months of dividends per unit over today\'s price: what a year of dividends pays on the money the shares are worth now. On your cost: the same dividends over your average price.') : '',
+          statTile('Dividends', amount(holding.dividendsBase, base, { toned: true }), 'received, after withholding',
+            'Dividends from this asset you recorded, after tax withheld at the source. Paid dividends you have not recorded yet appear on the Overview to record.'),
+          statTile('Weight', el('span', { class: 'num', text: percent(holding.weight ?? null) }), 'of the portfolio',
+            'This holding\'s share of the value of everything you hold.')) : '',
         chartPanel(asset),
         ownerSection(asset, () => load()),
         position.accounts.length > 1 ? el('section', { class: 'panel' },

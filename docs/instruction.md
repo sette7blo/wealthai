@@ -345,6 +345,11 @@ Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
 (and the phone top bar) hides amounts and units as dots; percentages and market
 prices stay visible.
 
+Every figure tile has a small "i" beside its label that explains, in a pale
+bubble, what it measures and how it is worked out: shown while the mouse rests
+on it, kept open by a click or tap, closed by a tap elsewhere, a scroll or
+Escape.
+
 ### 10.1 Overview (`/`)
 
 Account filter, the total value with the day change and the chosen range's
@@ -363,11 +368,13 @@ to adding an account, then a first transaction.
 ### 10.2 Holdings (`/holdings`)
 
 The holdings table (9.1) with an account filter; sold positions on request.
+A Yield column gives each paying holding's dividend yield (9.8); on a phone
+it sits under the weight.
 
 ### 10.3 Asset (`/assets/:id`)
 
-The position across accounts (with the yield, yield on cost and next payment
-under its dividends), the owner's view (9.10: the years, the per-share
+The position across accounts (a Dividend yield tile, with the yield on cost
+and next payment under it, for a holding that pays), the owner's view (9.10: the years, the per-share
 figures, the earnings owned, your value with its margin of safety, and why
 you own it, editable in place), a price chart (1M, 6M, 1Y, 5Y, all) with a hover
 readout, each account's part, the asset's transactions, and sheets to edit its
