@@ -66,6 +66,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     describe: (provider, providerId, currency) => marketDataService.describe(provider, providerId, currency),
     countTransactions: (id) => transactionService.countForAsset(id),
     // A new asset gets its prices at once, in the background.
+    onCurrencyChanged: (id) => { marketDataService.reprice(id).catch(() => {}) },
     onWatched: (id) => {
       if (config.marketData.enabled) marketDataService.follow(id).catch(() => {})
     },

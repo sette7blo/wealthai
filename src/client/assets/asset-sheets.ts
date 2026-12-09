@@ -1,4 +1,5 @@
 // Sheets on the asset page: edit its details, set a price by hand.
+import { COIN_CURRENCIES, currencyOptions } from '../shared/currency-select.js'
 import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { openSheet } from '../shared/sheet.js'
@@ -24,7 +25,14 @@ export function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong.'
 }
 
-export function openEditAsset(asset: Asset, onSaved: (asset: Asset) => void): void {
+// A coin's price currency can change while no transaction was valued in it.
+export function openEditAsset(asset: Asset, onSaved: (asset: Asset) => void, options: { hasTransactions?: boolean } = {}): void {
+  const coin = asset.provider === 'coingecko'
+  const pricedIn = select(currencyOptions(COIN_CURRENCIES, asset.currency), asset.currency)
+  pricedIn.disabled = Boolean(options.hasTransactions)
+  const pricedHint = options.hasTransactions
+    ? 'Fixed: this coin\'s transactions were valued in it.'
+    : `Changing it fetches its prices again in the new currency${asset.valueEstimate ? ' and clears your value per share' : ''}.`
   const name = el('input', { class: 'input', value: asset.name, maxlength: 120, required: true })
   const kind = select(ASSET_KINDS, asset.kind)
   const isin = el('input', { class: 'input', value: asset.isin ?? '', maxlength: 12, placeholder: 'IE00BK5BQT80' })
@@ -35,7 +43,9 @@ export function openEditAsset(asset: Asset, onSaved: (asset: Asset) => void): vo
   const message = el('p', { class: 'field-error', role: 'alert' })
   const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save' })
   const form = el('form', { class: 'form-grid' },
-    field('Name', name, undefined, true), field('Class', kind), field('ISIN', isin),
+    field('Name', name, undefined, true),
+    coin ? field('Priced in', pricedIn, pricedHint, true) : null,
+    field('Class', kind), field('ISIN', isin),
     field('Country', country, 'For the allocation by country. A world ETF can say "Global".'), field('Sector', sector),
     field('Website', website, 'The logo is this site\'s icon. Change it to fetch another.', true),
     el('div', { class: 'field--wide' }, message))
@@ -46,7 +56,7 @@ export function openEditAsset(asset: Asset, onSaved: (asset: Asset) => void): vo
     event.preventDefault()
     save.disabled = true
     try {
-      const saved = await updateAsset(asset.id, { name: name.value, kind: kind.value as Asset['kind'], isin: isin.value || null, country: country.value || null, sector: sector.value || null, website: website.value || null })
+      const saved = await updateAsset(asset.id, { name: name.value, kind: kind.value as Asset['kind'], isin: isin.value || null, country: country.value || null, sector: sector.value || null, website: website.value || null, ...(coin && !pricedIn.disabled ? { currency: pricedIn.value } : {}) })
       dialog.close()
       onSaved(saved)
     } catch (error) {

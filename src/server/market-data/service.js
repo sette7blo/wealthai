@@ -235,6 +235,13 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     return refresh({ assetIds: [assetId] })
   }
 
+  // A coin now priced in another currency: its old prices go, all of them
+  // are fetched again.
+  function reprice(assetId) {
+    prices.removeAll(assetId)
+    return enabled ? refresh({ assetIds: [assetId] }) : Promise.resolve(null)
+  }
+
   function status() {
     return { enabled, running: Boolean(running), lastRun: settings.getMany([STATUS_KEY])[STATUS_KEY] ?? null, currencies: fxTable().currencies() }
   }
@@ -282,5 +289,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     if (!prices.remove(assetId, date)) throw httpError('No price on that day', 404)
   }
 
-  return { refresh, follow, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures }
+  return { refresh, follow, reprice, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures }
 }

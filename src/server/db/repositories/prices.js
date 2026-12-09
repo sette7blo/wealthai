@@ -28,7 +28,14 @@ export function createPriceRepository(db) {
     INSERT INTO price_history_starts (asset_id, requested_from) VALUES (?, ?)
     ON CONFLICT (asset_id) DO UPDATE SET requested_from = excluded.requested_from
   `).run(assetId, date)
+  // Every price of an asset, and where its history was asked from.
+  function removeAll(assetId) {
+    inTransaction(db, () => {
+      db.prepare('DELETE FROM prices WHERE asset_id = ?').run(assetId)
+      db.prepare('DELETE FROM price_history_starts WHERE asset_id = ?').run(assetId)
+    })
+  }
   const remove = (assetId, date) => db.prepare('DELETE FROM prices WHERE asset_id = ? AND date = ?').run(assetId, date).changes > 0
 
-  return { upsert, firstDate, lastDate, latestTwo, history, allUntil, requestedFrom, setRequestedFrom, remove }
+  return { upsert, firstDate, lastDate, latestTwo, history, allUntil, requestedFrom, setRequestedFrom, remove, removeAll }
 }

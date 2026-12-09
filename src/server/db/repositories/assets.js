@@ -17,10 +17,10 @@ export function createAssetRepository(db) {
 
   function update(id, asset) {
     db.prepare(`
-      UPDATE assets SET symbol = ?, name = ?, kind = ?, isin = ?, country = ?, sector = ?, website = ?,
+      UPDATE assets SET symbol = ?, name = ?, kind = ?, currency = ?, isin = ?, country = ?, sector = ?, website = ?,
         value_estimate = ?, value_estimate_date = ?, thesis = ?, watched_since = ?, updated_at = datetime('now')
       WHERE id = ?
-    `).run(asset.symbol, asset.name, asset.kind, asset.isin, asset.country, asset.sector, asset.website, asset.valueEstimate ?? null, asset.valueEstimateDate ?? null, asset.thesis ?? null, asset.watchedSince ?? null, id)
+    `).run(asset.symbol, asset.name, asset.kind, asset.currency, asset.isin, asset.country, asset.sector, asset.website, asset.valueEstimate ?? null, asset.valueEstimateDate ?? null, asset.thesis ?? null, asset.watchedSince ?? null, id)
     return get(id)
   }
 
