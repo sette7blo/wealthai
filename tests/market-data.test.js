@@ -18,8 +18,8 @@ test('a refresh fetches from the first trade, then only what is new', () => {
     // stored from the first trade up to today.
     assert.deepEqual(calls.map((call) => [call.source, call.from]), [['fx', '2026-12-08'], ['yahoo', '2026-12-08']])
     const { prices } = await ok('GET', `/api/assets/${asset.id}/prices`)
-    // Closes before the start or after today are dropped.
-    assert.deepEqual(prices.map((price) => price.date), ['2026-03-02', '2026-12-08'])
+    // Five years back from adding the asset; closes after today are dropped.
+    assert.deepEqual(prices.map((price) => price.date), ['2026-01-01', '2026-03-02', '2026-12-08'])
     const { currencies } = await ok('GET', '/api/currencies')
     assert.deepEqual(currencies, ['EUR', 'USD'])
   })
@@ -72,6 +72,22 @@ test('search checks its input; turned off, market data says so', async () => {
   })
 })
 
+test('history goes back five years for stocks, a year for coins, once', () => {
+  const calls = []
+  const providers = fakeProviders({ calls, closes: { 'VWCE.DE': [{ date: '2023-06-01', close: 1 }, { date: '2026-12-08', close: 2 }], bitcoin: [{ date: '2026-12-08', close: 3 }] } })
+  return withApp({ providers }, async ({ ok }) => {
+    await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'VWCE.DE' })
+    await ok('POST', '/api/assets', { provider: 'coingecko', providerId: 'bitcoin', currency: 'EUR' })
+    const priced = () => calls.filter((call) => call.source === 'yahoo' || call.source === 'coingecko').map((call) => [call.id, call.from])
+    const first = priced()
+    assert.deepEqual(first, [['VWCE.DE', '2021-12-08'], ['bitcoin', '2025-12-08']])
+    calls.length = 0
+    // The sources had less than asked; the next run asks only for new days.
+    await ok('POST', '/api/market-data/refresh')
+    assert.deepEqual(priced().sort(), [['VWCE.DE', '2026-12-08'], ['bitcoin', '2026-12-08']])
+  })
+})
+
 test('a trade older than the stored prices fetches back to it', () => {
   const calls = []
   const providers = fakeProviders({ calls, closes: { 'VWCE.DE': [{ date: '2026-11-10', close: 1 }, { date: '2026-12-08', close: 2 }] } })
@@ -80,8 +96,8 @@ test('a trade older than the stored prices fetches back to it', () => {
     const asset = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'VWCE.DE' })).asset
     await ok('POST', '/api/market-data/refresh')
     calls.length = 0
-    await ok('POST', '/api/transactions', { accountId: account.id, assetId: asset.id, type: 'buy', date: '2026-01-15', quantity: 1, price: 1 })
+    await ok('POST', '/api/transactions', { accountId: account.id, assetId: asset.id, type: 'buy', date: '2020-01-15', quantity: 1, price: 1 })
     await ok('POST', '/api/market-data/refresh')
-    assert.ok(calls.some((call) => call.source === 'yahoo' && call.from === '2026-01-15'), JSON.stringify(calls))
+    assert.ok(calls.some((call) => call.source === 'yahoo' && call.from === '2020-01-15'), JSON.stringify(calls))
   })
 })
