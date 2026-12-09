@@ -48,7 +48,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
 
   function list({ focusKind = null, focusId = null } = {}) {
     if (focusKind && !['portfolio', 'account', 'asset'].includes(focusKind)) throw httpError('focus must be portfolio, account or asset', 400)
-    return repository.list({ focusKind, focusId: focusKind === 'portfolio' ? null : focusId }).map(conversationOut)
+    // One started but never answered is not a conversation yet.
+    return repository.list({ focusKind, focusId: focusKind === 'portfolio' ? null : focusId }).filter((row) => Number(row.messages) > 0).map(conversationOut)
   }
 
   function found(id) {
@@ -80,7 +81,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
 
   // emit(event, data) sends to the owner: 'text' pieces, 'tool' names while
   // the figures are read, then 'done' with the stored answer. A failure
-  // removes the question again, so asking twice does not repeat it.
+  // removes the question again, so asking twice does not repeat it, and a
+  // conversation whose first question fails is removed with it.
   async function ask(conversationId, input = {}, { emit = () => {}, signal = null } = {}) {
     assertReady()
     const row = found(conversationId)
@@ -125,6 +127,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
       if (!answer) throw httpError('The Adviser gave no answer; try asking again', 502)
     } catch (error) {
       repository.removeMessage(questionId)
+      // A first question that fails leaves nothing behind.
+      if (Number(row.messages) === 0) repository.remove(conversationId)
       throw error
     }
 

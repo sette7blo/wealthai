@@ -10,11 +10,13 @@ import '../assets/styles.css'
 import '../transactions/styles.css'
 import '../accounts/styles.css'
 import '../settings/styles.css'
+import '../adviser/styles.css'
 
 import { loadCapabilities } from './capabilities.js'
 import type { PageRoute } from './pages.js'
 import { mountShell } from './shell.js'
 import { startTheme } from './theme.js'
+import { mountAdviserDock } from '../adviser/dock.js'
 import { pages as accountPages } from '../accounts/pages.js'
 import { pages as assetPages } from '../assets/pages.js'
 import { pages as holdingPages } from '../holdings/pages.js'
@@ -42,4 +44,5 @@ if (!root) {
 startTheme()
 void loadCapabilities().then((capabilities) => {
   mountShell(root, { capabilities, pages })
+  if (capabilities.adviser) mountAdviserDock(document.body)
 })

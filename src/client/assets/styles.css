@@ -29,3 +29,7 @@
 .record-owed { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 @media (max-width: 719px) { .record-past .col-wide { display: none; } }
 .record-years tbody tr:last-child > *, .owner-years tbody tr:last-child > * { border-bottom: 0; }
+/* Conversations with the Adviser about this asset. */
+.asset-adviser { margin: -4px 0 0; }
+.asset-adviser:empty { display: none; }
+.asset-adviser__link { padding: 4px 0; border: 0; color: var(--color-text); background: none; font: inherit; font-size: var(--text-meta); font-weight: var(--weight-medium); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

@@ -85,6 +85,7 @@ const CLIENT_FEATURES = new Set([
   'transactions',
   'accounts',
   'settings',
+  'adviser',
   'shared'
 ])
 

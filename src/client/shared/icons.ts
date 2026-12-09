@@ -38,7 +38,8 @@ export const ICONS = {
   coins: ['M9 14a6 6 0 1 0 0-12 6 6 0 0 0 0 12z', 'M15.2 10.1A6 6 0 1 1 10 21.9', 'M9 6v4', 'M7 8h4'],
   income: ['M3 7h18v10H3z', 'M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'M6.5 10v.01', 'M17.5 14v.01'],
   star: ['M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'],
-  bars: ['M6 19v-5', 'M12 19V10', 'M18 19V5']
+  bars: ['M6 19v-5', 'M12 19V10', 'M18 19V5'],
+  compass: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M15.5 8.5l-2.1 4.9-4.9 2.1 2.1-4.9z']
 } satisfies Record<string, string[]>
 
 export type IconName = keyof typeof ICONS

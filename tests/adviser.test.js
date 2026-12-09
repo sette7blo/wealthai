@@ -46,6 +46,11 @@ async function seed(ok) {
   return { account, vwce }
 }
 
+// A conversation the list shows has at least one message.
+function said(db, id) {
+  db.prepare("INSERT INTO adviser_messages (conversation_id, role, content) VALUES (?, 'user', 'Hi')").run(id)
+}
+
 async function ask(base, id, content) {
   const response = await fetch(`${base}/api/adviser/conversations/${id}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ content }) })
   return { status: response.status, type: response.headers.get('content-type'), text: await response.text() }
@@ -124,25 +129,30 @@ test('the tools only read', () => {
 
 test('a provider error keeps no half question and never shows the key', () => {
   const requests = []
-  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi(requests, { status: 403 }) }, async ({ ok, base }) => {
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi(requests, { status: 403 }) }, async ({ ok, api, base }) => {
     await ok('PATCH', '/api/profile', { adviser: true })
     const { conversation } = await ok('POST', '/api/adviser/conversations', {})
     const answer = await ask(base, conversation.id, 'Hello')
     assert.equal(answer.status, 502)
     assert.doesNotMatch(answer.text, /xai-test-key/)
     assert.match(answer.text, /declined the request: bad key \[key\]/)
-    assert.equal((await ok('GET', `/api/adviser/conversations/${conversation.id}`)).conversation.messageList.length, 0)
+    // Its first question failed, so the conversation is gone too.
+    assert.equal((await api('GET', `/api/adviser/conversations/${conversation.id}`)).status, 404)
   })
 })
 
 test('conversations have a focus, are listed by it, and are deleted one or all', () => {
-  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi([]) }, async ({ ok, api }) => {
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi([]) }, async ({ ok, api, db }) => {
     const { account, vwce } = await seed(ok)
     const onAsset = (await ok('POST', '/api/adviser/conversations', { focus: { kind: 'asset', id: vwce.id } })).conversation
     assert.deepEqual(onAsset.focus, { kind: 'asset', id: vwce.id })
     assert.equal(onAsset.title, 'VWCE.DE')
-    await ok('POST', '/api/adviser/conversations', { focus: { kind: 'account', id: account.id } })
+    const onAccount = (await ok('POST', '/api/adviser/conversations', { focus: { kind: 'account', id: account.id } })).conversation
+    // Started but never asked: not listed.
     await ok('POST', '/api/adviser/conversations', {})
+    assert.equal((await ok('GET', '/api/adviser/conversations')).conversations.length, 0)
+    const onPortfolio = (await ok('POST', '/api/adviser/conversations', {})).conversation
+    for (const conversation of [onAsset, onAccount, onPortfolio]) said(db, conversation.id)
     assert.equal((await api('POST', '/api/adviser/conversations', { focus: { kind: 'asset', id: 999 } })).status, 400)
     assert.equal((await api('POST', '/api/adviser/conversations', { focus: { kind: 'trade' } })).status, 400)
 
@@ -151,7 +161,7 @@ test('conversations have a focus, are listed by it, and are deleted one or all',
 
     assert.equal((await api('DELETE', `/api/adviser/conversations/${onAsset.id}`)).status, 204)
     assert.equal((await api('GET', `/api/adviser/conversations/${onAsset.id}`)).status, 404)
-    assert.deepEqual(await ok('DELETE', '/api/adviser/conversations'), { deleted: 2 })
+    assert.deepEqual(await ok('DELETE', '/api/adviser/conversations'), { deleted: 3 })
     assert.equal((await ok('GET', '/api/adviser/conversations')).conversations.length, 0)
   })
 })
@@ -169,8 +179,8 @@ test('a read-only key reads conversations but cannot start or delete one', () =>
 })
 
 test('conversations are in backups and come back with a restore', () => {
-  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi([]) }, async ({ ok, base }) => {
-    await ok('POST', '/api/adviser/conversations', {})
+  return withApp({ providers: providers(), env: AI, aiFetch: scriptedAi([]) }, async ({ ok, base, db }) => {
+    said(db, (await ok('POST', '/api/adviser/conversations', {})).conversation.id)
     const archive = Buffer.from(await (await fetch(`${base}/api/backup`)).arrayBuffer())
     await ok('DELETE', '/api/adviser/conversations')
     const restored = await fetch(`${base}/api/backup/restore`, { method: 'POST', headers: { 'x-wealthai-restore-confirm': 'replace', 'content-type': 'application/vnd.wealthai.backup' }, body: archive })
