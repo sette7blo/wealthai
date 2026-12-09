@@ -3,14 +3,14 @@ import { parsePreference, setThemePreference, themePreference, type ThemePrefere
 import { errorText } from '../assets/asset-sheets.js'
 import { disclosure } from '../shared/disclosure.js'
 import { currencySelect, ECB_CURRENCIES } from '../shared/currency-select.js'
-import { el, icon } from '../shared/dom.js'
-import { ICONS } from '../shared/icons.js'
+import { el } from '../shared/dom.js'
 import { privacyOn, setPrivacy } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { getProfile, listAssets, listCurrencies, updateProfile } from '../shared/wealth-api.js'
 import { getVersion } from './api.js'
+import { accountsSection, accountsSummary } from './accounts.js'
 import { apiKeysSection } from './api-keys.js'
 import { backupSection } from './backup.js'
 import { benchmarkSection, benchmarkSummary } from './benchmark.js'
@@ -90,14 +90,11 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       keys.body.append(apiKeysSection((count) => keys.setSummary(count ? `${count} key${count === 1 ? '' : 's'}` : 'No keys yet')))
       backup.body.append(backupSection())
       about.body.append(aboutBody((version) => about.setSummary(`Version ${version}`)))
-      // On a phone the tab bar has no Accounts: it is reached from here.
-      const accounts = el('a', { class: 'disclosure settings-link', href: '/accounts' },
-        el('span', { class: 'settings-link-row' },
-          el('span', { class: 'disclosure-icon', 'aria-hidden': 'true' }, icon(ICONS.accounts, 18)),
-          el('span', { class: 'disclosure-copy' }, el('strong', { text: 'Accounts' }), el('small', { text: 'Brokers, wallets and banks' })),
-          el('span', { class: 'disclosure-chevron', 'aria-hidden': 'true' }, icon(ICONS.chevronRight, 18))))
+      // On a phone the tab bar has no Accounts: they are managed here.
+      const accounts = disclosure('accounts', 'Accounts', 'Loading...', { open: context.query.get('section') === 'accounts' })
+      accounts.body.append(accountsSection(profile.baseCurrency, (count) => accounts.setSummary(accountsSummary(count))))
       body.replaceChildren(el('div', { class: 'disclosure-list' },
-        accounts,
+        accounts.element,
         currency.element, benchmark.element, market.element, privacy.element, appearance.element, keys.element, backup.element, about.element))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }

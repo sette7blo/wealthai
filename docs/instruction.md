@@ -362,8 +362,10 @@ when the whole portfolio is shown.
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
 Activity. On wide screens they fill a sidebar, with Accounts and Settings in
 its lower group; on phones they are the bottom bar (five tabs fit from 320px
-wide), Settings is the top bar's gear and Accounts is the first entry in
-Settings. An asset page belongs to Holdings, Results to the Overview. A privacy switch in the sidebar
+wide), Settings is the top bar's gear and Accounts is the first section of
+Settings, expanding in place like the others: each account with its details
+and value, editable in the account sheet, Add, and a link to the Accounts
+page for each one's figures. An asset page belongs to Holdings, Results to the Overview. A privacy switch in the sidebar
 (and the phone top bar) hides amounts and units as dots; percentages and market
 prices stay visible.
 

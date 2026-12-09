@@ -33,7 +33,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
-- Navigation: Overview, Holdings, Watchlist, Income and Activity. Income is a tab of its own; on phones Accounts moves into Settings, and on wide screens it sits next to Settings.
+- Navigation: Overview, Holdings, Watchlist, Income and Activity. Income is a tab of its own; on phones Accounts moves into Settings (a section that opens in place to add or edit accounts), and on wide screens it sits next to Settings.
 - Sectors use the 11 GICS names everywhere: names from the sources are translated (Finance becomes Financials, Technology becomes Information Technology), stored sectors are converted once on upgrade, and the edit sheet offers them as a menu.
 
 ## [v0.2.0] - 2026-12-09

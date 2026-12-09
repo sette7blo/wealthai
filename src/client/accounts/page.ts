@@ -12,7 +12,7 @@ import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-st
 import { openSheet } from '../shared/sheet.js'
 import { ACCOUNT_KINDS, createAccount, deleteAccount, getAccountFigures, getProfile, updateAccount, type Account, type AccountFigures } from '../shared/wealth-api.js'
 
-function openAccountSheet(baseCurrency: string, existing: Account | null, onSaved: () => void): void {
+export function openAccountSheet(baseCurrency: string, existing: Account | null, onSaved: () => void): void {
   const name = el('input', { class: 'input', required: true, maxlength: 80, value: existing?.name ?? '', placeholder: 'Degiro, Kraken, Ledger...' })
   const kind = select(ACCOUNT_KINDS, existing?.kind ?? 'broker')
   const currency = currencySelect(existing?.currency ?? baseCurrency)
