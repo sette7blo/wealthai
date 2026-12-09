@@ -117,6 +117,17 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     const unitsAt = (assetId, date) => [...(byAsset.get(assetId)?.values() ?? [])].reduce((sum, rows) => sum + unitsBefore(rows, date), 0)
     const entries = []
     const asset = (assetId) => ({ assetId, symbol: assets.get(assetId)?.symbol ?? null, name: assets.get(assetId)?.name ?? null })
+    // Watched assets not held: their coming dates, without amounts, in the
+    // whole portfolio's calendar only.
+    const watching = new Set(accountId ? [] : [...assets.values()].filter((entry) => entry.watched && !held.has(entry.id)).map((entry) => entry.id))
+    for (const assetId of watching) {
+      for (const event of upcoming(events.get(assetId) ?? [], day, end)) {
+        const base = { ...asset(assetId), perUnit: event.amount, currency: event.currency, units: 0, amount: null, amountBase: null, estimated: event.estimated, watched: true }
+        if (event.exDate >= start && event.exDate <= end) entries.push({ type: 'ex', date: event.exDate, ...base })
+        if (event.payDate && event.payDate >= start && event.payDate <= end) entries.push({ type: 'pay', date: event.payDate, exDate: event.exDate, ...base })
+      }
+      for (const date of earnings.get(assetId) ?? []) if (date >= day && date >= start && date <= end) entries.push({ type: 'earnings', date, ...asset(assetId), watched: true })
+    }
 
     for (const [assetId, list] of events) {
       if (!byAsset.has(assetId)) continue

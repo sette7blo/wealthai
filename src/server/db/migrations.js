@@ -248,6 +248,14 @@ export const MIGRATIONS = [
         ALTER TABLE assets ADD COLUMN thesis TEXT;
       `)
     }
+  },
+  {
+    version: 10,
+    name: 'watchlist',
+    up(db) {
+      // The day an asset was put on the watchlist; null when it is not on it.
+      db.exec('ALTER TABLE assets ADD COLUMN watched_since TEXT')
+    }
   }
 ]
 

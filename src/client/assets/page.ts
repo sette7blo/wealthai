@@ -11,7 +11,7 @@ import { money, percent, quantity, shortDate } from '../shared/money.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, type Asset } from '../shared/wealth-api.js'
+import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, updateAsset, type Asset } from '../shared/wealth-api.js'
 import { getIncomeSummary } from '../shared/income-api.js'
 import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
 import { ownerSection } from './owner.js'
@@ -52,10 +52,16 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       edit.addEventListener('click', () => openEditAsset(asset, load))
       const price = iconButton('coins', 'Set a price')
       price.addEventListener('click', () => openSetPrice(asset, load))
+      // Watching keeps the asset on the watchlist, held or not.
+      const watch = iconButton('star', asset.watched ? 'Stop watching' : 'Watch', { pressed: asset.watched })
+      watch.classList.add('watch-button')
+      watch.addEventListener('click', () => {
+        updateAsset(asset.id, { watched: !asset.watched }).then(load, (error) => window.alert(errorText(error)))
+      })
       const add = iconButton('plus', 'Add a transaction', { primary: true })
       add.addEventListener('click', () => sheet())
       const kind = ASSET_KINDS.find(([key]) => key === asset.kind)?.[1] ?? asset.kind
-      heading.replaceChildren(pageHeading(context, { title: asset.symbol, eyebrow: `${kind} · ${asset.currency} · ${SOURCES[asset.provider]}`, back: { href: '/holdings', label: 'Holdings' }, actions: [edit, price, add] }))
+      heading.replaceChildren(pageHeading(context, { title: asset.symbol, eyebrow: `${kind} · ${asset.currency} · ${SOURCES[asset.provider]}`, back: !position.holding && asset.watched ? { href: '/watchlist', label: 'Watchlist' } : { href: '/holdings', label: 'Holdings' }, actions: [watch, edit, price, add] }))
 
       const holding = position.holding
       const open = holding && holding.quantity > 0

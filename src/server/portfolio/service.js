@@ -19,7 +19,7 @@ function finiteOrNull(value) {
   return Number.isFinite(value) ? value : null
 }
 
-export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map(), companyFigures = () => new Map() }) {
+export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map(), companyFigures = () => new Map(), earningsDates = () => new Map() }) {
   function compute({ accountId = null } = {}) {
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const base = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
@@ -283,7 +283,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { baseCurrency: baseCurrency(), currency, group, from, to, ...result }
   }
 
-  const { ownerView, lookThrough } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures })
+  const { ownerView, lookThrough, watchlist } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, today })
 
-  return { summary, holdings, assetPosition, ownerView, lookThrough, accounts, history, series, periods, years }
+  return { summary, holdings, assetPosition, ownerView, lookThrough, watchlist, accounts, history, series, periods, years }
 }

@@ -53,13 +53,15 @@ function monthName(date: string): string {
 function entryRow(entry: CalendarEntry): HTMLElement {
   const figure = entry.type === 'earnings' || entry.amount === undefined
     ? el('span', { class: 'muted', text: '' })
-    : el('span', { class: 'asset-cell calendar-figure' },
+    : entry.watched
+      ? el('span', { class: 'asset-cell calendar-figure' }, el('small', { text: `${money(entry.perUnit ?? null, entry.currency ?? '', { isPrice: true })} per unit` }))
+      : el('span', { class: 'asset-cell calendar-figure' },
       el('span', { class: 'num', text: money(entry.amount, entry.currency ?? '') }),
       entry.perUnit !== undefined ? el('small', { text: `${money(entry.perUnit, entry.currency ?? '', { isPrice: true })} per unit` }) : '')
-  return el('li', { class: `calendar-row calendar-row--${entry.type}` },
+  return el('li', { class: `calendar-row calendar-row--${entry.type}${entry.watched ? ' calendar-row--watched' : ''}` },
     el('span', { class: 'calendar-date num', text: new Date(`${entry.date}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }) }),
     el('span', { class: 'asset-cell' },
-      el('a', { href: `/assets/${entry.assetId}` }, el('strong', { text: entry.symbol ?? 'Asset' })),
+      el('span', { class: 'watch-symbol' }, el('a', { href: `/assets/${entry.assetId}` }, el('strong', { text: entry.symbol ?? 'Asset' })), entry.watched ? el('span', { class: 'kind-badge', text: 'Watching' }) : ''),
       el('small', { text: `${LABELS[entry.type]}${entry.estimated ? ', estimated' : ''}` })),
     figure)
 }

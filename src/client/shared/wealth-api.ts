@@ -35,6 +35,9 @@ export interface Asset {
   valueEstimate: number | null
   valueEstimateDate: string | null
   thesis: string | null
+  // On the watchlist since that day.
+  watched: boolean
+  watchedSince: string | null
   // Served by Wealthai; null when none was found.
   logo: string | null
 }
