@@ -81,4 +81,10 @@
 .stat-info-button::after { content: ''; position: absolute; inset: -12px; }
 .stat-info-button:hover, .stat-info-button[aria-expanded="true"] { color: var(--color-text); border-color: var(--color-text); }
 .stat-info-button:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
-.stat-info { margin-top: 6px; padding-top: 8px; border-top: var(--border-subtle); color: var(--color-muted-strong); font-size: var(--text-meta); line-height: 1.45; }
+.info-tip { position: fixed; z-index: 60; max-width: min(280px, calc(100vw - 20px)); padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-utility-soft); box-shadow: 0 6px 20px rgba(21, 23, 28, 0.12); color: var(--color-muted-strong); font-size: var(--text-meta); line-height: 1.45; animation: info-tip-in 120ms ease-out; }
+.info-tip[hidden] { display: none; }
+.info-tip-arrow { position: absolute; left: var(--arrow-x); width: 10px; height: 10px; margin-left: -5px; background: inherit; border: inherit; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+.info-tip[data-side="above"] .info-tip-arrow { bottom: -6px; }
+.info-tip[data-side="below"] .info-tip-arrow { top: -6px; transform: rotate(225deg); }
+@keyframes info-tip-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .info-tip { animation: none; } }

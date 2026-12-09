@@ -345,8 +345,10 @@ Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
 (and the phone top bar) hides amounts and units as dots; percentages and market
 prices stay visible.
 
-Every figure tile has a small "i" beside its label; a tap opens, under the
-figure, what it measures and how it is worked out, and a second tap closes it.
+Every figure tile has a small "i" beside its label that explains, in a pale
+bubble, what it measures and how it is worked out: shown while the mouse rests
+on it, kept open by a click or tap, closed by a tap elsewhere, a scroll or
+Escape.
 
 ### 10.1 Overview (`/`)
 
