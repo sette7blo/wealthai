@@ -30,7 +30,7 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 **Released:** `v0.2.0` (2026-12-09).
 
-**Next:** `v0.3.0`, dividends, earnings and benchmarks: issues #4, #5, #6 (specs being written).
+**Next:** `v0.3.0`, the owner's release: #19 (one sector list) first, then #4 (dividends and income), #6 (benchmarks and the long view), #18 (owner's view).
 
 ## Sequence
 
@@ -38,9 +38,20 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 |---|---|---|
 | `v0.1.0` | Accounts, assets (Yahoo, CoinGecko, manual), transactions with average and FIFO cost, CSV import, prices and ECB rates, holdings, realized and unrealized results, fees, dividends, allocation, privacy mode, read-only API keys, backup, per-account currencies, stock country and sector, asset logos | released |
 | `v0.2.0` | Value and return over time (1M, YTD, 1Y, max), time-weighted and money-weighted return, a value chart, per-period realized results and fees, cash per account, five years of prices | released |
-| `v0.3.0` | Dividend and earnings calendar with yield, ETF look-through for country and sector, benchmarks | planned |
-| `v0.4.0` | The Adviser: an AI chat over the API (read only), portfolio analysis and asset research, like Setrai's Coach and Platai's Chef | planned |
+| `v0.3.0` | GICS sector names, suggested dividends and an income calendar with yield and earnings dates, the yearly comparison with the S&P 500 and a long view, the owner's view (business figures, look-through earnings, value estimate, thesis) | planned |
+| `v0.4.0` | The Adviser: an AI chat over the API (read only) that thinks like Buffett, portfolio analysis, asset research, reading ETF fact sheets | planned |
 | `v0.5.0` | Asset news, generated reports (PDF or share card), price and allocation alerts | planned |
+| later | ETF look-through (#5) when ETFs are held; SEC EDGAR history with an optional contact email | waiting |
+
+## Product principles
+
+Wealthai follows Warren Buffett's way of investing: it helps an owner of
+businesses, not a trader. Long periods come before today's move; a business is
+judged by its earnings, return on equity, debt and owner earnings; value is the
+owner's own estimate, with a margin of safety; the reason for owning something
+is written down; costs and trading are kept in view; an S&P 500 index fund is
+the honest yardstick. Wealthai shows facts and the owner's notes. It never
+scores, predicts or tells anyone to buy or sell.
 
 ## Standing constraints
 
@@ -48,3 +59,5 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 - Transactions are the ledger; holdings and results are never stored.
 - Only symbols leave the server for price lookups, never amounts.
 - Every feature works without AI and without market data.
+- No data source may require the user's email or an account; optional keys are
+  off by default. Sources are verified live and named in `docs/configuration.md`.
