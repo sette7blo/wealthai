@@ -18,7 +18,9 @@ export function createPriceRepository(db) {
     ) WHERE n <= 2 ORDER BY asset_id, date DESC
   `).all()
   const history = (assetId, from = '0000-00-00') => db.prepare('SELECT date, close, source FROM prices WHERE asset_id = ? AND date >= ? ORDER BY date').all(assetId, from)
+  // Every close up to a day, for replaying values over time.
+  const allUntil = (to) => db.prepare('SELECT asset_id, date, close FROM prices WHERE date <= ? ORDER BY asset_id, date').all(to)
   const remove = (assetId, date) => db.prepare('DELETE FROM prices WHERE asset_id = ? AND date = ?').run(assetId, date).changes > 0
 
-  return { upsert, firstDate, lastDate, latestTwo, history, remove }
+  return { upsert, firstDate, lastDate, latestTwo, history, allUntil, remove }
 }

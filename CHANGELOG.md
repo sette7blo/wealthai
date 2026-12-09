@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+- Value over time: a chart on the Overview with 1M, YTD, 1Y and Max ranges, the money put in as a dashed line, and the range's gain next to today's change. Also at `GET /api/portfolio/history`.
+
 ## [v0.1.0] - 2026-12-09
 
 ### Added

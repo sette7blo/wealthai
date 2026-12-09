@@ -107,6 +107,28 @@ export interface Summary {
   warnings: string[]
 }
 
+export type HistoryRange = '1m' | 'ytd' | '1y' | 'max'
+
+export interface HistoryPoint {
+  date: string
+  value: number
+  cost: number
+  // Money put into positions less money taken out of them, to that day.
+  netDeposits: number
+}
+
+export interface History {
+  baseCurrency: string
+  currency: string
+  range: HistoryRange
+  from: string | null
+  to: string
+  // The change in value over the range less the money put in.
+  gain: number
+  points: HistoryPoint[]
+  warnings: string[]
+}
+
 export interface AccountFigures extends Account {
   valueBase: number
   costBase: number
@@ -187,6 +209,7 @@ export const previewImport = async (accountId: number, csv: string): Promise<Imp
 export const commitImport = (accountId: number, csv: string): Promise<{ added: number, duplicates: number }> => request('/api/transactions/import', { method: 'POST', body: { accountId, csv } })
 
 export const getSummary = (account?: number | null): Promise<Summary> => request(`/api/portfolio/summary${query({ account })}`)
+export const getHistory = (range: HistoryRange, account?: number | null): Promise<History> => request(`/api/portfolio/history${query({ range, account })}`)
 export const getHoldings = (filter: { account?: number | null, closed?: boolean } = {}): Promise<{ baseCurrency: string, currency: string, asOf: string | null, holdings: Holding[], closed: Holding[], warnings: string[] }> =>
   request(`/api/portfolio/holdings${query({ account: filter.account, closed: filter.closed ? 1 : null })}`)
 export const getAccountFigures = (): Promise<{ baseCurrency: string, accounts: AccountFigures[] }> => request('/api/portfolio/accounts')

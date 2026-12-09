@@ -36,6 +36,13 @@
 .line-chart-readout strong { font-size: var(--text-section); }
 .line-chart-readout span, .line-chart-ends { color: var(--color-muted); font-size: var(--text-caption); }
 .line-chart-ends { display: flex; justify-content: space-between; }
+.line-chart-reference { fill: none; stroke: var(--color-muted); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.line-chart-readout { flex-wrap: wrap; }
+.line-chart-readout .line-chart-readout-ref { margin-left: auto; }
+.line-chart-legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--color-muted); font-size: var(--text-caption); }
+.line-chart-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.line-chart-key { width: 16px; height: 0; border-top: 2px solid var(--chart-1); }
+.line-chart-key--ref { border-top: 1.5px dashed var(--color-muted); }
 .line-chart-empty { margin: 0; color: var(--color-muted); }
 
 /* Lists of holdings and activity: rows that link somewhere. */

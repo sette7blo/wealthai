@@ -50,8 +50,16 @@ export interface LinePoint {
   value: number
 }
 
+export interface LineReference {
+  label: string
+  values: number[]
+}
+
 // One series over time: a 2px line, a light area, a crosshair and readout.
-export function lineChart(points: LinePoint[], format: (value: number) => string, label: string): HTMLElement {
+// A reference series (what was put in, say) is drawn dashed on the same axis
+// and named in a legend and in the readout.
+export function lineChart(points: LinePoint[], format: (value: number) => string, label: string, options: { name?: string, reference?: LineReference } = {}): HTMLElement {
+  const reference = options.reference && options.reference.values.length === points.length ? options.reference : null
   const width = 640
   const height = 200
   const pad = { top: 12, right: 8, bottom: 22, left: 8 }
@@ -60,9 +68,9 @@ export function lineChart(points: LinePoint[], format: (value: number) => string
     wrap.append(el('p', { class: 'line-chart-empty', text: 'Not enough prices yet to draw a chart.' }))
     return wrap
   }
-  const values = points.map((point) => point.value)
-  let low = Math.min(...values)
-  let high = Math.max(...values)
+  const values = [...points.map((point) => point.value), ...(reference?.values ?? [])]
+  let low = values.reduce((min, value) => Math.min(min, value), Infinity)
+  let high = values.reduce((max, value) => Math.max(max, value), -Infinity)
   if (high === low) { high += 1; low -= 1 }
   const span = high - low
   low -= span * 0.08
@@ -76,6 +84,9 @@ export function lineChart(points: LinePoint[], format: (value: number) => string
     svg('line', { x1: pad.left, x2: width - pad.right, y1: base, y2: base, class: 'line-chart-axis' }),
     svg('path', { d: `${line}L${x(points.length - 1).toFixed(1)},${base}L${x(0).toFixed(1)},${base}Z`, class: 'line-chart-area' }),
     svg('path', { d: line, class: 'line-chart-line' }))
+  if (reference) {
+    chart.append(svg('path', { d: reference.values.map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(''), class: 'line-chart-reference' }))
+  }
   const cross = svg('line', { y1: pad.top, y2: base, class: 'line-chart-cross' })
   const dot = svg('circle', { r: 4.5, class: 'line-chart-dot' })
   const hover = svg('g', { class: 'line-chart-hover' })
@@ -89,7 +100,10 @@ export function lineChart(points: LinePoint[], format: (value: number) => string
     cross.setAttribute('x2', x(index).toFixed(1))
     dot.setAttribute('cx', x(index).toFixed(1))
     dot.setAttribute('cy', y(point.value).toFixed(1))
-    readout.replaceChildren(el('strong', { class: 'num', text: format(point.value) }), el('span', { text: shortDate(point.date) }))
+    readout.replaceChildren(
+      el('strong', { class: 'num', text: format(point.value) }),
+      el('span', { text: shortDate(point.date) }),
+      reference ? el('span', { class: 'line-chart-readout-ref' }, `${reference.label} `, el('span', { class: 'num', text: format(reference.values[index]) })) : '')
   }
   const reset = (): void => {
     hover.classList.remove('line-chart-hover--on')
@@ -104,6 +118,11 @@ export function lineChart(points: LinePoint[], format: (value: number) => string
   })
   chart.addEventListener('pointerleave', reset)
   reset()
-  wrap.append(readout, chart, ends)
+  const legend = reference
+    ? el('div', { class: 'line-chart-legend' },
+      el('span', {}, el('span', { class: 'line-chart-key' }), options.name ?? label),
+      el('span', {}, el('span', { class: 'line-chart-key line-chart-key--ref' }), reference.label))
+    : ''
+  wrap.append(readout, chart, ends, legend)
   return wrap
 }

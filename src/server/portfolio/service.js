@@ -4,6 +4,8 @@
 // figures are in that reporting currency. Read only. instruction.md 9.
 import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
+import { RANGES, rangeStart, valueHistory } from './history.js'
+import { httpError } from '../shared/http.js'
 
 const EPSILON = 1e-9
 
@@ -11,7 +13,7 @@ function finiteOrNull(value) {
   return Number.isFinite(value) ? value : null
 }
 
-export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, fxTable, baseCurrency, toAsset, toAccount }) {
+export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount }) {
   function compute({ accountId = null } = {}) {
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const base = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
@@ -177,5 +179,25 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     }
   }
 
-  return { summary, holdings, assetPosition, accounts }
+  // The replayed day-by-day series for a range, in the reporting currency.
+  function series({ range = 'max', accountId = null } = {}) {
+    if (!RANGES.includes(range)) throw httpError(`range must be one of ${RANGES.join(', ')}`, 400)
+    const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
+    const currency = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
+    const to = today()
+    const transactions = transactionRows().filter((row) => accountId === null || Number(row.account_id) === accountId)
+    const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
+    const result = valueHistory({ transactions, accounts, assets, closes: closes(to), fx: fxTable(), currency, from: rangeStart(range, to), to })
+    return { baseCurrency: baseCurrency(), currency, range, ...result }
+  }
+
+  function history(options) {
+    const { opening, points, ...rest } = series(options)
+    const last = points.at(-1)
+    // What the range made: the change in value less the money put in.
+    const gain = last ? last.value - opening.value - (last.netDeposits - opening.netDeposits) : 0
+    return { ...rest, gain, points: points.map(({ date, value, cost, netDeposits }) => ({ date, value, cost, netDeposits })) }
+  }
+
+  return { summary, holdings, assetPosition, accounts, history, series }
 }

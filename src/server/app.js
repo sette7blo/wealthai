@@ -98,6 +98,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     assetRows: () => assetService.rows(),
     transactionRows: () => transactionService.rows(),
     quotes: () => marketDataService.quotes(),
+    closes: (to) => marketDataService.closes(to),
+    today: clock,
     fxTable: () => marketDataService.fxTable(),
     baseCurrency: () => profileService.getProfile().baseCurrency,
     toAsset,
