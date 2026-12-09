@@ -2,6 +2,7 @@
 // sheet to add or change one. instruction.md 10.5.
 import type { PageContext } from '../app/pages.js'
 import { errorText, field, select } from '../assets/asset-sheets.js'
+import { currencySelect } from '../shared/currency-select.js'
 import { el, icon } from '../shared/dom.js'
 import { amount } from '../shared/figures.js'
 import { ICONS } from '../shared/icons.js'
@@ -14,7 +15,7 @@ import { ACCOUNT_KINDS, createAccount, deleteAccount, getAccountFigures, getProf
 function openAccountSheet(baseCurrency: string, existing: Account | null, onSaved: () => void): void {
   const name = el('input', { class: 'input', required: true, maxlength: 80, value: existing?.name ?? '', placeholder: 'Degiro, Kraken, Ledger...' })
   const kind = select(ACCOUNT_KINDS, existing?.kind ?? 'broker')
-  const currency = el('input', { class: 'input', required: true, maxlength: 3, value: existing?.currency ?? baseCurrency })
+  const currency = currencySelect(existing?.currency ?? baseCurrency)
   const method = select([['average', 'Average cost'], ['fifo', 'First in, first out']], existing?.costMethod ?? 'average')
   const notes = el('input', { class: 'input', maxlength: 1000, value: existing?.notes ?? '' })
   const archived = el('input', { type: 'checkbox', checked: existing?.archived ?? false })
@@ -68,9 +69,11 @@ function card(account: AccountFigures, base: string, onEdit: () => void): HTMLEl
       el('div', { class: 'account-title' }, el('h2', { text: account.name }),
         el('small', { class: 'muted', text: [kind, account.currency, account.costMethod === 'fifo' ? 'FIFO' : 'average cost', account.archived ? 'archived' : ''].filter(Boolean).join(' · ') })),
       edit),
+    el('div', { class: 'account-value' },
+      el('span', { class: 'stat-label', text: 'Value' }),
+      el('strong', { class: 'account-value-main' }, amount(account.value, account.currency)),
+      account.currency !== base ? el('small', { class: 'muted account-base' }, amount(account.valueBase, base), ` in ${base}`) : null),
     el('div', { class: 'account-figures' },
-      el('div', {}, el('span', { class: 'stat-label', text: 'Value' }), el('strong', { class: 'stat-value' }, amount(account.value, account.currency)),
-        account.currency !== base ? el('small', { class: 'muted account-base' }, amount(account.valueBase, base)) : null),
       el('div', {}, el('span', { class: 'stat-label', text: 'Unrealized' }), el('strong', { class: 'stat-value' }, amount(account.unrealized, account.currency, { signed: true, toned: true }))),
       el('div', {}, el('span', { class: 'stat-label', text: 'Share' }), el('strong', { class: 'stat-value num', text: percent(account.share) }))),
     el('div', { class: 'row' },

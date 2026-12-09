@@ -1,5 +1,6 @@
 // Picks the asset of a transaction: one already added, one found at Yahoo
 // Finance or CoinGecko, or one described by hand. instruction.md 5.
+import { COIN_CURRENCIES, currencyOptions, currencySelect } from '../shared/currency-select.js'
 import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { choiceGroup, openSheet } from '../shared/sheet.js'
@@ -13,7 +14,7 @@ export function openAssetPicker(options: { marketData: boolean, baseCurrency: st
   const results = el('ul', { class: 'picker-results', role: 'list' })
   const status = el('p', { class: 'field-hint', role: 'status' })
   const query = el('input', { class: 'input', type: 'search', placeholder: 'Symbol, name or ISIN', 'aria-label': 'Search', autocomplete: 'off' })
-  const coinCurrency = select([['EUR', 'EUR'], ['USD', 'USD'], ['GBP', 'GBP'], ['CHF', 'CHF']], ['EUR', 'USD', 'GBP', 'CHF'].includes(options.baseCurrency) ? options.baseCurrency : 'USD')
+  const coinCurrency = select(currencyOptions(COIN_CURRENCIES), COIN_CURRENCIES.includes(options.baseCurrency) ? options.baseCurrency : 'USD')
   let mode: Mode = 'mine'
   let mine: Asset[] = []
   let timer = 0
@@ -71,7 +72,7 @@ export function openAssetPicker(options: { marketData: boolean, baseCurrency: st
     const symbol = el('input', { class: 'input', required: true, maxlength: 40, placeholder: 'HOUSE' })
     const name = el('input', { class: 'input', required: true, maxlength: 120, placeholder: 'Flat in Lisbon' })
     const kind = select(ASSET_KINDS, 'other')
-    const currency = el('input', { class: 'input', required: true, maxlength: 3, value: options.baseCurrency })
+    const currency = currencySelect(options.baseCurrency)
     const message = el('p', { class: 'field-error', role: 'alert' })
     const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Add asset' })
     const form = el('form', { class: 'form-grid' }, field('Symbol', symbol), field('Currency', currency), field('Name', name, undefined, true), field('Class', kind),

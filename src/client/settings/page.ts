@@ -1,7 +1,8 @@
 import type { PageContext } from '../app/pages.js'
 import { parsePreference, setThemePreference, themePreference, type ThemePreference } from '../app/theme.js'
-import { errorText, select } from '../assets/asset-sheets.js'
+import { errorText } from '../assets/asset-sheets.js'
 import { disclosure } from '../shared/disclosure.js'
+import { currencySelect, ECB_CURRENCIES } from '../shared/currency-select.js'
 import { el } from '../shared/dom.js'
 import { privacyOn, setPrivacy } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
@@ -13,7 +14,6 @@ import { apiKeysSection } from './api-keys.js'
 import { backupSection } from './backup.js'
 import { marketDataSection, marketSummary } from './market-data.js'
 
-const COMMON = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD', 'AUD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK']
 const APPEARANCE: Array<[ThemePreference, string]> = [['system', 'Match the device'], ['light', 'Light'], ['dark', 'Dark']]
 
 export function appearanceSummary(preference: ThemePreference): string {
@@ -21,8 +21,7 @@ export function appearanceSummary(preference: ThemePreference): string {
 }
 
 function currencyBody(current: string, currencies: string[], onSaved: (code: string) => void): HTMLElement {
-  const codes = [...new Set([current, ...COMMON, ...currencies])].sort()
-  const control = select(codes.map((code) => [code, code]), current)
+  const control = currencySelect(current, { codes: [...new Set([...ECB_CURRENCIES, ...currencies])] })
   const status = el('span', { class: 'settings-status', role: 'status' })
   control.addEventListener('change', async () => {
     status.textContent = 'Saving...'

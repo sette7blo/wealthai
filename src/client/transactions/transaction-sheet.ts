@@ -2,6 +2,7 @@
 // and a price, a dividend an amount and the tax withheld, a split a ratio.
 import { openAssetPicker } from '../assets/asset-picker.js'
 import { errorText, field, select } from '../assets/asset-sheets.js'
+import { currencySelect } from '../shared/currency-select.js'
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
 import { openSheet } from '../shared/sheet.js'
@@ -36,7 +37,7 @@ export function openTransactionSheet(options: SheetOptions): void {
   const price = number({ value: existing?.price || '' })
   const fee = number({ value: existing?.fee || '', placeholder: '0' })
   const amount = number({ value: existing?.amount || '' })
-  const currency = el('input', { class: 'input', maxlength: 3, value: existing?.currency ?? '', placeholder: 'Account currency' })
+  const currency = currencySelect(existing?.currency ?? '', { empty: 'The account\'s currency' })
   const note = el('input', { class: 'input', maxlength: 500, value: existing?.note ?? '' })
   const total = el('p', { class: 'tx-sheet-total num', 'aria-live': 'polite' })
   const message = el('p', { class: 'field-error', role: 'alert' })
