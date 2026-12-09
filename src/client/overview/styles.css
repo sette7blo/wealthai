@@ -37,3 +37,9 @@
 .top-holding { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
 .top-holding:hover .asset-cell strong { text-decoration: underline; }
 .top-holding-figures { display: grid; justify-items: end; gap: 2px; font-weight: var(--weight-medium); }
+
+.overview-range-slot { display: contents; }
+.overview-range-change { display: inline-flex; align-items: center; gap: 10px; }
+.overview-value .panel-head { flex-wrap: wrap; gap: 8px; }
+.overview-value .choice-group { margin: 0; }
+.overview-value .choice-group legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

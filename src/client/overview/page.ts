@@ -11,11 +11,12 @@ import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { getSummary, listAccounts, type Account, type AllocationKey, type Summary } from '../shared/wealth-api.js'
+import { rangePill, valuePanel } from './value-chart.js'
 
 const ALLOCATIONS: Array<[AllocationKey, string]> = [['kind', 'Asset class'], ['account', 'Account'], ['currency', 'Currency'], ['country', 'Country'], ['sector', 'Sector']]
 let lastAllocation: AllocationKey = 'kind'
 
-function hero(data: Summary, filtered: boolean): HTMLElement {
+function hero(data: Summary, filtered: boolean, rangeSlot: HTMLElement): HTMLElement {
   const { summary, currency } = data
   const dayPct = summary.valueBase - summary.dayChangeBase > 0 ? summary.dayChangeBase / (summary.valueBase - summary.dayChangeBase) : null
   const dayTone = tone(summary.dayChangeBase)
@@ -26,7 +27,8 @@ function hero(data: Summary, filtered: boolean): HTMLElement {
       el('span', { class: `overview-delta${dayTone ? ` overview-delta--${dayTone}` : ''}` },
         el('span', { class: 'num', text: money(summary.dayChangeBase, currency, { signed: true }) }),
         el('span', { class: 'num', text: percent(dayPct, { signed: true }) })),
-      el('span', { class: 'muted', text: data.asOf ? `today · prices of ${shortDate(data.asOf)}` : 'no prices yet' })))
+      el('span', { class: 'muted', text: data.asOf ? `today · prices of ${shortDate(data.asOf)}` : 'no prices yet' }),
+      rangeSlot))
 }
 
 function stats(data: Summary): HTMLElement {
@@ -96,13 +98,15 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
         body.replaceChildren(emptyState(accounts))
         return
       }
+      const rangeSlot = el('span', { class: 'overview-range-slot' })
       body.replaceChildren(
         accountFilter(accounts, account, (id) => {
           account = id
           context.navigate(id ? `/?account=${id}` : '/', { replace: true })
         }) ?? '',
         warningsNote(data.warnings) ?? '',
-        hero(data, account !== null),
+        hero(data, account !== null, rangeSlot),
+        valuePanel(account, (history) => rangeSlot.replaceChildren(rangePill(history))),
         stats(data),
         el('div', { class: 'overview-columns' }, allocationPanel(data), topHoldings(data)))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The portfolio could not be loaded.', load)))

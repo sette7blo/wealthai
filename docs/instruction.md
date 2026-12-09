@@ -175,6 +175,19 @@ unrealized + realized + dividends + income.
 The value split by asset class, currency, account, country and sector, largest
 first, with each share. Assets without a country or sector count as "Not set".
 
+### 9.4 Value history
+
+`GET /api/portfolio/history?range=1m|ytd|1y|max&account=` replays the
+transactions to every calendar day from the first trade and gives one point per
+day of the range: value, cost and net invested, in the reporting currency.
+A day without a close or rate uses the last earlier one; a held asset with no
+close yet counts at its cost, with a warning. Splits apply from their day
+(Yahoo closes, already adjusted back in time, are scaled to match). Net
+invested is money put into positions (buys, fees, transfers in at that day's
+value) less money taken out (sales, dividends, interest, transfers out); cash
+deposits are not holdings. `gain` is the range's change in value less the
+money put in. The last point equals the summary's value. Never stored.
+
 ## 10. Web app
 
 Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
@@ -183,7 +196,9 @@ prices stay visible.
 
 ### 10.1 Overview (`/`)
 
-Account filter, the total value with the day change, the result tiles (9.2), the
+Account filter, the total value with the day change and the chosen range's
+gain, the value chart (9.4) with 1M, YTD, 1Y and Max ranges and the net
+invested as a dashed line, the result tiles (9.2), the
 allocation with a choice of grouping, and the largest holdings. Empty states lead
 to adding an account, then a first transaction.
 

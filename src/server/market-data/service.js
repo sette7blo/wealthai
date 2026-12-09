@@ -43,6 +43,17 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     return map
   }
 
+  // Every asset's closes up to a day: Map assetId -> [[date, close]].
+  function closes(to = today()) {
+    const map = new Map()
+    for (const row of prices.allUntil(to)) {
+      const id = Number(row.asset_id)
+      if (!map.has(id)) map.set(id, [])
+      map.get(id).push([row.date, row.close])
+    }
+    return map
+  }
+
   async function refreshFx(errors) {
     const from = fxRates.lastDate() ?? earliestTradeDate() ?? daysAgo(30)
     try {
@@ -182,5 +193,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     if (!prices.remove(assetId, date)) throw httpError('No price on that day', 404)
   }
 
-  return { refresh, status, search, describe, quotes, fxTable, history, setPrice, removePrice }
+  return { refresh, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice }
 }
