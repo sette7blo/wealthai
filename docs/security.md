@@ -109,6 +109,18 @@ Not trusted:
 - Conversations are kept in the database and in backups until deleted. A
   `read` key may list and read them but not ask or delete (it would spend the
   owner's credit).
+- Fact sheets (instruction.md 9.13): only the document's text, the fund's
+  name and its symbol are sent; never amounts, units or holdings. A linked
+  fact sheet is fetched by the server from http(s) only, never with a user
+  name or password in the link, never from a private, loopback or link-local
+  address (checked on the address actually connected to, so a name cannot
+  point inside the network), with at most 3 redirects (each checked again),
+  20 seconds and 10 MB. An upload is 10 MB at most. The PDF reader keeps text
+  only: it runs nothing, decodes only Flate, ASCII85 and hex streams
+  (inflated output capped at 16 MB a stream and 64 MB a document), and stops
+  at 40 pages; an encrypted PDF is refused.
+  The proposal is shown for the owner to check; nothing is saved until they
+  save it.
 
 ---
 

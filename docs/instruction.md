@@ -61,6 +61,8 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   thesis ("why I own it", up to 2000 characters). Wealthai never estimates a
   value itself.
 - Watched (on the watchlist, 9.11) since a day, held or not.
+- An ETF or fund's split by sector and by country (9.13): percentages of the
+  fund, with the date they are as of and where they came from.
 - A coin's currency (what CoinGecko prices it in) can be changed while it has
   no transactions: its stored prices are dropped and fetched again in the new
   currency, and the value estimate, set in the old one, is cleared. A stock's
@@ -225,6 +227,10 @@ unrealized + realized + dividends + income.
 
 The value split by asset class, currency, account, country and sector, largest
 first, with each share. Assets without a country or sector count as "Not set".
+An ETF or fund with a saved split (9.13) is spread over it: each weight takes
+its part of the fund's value, and the part its weights leave out is "Not set".
+A split that adds up to a little over 100% (rounding, at most 101%) is scaled
+to 100%. Without a split a fund keeps its own country and sector, as a stock.
 
 ### 9.4 Value history
 
@@ -410,6 +416,32 @@ records nothing.
   asset), listed newest first, and deleted one by one or all at once. Each
   question reads the figures again.
 
+### 9.13 Fund fact sheets
+
+An ETF or fund has no sector or country of its own; its issuer's fact sheet
+says how it is split. The owner gives the fact sheet's link (a PDF or a web
+page) or uploads the PDF (10 MB at most) on the fund's page,
+`POST /api/assets/:id/fact-sheet` (JSON `{ url }`, or the PDF with
+`Content-Type: application/pdf`). The server fetches or reads it, keeps only
+its text (its own PDF reader: no dependency, no images, nothing run), and the
+Adviser returns sector weights in the 11 GICS names (anything else is
+"Other"), country weights, the date they are as of, and a note on anything
+uncertain. A fact sheet about another fund is refused (422).
+
+- Nothing is saved by reading. The proposal opens as an editable table; a
+  list that does not add up to 100% within a point is flagged; the owner
+  saves with `PUT /api/assets/:id/breakdown` (`{ asOf, source, sectors,
+  countries }`, rows of `{ name, weight }`). The same table can be typed by
+  hand with the Adviser off. `DELETE` clears it.
+- Names are kept one way: sectors as their GICS name ("Tech" is Information
+  Technology), countries as one name ("USA" is United States). A list over
+  101% is refused.
+- The split shows its as-of date and source; older than a year it is marked.
+- Needs the Adviser set up and on (9.12). Only the fact sheet's text and the
+  fund's name and symbol are sent, never amounts or holdings.
+- Out of scope: fetching fact sheets on a schedule or finding them, single
+  holdings inside the fund, fees.
+
 API: `GET /api/adviser/conversations` (optional `?focus=asset&id=4`),
 `POST` to start one (`{ focus: { kind, id } }`), `GET`/`DELETE` one by id,
 `DELETE` all; `POST /api/adviser/conversations/:id/messages` with
@@ -480,6 +512,12 @@ sheet filled in (`GET /api/income/assets/:id`).
 
 The header's star watches the asset or stops watching it (9.11). An asset
 not held but watched leads back to the Watchlist.
+
+An ETF or fund has a Sectors and countries section (9.13): its saved split as
+two share bars with their tables, the as-of date and source (marked when
+older than a year), and Edit and Clear; with the Adviser on, a link field and
+an Upload a PDF button read a fact sheet into the editor. Without a split it
+says the fund counts as Not set.
 
 ### 10.4 Activity (`/transactions`)
 

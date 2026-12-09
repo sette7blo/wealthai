@@ -2,8 +2,9 @@ import { readJsonBody, sendJson } from '../shared/http.js'
 
 const ASSET = /^\/api\/assets\/(\d+)$/
 const LOGO = /^\/api\/assets\/(\d+)\/logo$/
+const BREAKDOWN = /^\/api\/assets\/(\d+)\/breakdown$/
 
-export function createAssetRoutes(service) {
+export function createAssetRoutes(service, breakdowns) {
   async function handle(req, res, url) {
     if (url.pathname === '/api/assets') {
       if (req.method === 'GET') {
@@ -40,6 +41,18 @@ export function createAssetRoutes(service) {
         'Content-Security-Policy': "default-src 'none'"
       })
       res.end(req.method === 'HEAD' ? undefined : Buffer.from(data))
+      return true
+    }
+    const split = BREAKDOWN.exec(url.pathname)
+    if (split) {
+      const id = Number(split[1])
+      if (req.method === 'GET') sendJson(res, 200, { breakdown: breakdowns.getBreakdown(id) })
+      else if (req.method === 'PUT') sendJson(res, 200, { breakdown: breakdowns.saveBreakdown(id, await readJsonBody(req)) })
+      else if (req.method === 'DELETE') {
+        breakdowns.deleteBreakdown(id)
+        res.writeHead(204)
+        res.end()
+      } else sendJson(res, 405, { error: 'Method not allowed' })
       return true
     }
     const match = ASSET.exec(url.pathname)

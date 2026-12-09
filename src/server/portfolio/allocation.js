@@ -18,16 +18,35 @@ function group(entries) {
     .sort((a, b) => b.valueBase - a.valueBase)
 }
 
-// holdings: [{ asset, valueBase, accounts: [{ accountId, valueBase }] }]; accounts: id -> name
-export function allocation(holdings, accountNames) {
+// A fund's value over its saved split: each weight's part of the value, and
+// what the weights do not cover left "Not set". A split of a little over 100%
+// (rounding) is scaled down to 100%.
+function spread(value, weights, notSet) {
+  const total = weights.reduce((sum, entry) => sum + entry.weight, 0)
+  const scale = total > 100 ? 100 / total : 1
+  const parts = weights.map((entry) => ({ key: entry.name, label: entry.name, value: value * entry.weight * scale / 100 }))
+  const covered = Math.min(total, 100) / 100
+  if (covered < 1) parts.push({ ...notSet, value: value * (1 - covered) })
+  return parts
+}
+
+// holdings: [{ asset, valueBase, accounts: [{ accountId, valueBase }] }];
+// accounts: id -> name; breakdowns: asset id -> { sectors, countries }.
+export function allocation(holdings, accountNames, breakdowns = new Map()) {
   const valued = holdings.filter((holding) => Number.isFinite(holding.valueBase) && holding.valueBase > 0)
   const by = (pick) => group(valued.map((holding) => ({ ...pick(holding), value: holding.valueBase })))
+  // Cash has no country or sector; it is its own slice, not "Not set".
+  const split = (field, list) => group(valued.flatMap(({ asset, valueBase }) => {
+    if (asset.kind === 'cash') return [{ ...CASH_SLICE, value: valueBase }]
+    const notSet = { key: asset[field] ?? '', label: asset[field] ?? 'Not set' }
+    const weights = breakdowns.get(asset.id)?.[list]
+    return weights?.length ? spread(valueBase, weights, { key: '', label: 'Not set' }) : [{ ...notSet, value: valueBase }]
+  }))
   return {
     kind: by(({ asset }) => ({ key: asset.kind, label: KIND_LABELS[asset.kind] ?? asset.kind })),
     currency: by(({ asset }) => ({ key: asset.currency, label: asset.currency })),
-    // Cash has no country or sector; it is its own slice, not "Not set".
-    country: by(({ asset }) => (asset.kind === 'cash' ? CASH_SLICE : { key: asset.country ?? '', label: asset.country ?? 'Not set' })),
-    sector: by(({ asset }) => (asset.kind === 'cash' ? CASH_SLICE : { key: asset.sector ?? '', label: asset.sector ?? 'Not set' })),
+    country: split('country', 'countries'),
+    sector: split('sector', 'sectors'),
     account: group(valued.flatMap((holding) => holding.accounts
       .filter((entry) => Number.isFinite(entry.valueBase) && entry.valueBase > 0)
       .map((entry) => ({ key: String(entry.accountId), label: accountNames.get(entry.accountId) ?? 'Account', value: entry.valueBase }))))

@@ -19,7 +19,7 @@ function finiteOrNull(value) {
   return Number.isFinite(value) ? value : null
 }
 
-export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map(), companyFigures = () => new Map(), earningsDates = () => new Map() }) {
+export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map(), companyFigures = () => new Map(), earningsDates = () => new Map(), breakdowns = () => new Map() }) {
   function compute({ accountId = null } = {}) {
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const base = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
@@ -150,7 +150,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
         asset: { kind: 'cash', currency: entry.currency, country: null, sector: null },
         valueBase: entry.valueBase,
         accounts: [{ accountId: entry.accountId, valueBase: entry.valueBase }]
-      }))], names),
+      }))], names, breakdowns()),
       warnings: [...warnings].sort(),
       names
     }
