@@ -135,6 +135,34 @@ export interface History {
   warnings: string[]
 }
 
+export type PeriodGroup = 'year' | 'quarter' | 'month'
+
+export interface PeriodFigures {
+  // "2026", "2026-Q2", "2026-05", or "total".
+  period: string
+  // Sales less standalone fees, as in the summary.
+  realized: number
+  dividendsGross: number
+  withheld: number
+  dividends: number
+  // Interest and rewards.
+  income: number
+  tradingFees: number
+  accountFees: number
+  fees: number
+}
+
+export interface Periods {
+  baseCurrency: string
+  currency: string
+  group: PeriodGroup
+  from: string | null
+  to: string | null
+  periods: Array<PeriodFigures & { assets: Array<{ asset: Asset | null, realized: number }> }>
+  totals: PeriodFigures
+  warnings: string[]
+}
+
 export interface AccountFigures extends Account {
   valueBase: number
   costBase: number
@@ -216,6 +244,8 @@ export const commitImport = (accountId: number, csv: string): Promise<{ added: n
 
 export const getSummary = (account?: number | null): Promise<Summary> => request(`/api/portfolio/summary${query({ account })}`)
 export const getHistory = (range: HistoryRange, account?: number | null): Promise<History> => request(`/api/portfolio/history${query({ range, account })}`)
+export const getPeriods = (filter: { group: PeriodGroup, from?: string | null, to?: string | null, account?: number | null }): Promise<Periods> =>
+  request(`/api/portfolio/periods${query({ group: filter.group, from: filter.from, to: filter.to, account: filter.account })}`)
 export const getHoldings = (filter: { account?: number | null, closed?: boolean } = {}): Promise<{ baseCurrency: string, currency: string, asOf: string | null, holdings: Holding[], closed: Holding[], warnings: string[] }> =>
   request(`/api/portfolio/holdings${query({ account: filter.account, closed: filter.closed ? 1 : null })}`)
 export const getAccountFigures = (): Promise<{ baseCurrency: string, accounts: AccountFigures[] }> => request('/api/portfolio/accounts')

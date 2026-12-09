@@ -198,6 +198,17 @@ range, each day's net flow and the closing value (Newton, with bisection when
 it strays), as a yearly rate when money was at work for a year or more
 (`annualised: true`), otherwise over that time.
 
+### 9.6 Results by period
+
+`GET /api/portfolio/periods?group=year|quarter|month&from=&to=&account=` groups
+what happened in each period, newest first: realized (sales after their fees,
+less standalone fees, with each asset's part), dividends gross, withheld and
+received, interest and rewards, trading fees and account fees. Every event is
+in the reporting currency at its own day's rate. All transactions are replayed
+so costs carry over, but only events from `from` to `to` count. Periods with
+nothing in them are left out. The totals equal the summary's: realized,
+dividends, withheld, income, and fees + withheld = the summary's fees.
+
 ## 10. Web app
 
 Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
@@ -238,6 +249,13 @@ edit, archive or delete one.
 
 Base currency, prices and rates (last run, errors, refresh now), privacy,
 appearance, API keys (read only or full access), backup and restore, about.
+
+### 10.7 Results (`/results`)
+
+Reached from the Overview's results. The periods (9.6) as a table with an
+account filter, year, quarter or month, and an optional date range; opening a
+period shows each asset's realized result, the dividends and the fees split.
+Export CSV downloads the table as shown.
 
 ## 11. API keys
 

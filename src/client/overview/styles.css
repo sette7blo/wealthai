@@ -49,3 +49,29 @@
 .overview-return[aria-expanded='true'] { border-color: var(--color-border-strong); background: var(--color-utility); }
 .overview-return-label, .overview-return-unit { color: var(--color-muted); }
 .overview-returns-hint { margin: 6px 0 0; }
+.overview-results { display: grid; gap: 12px; }
+
+.results { display: grid; gap: var(--space-5); }
+.results-filters { display: grid; gap: 4px; }
+.results-dates { display: flex; flex-wrap: wrap; gap: 12px; }
+.results-dates .field { min-width: 160px; }
+.results-table tfoot th, .results-table tfoot td { padding: 12px 10px; border-top: var(--border-subtle); font-weight: var(--weight-bold); text-align: right; }
+.results-table tfoot th { padding-left: 0; text-align: left; }
+.results-table tbody th { padding: 12px 10px 12px 0; text-align: left; border-bottom: var(--border-subtle); font-weight: var(--weight-medium); }
+.results-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
+.results-toggle::before { content: ''; width: 6px; height: 6px; border-right: 2px solid var(--color-muted); border-bottom: 2px solid var(--color-muted); transform: rotate(-45deg); transition: transform 0.15s; }
+.results-toggle[aria-expanded='true']::before { transform: rotate(45deg); }
+.results-table tbody tr.results-extra { cursor: default; }
+.results-table tbody tr.results-extra:hover td { background: none; }
+.results-table tbody tr.results-extra td { padding: 4px 0 16px; text-align: left; }
+.results-detail { display: grid; gap: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--color-utility-soft); }
+@media (min-width: 760px) { .results-detail { grid-template-columns: 1.4fr 1fr 1fr; } }
+.results-detail h3 { margin: 0 0 6px; font-size: var(--text-meta); color: var(--color-muted); font-weight: var(--weight-medium); }
+.results-detail ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.results-detail li { display: flex; justify-content: space-between; gap: 12px; }
+.results-detail p { margin: 0; }
+.results-panel > .field-hint { margin: 12px 0 0; }
+.results-table tbody tr:hover th { background: var(--color-utility-soft); }
+.results-table tfoot th { border-bottom: 0; }
+@media (max-width: 599px) { .results-table .col-wide { display: none; } }
+.results-table tfoot th { color: var(--color-text); }
