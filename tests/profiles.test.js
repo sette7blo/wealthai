@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { listing, parseNasdaq, parseWikidata, wikidataQuery } from '../src/server/market-data/profiles.js'
+import { createProfileProvider, listing, parseNasdaq, parseTmxProfile, parseWikidata, wikidataQuery } from '../src/server/market-data/profiles.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const row = (item, values = {}) => ({ item: { value: item }, ...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { value }])) })
@@ -90,4 +90,18 @@ test('an unknown sector from a source is kept and named in the status', () => {
     assert.ok(status.errors.some((error) => error.symbol === 'AAPL' && /Unknown sector "Miscellaneous"/.test(error.message)))
     assert.equal((await ok('GET', `/api/assets/${aapl.id}`)).asset.sector, 'Miscellaneous')
   })
+})
+
+test('a TSX share Wikidata does not know takes its sector and site from TMX', async () => {
+  assert.deepEqual(parseTmxProfile({ data: { getQuoteBySymbol: { sector: 'Consumer Discretionary', website: 'https://www.transat.com' } } }), { sector: 'Consumer Discretionary', website: 'transat.com' })
+  assert.deepEqual(parseTmxProfile({ data: { getQuoteBySymbol: { sector: '', website: null } } }), { sector: null, website: null })
+  const asked = []
+  const fetchImpl = async (url, init) => {
+    asked.push(url.includes('wikidata') ? 'wikidata' : url.includes('tmx') ? `tmx ${JSON.parse(init.body).query.match(/symbol: "([^"]+)"/)[1]}` : url)
+    const body = url.includes('wikidata') ? { results: { bindings: [] } } : { data: { getQuoteBySymbol: { sector: 'Consumer Discretionary', website: 'https://www.transat.com' } } }
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+  const profile = await createProfileProvider(fetchImpl).lookup({ provider: 'yahoo', kind: 'stock', provider_id: 'TRZ.TO', isin: null })
+  assert.deepEqual(profile, { country: null, sector: 'Consumer Discretionary', website: 'transat.com' })
+  assert.deepEqual(asked, ['wikidata', 'tmx TRZ'])
 })

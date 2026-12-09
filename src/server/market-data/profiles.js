@@ -1,7 +1,10 @@
 // Company profile for a stock: its country and website from Wikidata (by ISIN,
 // or by ticker on the exchange its Yahoo suffix names) and its sector from
-// Nasdaq's company profile (by its US ticker; its site when Wikidata has none). Both are free and keyless. Nasdaq knows
-// only US listings, so a share listed only abroad gets its country alone.
+// Nasdaq's company profile (by its US ticker; its site when Wikidata has none).
+// A TSX or TSX Venture share Nasdaq does not know takes its sector and site
+// from TMX Money. All free and keyless. A listing says nothing of the
+// country, so TMX gives none.
+import { eventSource } from './events.js'
 import { fetchJson } from './fetch-json.js'
 
 // Wikidata asks for a client name that says what is calling.
@@ -99,7 +102,19 @@ export function parseNasdaq(answer) {
   return { sector: value('Sector'), website: site ? mainHost([/^https?:\/\//i.test(site) ? site : `https://${site}`]) : null }
 }
 
+export function parseTmxProfile(answer) {
+  const quote = answer?.data?.getQuoteBySymbol
+  const text = (value) => typeof value === 'string' && value.trim() ? value.trim() : null
+  const site = text(quote?.website)
+  return { sector: text(quote?.sector), website: site ? mainHost([/^https?:\/\//i.test(site) ? site : `https://${site}`]) : null }
+}
+
 export function createProfileProvider(fetchImpl = fetch) {
+  async function tmx(ticker) {
+    const query = `{ getQuoteBySymbol(symbol: ${JSON.stringify(ticker)}, locale: "en") { sector website } }`
+    return parseTmxProfile(await fetchJson(fetchImpl, 'TMX Money', 'https://app-money.tmx.com/graphql', { ...AGENT, 'Content-Type': 'application/json' }, { method: 'POST', body: JSON.stringify({ query }) }))
+  }
+
   async function wikidata(asset, ticker) {
     const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(wikidataQuery(asset))}`
     return parseWikidata(await fetchJson(fetchImpl, 'Wikidata', url, { ...AGENT, Accept: 'application/sparql-results+json' }), ticker)
@@ -125,6 +140,11 @@ export function createProfileProvider(fetchImpl = fetch) {
       })
       site ??= profile.website
       if (profile.sector) return { country, sector: profile.sector, website: site }
+    }
+    const where = eventSource(asset)
+    if (where?.source === 'tmx') {
+      const profile = await tmx(where.ticker)
+      return { country, sector: profile.sector, website: site ?? profile.website }
     }
     return { country, sector: null, website: site }
   }
