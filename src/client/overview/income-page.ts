@@ -84,7 +84,7 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
     span: (context.query.get('span') === 'past' ? 'past' : 'upcoming') as Span
   }
   const body = el('div', { class: 'income' }, loadingRegion('Loading income', 'income', skeleton({ height: 160 }), skeleton({ height: 320 })))
-  main.append(pageHeading(context, { title: 'Income', eyebrow: privacyOn() ? 'Amounts hidden' : 'Dividends and earnings', back: { href: '/', label: 'Overview' } }), body)
+  main.append(pageHeading(context, { title: 'Income', eyebrow: privacyOn() ? 'Amounts hidden' : 'Dividends and earnings' }), body)
 
   const url = (): string => {
     const params = new URLSearchParams()
