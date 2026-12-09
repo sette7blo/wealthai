@@ -5,6 +5,8 @@ import { PRIMARY_ROUTES, primaryRouteFor } from './routes.js'
 const ROUTE_ICONS: Record<string, IconName> = {
   '/': 'overview',
   '/holdings': 'holdings',
+  '/watchlist': 'star',
+  '/income': 'income',
   '/transactions': 'activity',
   '/accounts': 'accounts',
   '/settings': 'settings'
@@ -22,8 +24,9 @@ export function brandMark(): HTMLElement {
   return el('span', { class: 'brand-mark', 'aria-hidden': 'true' }, icon(ICONS.bars, 18))
 }
 
-// Two navigations from one list: a sidebar on wide screens (Settings at its
-// foot) and a bottom bar on phones (Settings is the top bar's gear there).
+// Two navigations from one list: a sidebar on wide screens (set-up pages at
+// its foot) and a bottom bar of five on phones (Settings is the top bar's
+// gear there, and Accounts is reached from Settings).
 export function createNavigation(): Navigation {
   const links: Array<{ path: string, link: HTMLAnchorElement }> = []
 
@@ -35,14 +38,14 @@ export function createNavigation(): Navigation {
     return element
   }
 
-  const main = PRIMARY_ROUTES.filter((route) => route.path !== '/settings')
-  const settings = PRIMARY_ROUTES.find((route) => route.path === '/settings')
+  const main = PRIMARY_ROUTES.filter((route) => !route.setup)
+  const setup = PRIMARY_ROUTES.filter((route) => route.setup)
   const sidebarTools = el('div', { class: 'sidebar-tools' })
   const sidebar = el('aside', { class: 'app-sidebar' },
     el('a', { href: '/', class: 'sidebar-brand', 'aria-label': 'Wealthai, go to Overview' }, brandMark(), el('strong', { text: 'Wealthai' })),
     el('nav', { class: 'sidebar-nav', 'aria-label': 'Main' }, ...main.map((route) => link(route.path, route.label))),
     el('div', { class: 'sidebar-foot' }, sidebarTools,
-      settings ? el('nav', { class: 'sidebar-nav sidebar-nav--foot', 'aria-label': 'Settings' }, link(settings.path, settings.label)) : null))
+      el('nav', { class: 'sidebar-nav sidebar-nav--foot', 'aria-label': 'Set-up' }, ...setup.map((route) => link(route.path, route.label)))))
   const bottom = el('nav', { class: 'bottom-nav', 'aria-label': 'Main' }, ...main.map((route) => link(route.path, route.label)))
 
   function update(path: string): void {

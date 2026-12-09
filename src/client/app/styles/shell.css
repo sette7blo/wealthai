@@ -70,7 +70,7 @@
   inset: auto 0 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   min-height: calc(var(--nav-height) + env(safe-area-inset-bottom));
   padding: 6px 6px env(safe-area-inset-bottom);
   border-top: var(--border-subtle);
@@ -80,6 +80,8 @@
 }
 .bottom-nav .nav-link { flex-direction: column; justify-content: center; gap: 3px; min-height: 52px; font-size: var(--text-caption); line-height: 1; }
 .bottom-nav .nav-link--active { font-weight: var(--weight-bold); }
+.bottom-nav .nav-link-icon { width: min(54px, 100%); }
+.bottom-nav .nav-link-label { white-space: nowrap; letter-spacing: -0.01em; }
 .bottom-nav .nav-link--active .nav-link-icon { background: color-mix(in srgb, var(--color-text) 10%, transparent); }
 
 .app-sidebar { display: none; }

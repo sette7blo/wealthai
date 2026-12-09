@@ -359,7 +359,11 @@ when the whole portfolio is shown.
 
 ## 10. Web app
 
-Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
+Five destinations, in this order: Overview, Holdings, Watchlist, Income,
+Activity. On wide screens they fill a sidebar, with Accounts and Settings in
+its lower group; on phones they are the bottom bar (five tabs fit from 320px
+wide), Settings is the top bar's gear and Accounts is the first entry in
+Settings. An asset page belongs to Holdings, Results to the Overview. A privacy switch in the sidebar
 (and the phone top bar) hides amounts and units as dots; percentages and market
 prices stay visible.
 
@@ -429,7 +433,7 @@ Export CSV downloads the table as shown.
 
 ### 10.8 Income (`/income`)
 
-Reached from the Overview's income. Each paying holding's yield, yield on
+A main destination, also linked from the Overview's income. Each paying holding's yield, yield on
 cost, next 12 months and next payment, with the total; then the calendar
 (9.8) by month, upcoming or the past year, with an account filter. Watched
 assets' dates carry a "Watching" mark and show the amount per unit only.
