@@ -14,6 +14,12 @@ export function select(options: Array<[string, string]>, value: string): HTMLSel
   return element
 }
 
+// The 11 GICS sectors, as the server stores them (src/server/shared/sectors.js).
+export const SECTORS = [
+  'Communication Services', 'Consumer Discretionary', 'Consumer Staples', 'Energy', 'Financials',
+  'Health Care', 'Industrials', 'Information Technology', 'Materials', 'Real Estate', 'Utilities'
+]
+
 export function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong.'
 }
@@ -23,7 +29,8 @@ export function openEditAsset(asset: Asset, onSaved: (asset: Asset) => void): vo
   const kind = select(ASSET_KINDS, asset.kind)
   const isin = el('input', { class: 'input', value: asset.isin ?? '', maxlength: 12, placeholder: 'IE00BK5BQT80' })
   const country = el('input', { class: 'input', value: asset.country ?? '', maxlength: 60, placeholder: 'United States' })
-  const sector = el('input', { class: 'input', value: asset.sector ?? '', maxlength: 60, placeholder: 'Technology' })
+  const sectorNames = asset.sector && !SECTORS.includes(asset.sector) ? [...SECTORS, asset.sector] : SECTORS
+  const sector = select([['', 'Not set'], ...sectorNames.map((name): [string, string] => [name, name])], asset.sector ?? '')
   const website = el('input', { class: 'input', value: asset.website ?? '', maxlength: 120, placeholder: 'amazon.com', inputmode: 'url', autocapitalize: 'off', spellcheck: 'false' })
   const message = el('p', { class: 'field-error', role: 'alert' })
   const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save' })

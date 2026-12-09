@@ -4,6 +4,7 @@
 import { createAssetRepository } from '../db/repositories/assets.js'
 import { currencyCode, oneOf, text } from '../shared/fields.js'
 import { httpError } from '../shared/http.js'
+import { normaliseSector } from '../shared/sectors.js'
 
 export const ASSET_KINDS = ['stock', 'etf', 'crypto', 'fund', 'bond', 'commodity', 'other']
 export const PROVIDERS = ['yahoo', 'coingecko', 'manual']
@@ -45,7 +46,7 @@ function details(input, current = {}) {
   return {
     isin: input.isin === undefined ? current.isin ?? null : text(input.isin, 'isin', { max: 12 })?.toUpperCase() ?? null,
     country: input.country === undefined ? current.country ?? null : text(input.country, 'country', { max: 60 }),
-    sector: input.sector === undefined ? current.sector ?? null : text(input.sector, 'sector', { max: 60 }),
+    sector: input.sector === undefined ? current.sector ?? null : normaliseSector(text(input.sector, 'sector', { max: 60 })),
     website: input.website === undefined ? current.website ?? null : (() => {
       const host = websiteHost(input.website)
       if (host === undefined) throw httpError('website must be a site address, like amazon.com', 400)
@@ -119,7 +120,7 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
   }
 
   const unprofiled = () => repository.unprofiled()
-  const fillProfile = (id, profile) => repository.fillProfile(id, profile)
+  const fillProfile = (id, profile) => repository.fillProfile(id, { ...profile, sector: normaliseSector(profile.sector) })
   const unlogoed = () => repository.unlogoed()
   const saveLogo = (id, logo) => repository.saveLogo(id, logo)
 

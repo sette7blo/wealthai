@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+
+- Sectors use the 11 GICS names everywhere: names from the sources are translated (Finance becomes Financials, Technology becomes Information Technology), stored sectors are converted once on upgrade, and the edit sheet offers them as a menu.
+
 ## [v0.2.0] - 2026-12-09
 
 ### Added

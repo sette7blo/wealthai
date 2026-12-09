@@ -1,5 +1,6 @@
 // Ordered, append-only list. Never edit a released migration: add a new one.
 // Each runs once inside a transaction and is recorded in schema_migrations.
+import { normaliseSector } from '../shared/sectors.js'
 export const MIGRATIONS = [
   {
     version: 1,
@@ -162,6 +163,20 @@ export const MIGRATIONS = [
           requested_from TEXT NOT NULL
         )
       `)
+    }
+  },
+  {
+    version: 7,
+    name: 'gics sectors',
+    up(db) {
+      // Sectors from every source, and known names typed by hand, become the
+      // 11 GICS names; anything else is kept as typed.
+      const rows = db.prepare('SELECT id, sector FROM assets WHERE sector IS NOT NULL').all()
+      const update = db.prepare('UPDATE assets SET sector = ? WHERE id = ?')
+      for (const row of rows) {
+        const sector = normaliseSector(row.sector)
+        if (sector !== row.sector) update.run(sector, row.id)
+      }
     }
   }
 ]

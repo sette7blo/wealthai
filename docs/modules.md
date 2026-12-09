@@ -9,7 +9,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Wiring | `src/server/app.js`, `index.js` | `createApp`, `defaultProviders` | |
 | Config | `src/server/config/` | `loadConfig`, `getCapabilities` | configuration.md |
 | Database | `src/server/db/` | `openDatabase`, `MIGRATIONS`, `inTransaction`, `repositories/*` | |
-| Shared | `src/server/shared/` | `http.js` (errors, JSON, same-origin), `fields.js` (input checks), `static-client.js` | |
+| Shared | `src/server/shared/` | `http.js` (errors, JSON, same-origin), `fields.js` (input checks), `sectors.js` (the GICS sector list and its aliases), `static-client.js` | |
 | Profile | `src/server/profile/` | `createProfileService`: `getProfile`, `updateProfile` | instruction.md 3 |
 | Accounts | `src/server/accounts/` | `createAccountService`, `toAccount`, `ACCOUNT_KINDS` | 4 |
 | Assets | `src/server/assets/` | `createAssetService`, `toAsset` | 5 |
