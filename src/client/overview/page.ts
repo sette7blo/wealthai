@@ -1,8 +1,6 @@
 // Overview: what the portfolio is worth, what it has made and how it is
 // spread. instruction.md 10.1.
 import type { PageContext } from '../app/pages.js'
-import { assetMark } from '../shared/asset-mark.js'
-import { allocationChart } from '../shared/charts.js'
 import { el } from '../shared/dom.js'
 import { amount, infoButton, pct, statTile, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
@@ -10,13 +8,12 @@ import { money, percent, privacyOn, shortDate, tone } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { getProfile, getSummary, getYears, listAccounts, type Account, type AllocationKey, type Summary, type Years } from '../shared/wealth-api.js'
+import { getProfile, getSummary, getYears, listAccounts, type Account, type Summary, type Years } from '../shared/wealth-api.js'
+import { businessesPanel } from './businesses.js'
 import { incomePanel } from './income.js'
+import { ownedPanel } from './owned.js'
 import { valuePanel } from './value-chart.js'
 import { yearsPanel } from './years.js'
-
-const ALLOCATIONS: Array<[AllocationKey, string]> = [['kind', 'Asset class'], ['account', 'Account'], ['currency', 'Currency'], ['country', 'Country'], ['sector', 'Sector']]
-let lastAllocation: AllocationKey = 'kind'
 
 // Each figure once: the value, the day's change (not in the long view), the
 // total return, and the yearly return since the start next to the
@@ -70,37 +67,6 @@ function stats(data: Summary): HTMLElement {
       s.costBase > 0 ? `, ${percent(s.feesBase / s.costBase)} of what you hold cost` : '', '.'))
 }
 
-function allocationPanel(data: Summary): HTMLElement {
-  const holder = el('div')
-  const draw = (key: AllocationKey): void => {
-    lastAllocation = key
-    const slices = data.allocation[key]
-    holder.replaceChildren(slices.length
-      ? allocationChart(slices, data.currency, `Allocation by ${ALLOCATIONS.find(([k]) => k === key)?.[1].toLowerCase()}`)
-      : el('p', { class: 'muted', text: 'Nothing valued yet.' }))
-    if ((key === 'country' || key === 'sector') && slices.some((slice) => slice.key === '')) {
-      holder.append(el('p', { class: 'field-hint', text: `Set ${key === 'country' ? 'a country' : 'a sector'} on each asset's page to fill this in.` }))
-    }
-  }
-  draw(lastAllocation)
-  return el('section', { class: 'panel overview-alloc' },
-    el('div', { class: 'panel-head' }, el('h2', { text: 'Allocation' })),
-    choiceGroup('Group by', ALLOCATIONS, lastAllocation, (value) => draw(value as AllocationKey)),
-    holder)
-}
-
-function topHoldings(data: Summary): HTMLElement {
-  const rows = data.holdings.map((holding) => el('li', {},
-    el('a', { class: 'top-holding', href: `/assets/${holding.asset.id}` },
-      el('span', { class: 'asset-line' }, assetMark(holding.asset, 'small'), el('span', { class: 'asset-cell' }, el('strong', { text: holding.asset.symbol }), el('small', { text: holding.asset.name }))),
-      el('span', { class: 'top-holding-figures' },
-        el('span', { class: 'num', text: money(holding.valueBase, data.currency) }),
-        el('span', { class: 'cell-sub' }, pct(holding.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null, { signed: true, toned: true }), ` · ${percent(holding.weight ?? null)}`)))))
-  return el('section', { class: 'panel overview-top' },
-    el('div', { class: 'panel-head' }, el('h2', { text: 'Largest holdings' }), el('a', { class: 'button button--small button--quiet', href: '/holdings', text: 'All holdings' })),
-    el('ul', { class: 'top-holdings' }, ...rows))
-}
-
 function accountFilter(accounts: Account[], current: number | null, onChange: (id: number | null) => void): HTMLElement | null {
   const open = accounts.filter((account) => !account.archived)
   if (open.length < 2) return null
@@ -128,6 +94,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
       const longView = profile.longView
       const value = valuePanel(account, { longView })
       const years = yearsPanel(yearData)
+      const incomeOptions = { account, accounts, baseCurrency: data.baseCurrency }
       body.replaceChildren(
         accountFilter(accounts, account, (id) => {
           account = id
@@ -135,12 +102,11 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
         }) ?? '',
         warningsNote(data.warnings) ?? '',
         hero(data, yearData, account !== null, longView),
-        // The long view puts the years first.
-        ...(longView ? [years, value] : [value]),
-        stats(data),
-        longView ? '' : years,
-        incomePanel(context, { account, accounts, baseCurrency: data.baseCurrency }),
-        el('div', { class: 'overview-columns' }, allocationPanel(data), topHoldings(data)))
+        // The long view: the record first, then the businesses, then results.
+        ...(longView
+          ? [years, value, businessesPanel(account), incomePanel(context, incomeOptions), stats(data)]
+          : [value, stats(data), years, businessesPanel(account), incomePanel(context, incomeOptions)]),
+        ownedPanel(data))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The portfolio could not be loaded.', load)))
   }
   load()

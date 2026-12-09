@@ -79,6 +79,11 @@ test('the owner view shows figures, look-through earnings, the estimate and the 
     const look = await ok('GET', `/api/portfolio/look-through?account=${account.id}`)
     assert.ok(close(look.earningsBase, 10))
     assert.equal(look.covered, 1)
+    // 10 shares at 20: 200 of value earning 10; the 2025 return on equity and debt.
+    assert.ok(close(look.valueBase, 200) && close(look.earningsYield, 0.05))
+    assert.ok(close(look.returnOnEquity, 0.2) && close(look.debtToEquity, 0.4))
+    assert.equal(look.dividendsBase, 0)
+    assert.equal(look.kept, 1)
 
     const cleared = (await ok('PATCH', `/api/assets/${aapl.id}`, { valueEstimate: null, thesis: '' })).asset
     assert.deepEqual([cleared.valueEstimate, cleared.valueEstimateDate, cleared.thesis], [null, null, null])
@@ -100,5 +105,20 @@ test('a stock without figures says so; a failing source is reported and tried ag
     fail.delete('financials')
     await server.refreshMarketData()
     assert.equal((await ok('GET', `/api/portfolio/assets/${aapl.id}/owner`)).figures.source, 'nasdaq')
+  })
+})
+
+test('the look-through counts the dividends of the last year as paid out', () => {
+  const dividends = { AAPL: [{ exDate: '2026-03-10', amount: 0.25, currency: 'USD' }, { exDate: '2025-03-10', amount: 9, currency: 'USD' }] }
+  const providers = fakeProviders({ dividends, closes: { AAPL: [{ date: '2026-01-05', close: 15 }, { date: '2026-12-08', close: 20 }] }, financials: { AAPL: US } })
+  return withApp({ providers }, async ({ ok, server }) => {
+    const account = (await ok('POST', '/api/accounts', { name: 'Broker', currency: 'USD' })).account
+    const aapl = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'AAPL' })).asset
+    await ok('POST', '/api/transactions', { accountId: account.id, assetId: aapl.id, type: 'buy', date: '2026-01-05', quantity: 10, price: 15 })
+    await server.refreshMarketData()
+    const look = await ok('GET', `/api/portfolio/look-through?account=${account.id}`)
+    // 0.25 a share in the last year on 10 shares, of 10 earned: a quarter paid out.
+    assert.ok(close(look.dividendsBase, 2.5))
+    assert.ok(close(look.kept, 0.75))
   })
 })

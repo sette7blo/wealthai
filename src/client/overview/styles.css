@@ -33,13 +33,12 @@
 .overview-hero-record .muted { color: var(--color-muted); font-weight: var(--weight-regular); }
 .overview-hero-bench { white-space: nowrap; }
 
-.overview-columns { display: grid; gap: var(--space-5); align-items: start; }
-@media (min-width: 960px) {
-  .overview-columns { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
-}
 .top-holdings { display: grid; margin: 0; padding: 0; list-style: none; }
 .top-holdings li + li { border-top: var(--border-subtle); }
-.top-holding { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+.top-holding { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+.top-holding-weight { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--color-utility); overflow: hidden; }
+.top-holding-weight span { display: block; height: 100%; border-radius: 2px; background: var(--color-accent); opacity: 0.55; }
+.overview-owned .choice-group legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .top-holding:hover .asset-cell strong { text-decoration: underline; }
 .top-holding-figures { display: grid; justify-items: end; gap: 2px; font-weight: var(--weight-medium); }
 
@@ -84,7 +83,9 @@
 @media (max-width: 599px) { .results-table .col-wide, .income-table .col-wide { display: none; } }
 .results-table tfoot th { color: var(--color-text); }
 
-.overview-income .stat-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.overview-income-line { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; color: var(--color-muted); }
+.overview-income-line strong { color: var(--color-text); }
+.overview-businesses .stat-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .income-suggestions { display: grid; gap: 6px; margin-top: 16px; }
 .income-suggestions h3 { margin: 0; font-size: var(--text-title); }
 .income-suggestions ul { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -115,4 +116,8 @@
 @media (max-width: 599px) {
   .years-table th, .years-table td { padding-left: 4px; padding-right: 4px; font-size: var(--text-meta); }
   .years-table th:first-child { padding-left: 0; }
+}
+@media (max-width: 599px) {
+  .overview-businesses .stat-grid, .overview-results .stat-grid { grid-template-columns: 1fr 1fr; }
+  .overview-businesses .stat-tile:first-child { grid-column: 1 / -1; }
 }
