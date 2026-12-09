@@ -15,6 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Value over time: a chart on the Overview with 1M, YTD, 1Y and Max ranges, the money put in as a dashed line, and the range's gain next to today's change. Also at `GET /api/portfolio/history`.
 - Time-weighted and money-weighted returns for each range, for the whole portfolio or one account.
 - Results by period: realized results per asset, dividends (gross, withheld, received), interest and fees per year, quarter or month, or between two dates, with a CSV export. Also at `GET /api/portfolio/periods`.
+- Cash per account: turn on Track cash and the account's cash, replayed from its deposits, trades, income and fees, counts in the value, the chart, the allocation and the returns.
 
 ## [v0.1.0] - 2026-12-09
 

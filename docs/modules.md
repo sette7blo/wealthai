@@ -15,7 +15,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Assets | `src/server/assets/` | `createAssetService`, `toAsset` | 5 |
 | Market data | `src/server/market-data/` | `createMarketDataService` (`refresh`, `quotes`, `fxTable`, `setPrice`), providers `yahoo.js`, `coingecko.js`, `frankfurter.js`, `profiles.js` (Wikidata country and website, Nasdaq sector), `logos.js` (site icons, coin images), pure `fx.js` | 6 |
 | Transactions | `src/server/transactions/` | `createTransactionService`; pure `ledger.js` (`replay`), `validation.js`, `csv.js`, `import.js` | 7, 8 |
-| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history`, `periods`); pure `allocation.js`, `history.js`, `returns.js`, `periods.js` | 9 |
+| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history`, `periods`); pure `allocation.js`, `history.js`, `returns.js`, `periods.js`, `cash.js` | 9 |
 | Backup | `src/server/backup/` | `createBackupService` | security.md 9 |
 | Auth | `src/server/auth/` | `createAuthService`, `authenticate` | 11 |
 

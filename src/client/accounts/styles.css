@@ -12,3 +12,4 @@
 .account-figures .stat-value { overflow-wrap: anywhere; }
 .account-base { font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
 .account-card--archived { opacity: 0.7; }
+.account-figures--cash { grid-template-columns: repeat(3, minmax(0, 1fr)); }

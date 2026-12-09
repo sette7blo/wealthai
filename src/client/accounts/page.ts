@@ -19,10 +19,14 @@ function openAccountSheet(baseCurrency: string, existing: Account | null, onSave
   const method = select([['average', 'Average cost'], ['fifo', 'First in, first out']], existing?.costMethod ?? 'average')
   const notes = el('input', { class: 'input', maxlength: 1000, value: existing?.notes ?? '' })
   const archived = el('input', { type: 'checkbox', checked: existing?.archived ?? false })
+  const trackCash = el('input', { type: 'checkbox', checked: existing?.trackCash ?? false })
   const message = el('p', { class: 'field-error', role: 'alert' })
   const form = el('form', { class: 'form-grid', id: 'account-form' },
     field('Name', name, undefined, true), field('Kind', kind), field('Currency', currency, 'Cash moves default to it.'),
     field('Cost method', method, 'How a sale picks the cost of the units sold. Average suits most brokers in Europe; FIFO is required for tax in some countries.', true),
+    el('div', { class: 'field field--wide' },
+      el('label', { class: 'check' }, trackCash, el('span', { text: 'Track cash' })),
+      el('span', { class: 'field-hint', text: 'Deposits add cash; buys and fees take from it; sales, dividends and interest add to it. Cash counts in the value and returns. Record a deposit for the cash you start with.' })),
     field('Notes', notes, undefined, true),
     existing ? el('label', { class: 'check field--wide' }, archived, el('span', { text: 'Archived: hidden from filters, history kept' })) : null,
     el('div', { class: 'field--wide' }, message))
@@ -47,7 +51,7 @@ function openAccountSheet(baseCurrency: string, existing: Account | null, onSave
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
     save.disabled = true
-    const input = { name: name.value, kind: kind.value as Account['kind'], currency: currency.value, costMethod: method.value as Account['costMethod'], notes: notes.value || null }
+    const input = { name: name.value, kind: kind.value as Account['kind'], currency: currency.value, costMethod: method.value as Account['costMethod'], trackCash: trackCash.checked, notes: notes.value || null }
     try {
       if (existing) await updateAccount(existing.id, { ...input, archived: archived.checked })
       else await createAccount(input)
@@ -73,7 +77,8 @@ function card(account: AccountFigures, base: string, onEdit: () => void): HTMLEl
       el('span', { class: 'stat-label', text: 'Value' }),
       el('strong', { class: 'account-value-main' }, amount(account.value, account.currency)),
       account.currency !== base ? el('small', { class: 'muted account-base' }, amount(account.valueBase, base), ` in ${base}`) : null),
-    el('div', { class: 'account-figures' },
+    el('div', { class: `account-figures${account.trackCash ? ' account-figures--cash' : ''}` },
+      account.trackCash ? el('div', {}, el('span', { class: 'stat-label', text: 'Cash' }), el('strong', { class: 'stat-value' }, amount(account.cash, account.currency, { toned: account.cash < 0 }))) : null,
       el('div', {}, el('span', { class: 'stat-label', text: 'Unrealized' }), el('strong', { class: 'stat-value' }, amount(account.unrealized, account.currency, { signed: true, toned: true }))),
       el('div', {}, el('span', { class: 'stat-label', text: 'Share' }), el('strong', { class: 'stat-value num', text: percent(account.share) }))),
     el('div', { class: 'row' },

@@ -14,6 +14,7 @@ export function toAccount(row) {
     kind: row.kind,
     currency: row.currency,
     costMethod: row.cost_method,
+    trackCash: Boolean(row.track_cash),
     notes: row.notes ?? null,
     archived: Boolean(row.archived),
     createdAt: row.created_at
@@ -32,6 +33,7 @@ export function createAccountService(db, { countTransactions }) {
       kind: oneOf(input.kind ?? current?.kind ?? 'broker', 'kind', ACCOUNT_KINDS),
       currency: currencyCode(input.currency ?? current?.currency),
       costMethod: oneOf(input.costMethod ?? current?.costMethod ?? 'average', 'costMethod', COST_METHODS),
+      trackCash: input.trackCash === undefined ? current?.trackCash ?? false : Boolean(input.trackCash),
       notes: input.notes === undefined ? current?.notes ?? null : text(input.notes, 'notes', { max: 1000 }),
       archived: input.archived === undefined ? current?.archived ?? false : Boolean(input.archived)
     }

@@ -13,6 +13,8 @@ export interface Account {
   kind: AccountKind
   currency: string
   costMethod: 'average' | 'fifo'
+  // The account's cash is replayed from its transactions and held.
+  trackCash: boolean
   notes: string | null
   archived: boolean
 }
@@ -89,6 +91,8 @@ export interface Summary {
   asOf: string | null
   summary: {
     valueBase: number
+    // Cash of the accounts that track it; part of valueBase.
+    cashBase: number
     costBase: number
     unrealizedBase: number
     unrealizedPct: number | null
@@ -104,6 +108,7 @@ export interface Summary {
   }
   allocation: Record<AllocationKey, Slice[]>
   holdings: Holding[]
+  cash: CashHolding[]
   warnings: string[]
 }
 
@@ -171,8 +176,19 @@ export interface AccountFigures extends Account {
   value: number
   cost: number
   unrealized: number
+  // Cash held, for accounts that track it: own currency, then base.
+  cash: number
+  cashBase: number
   holdings: number
   share: number
+}
+
+export interface CashHolding {
+  accountId: number
+  accountName: string
+  currency: string
+  amount: number
+  valueBase: number | null
 }
 
 export interface SearchResult {
@@ -246,7 +262,7 @@ export const getSummary = (account?: number | null): Promise<Summary> => request
 export const getHistory = (range: HistoryRange, account?: number | null): Promise<History> => request(`/api/portfolio/history${query({ range, account })}`)
 export const getPeriods = (filter: { group: PeriodGroup, from?: string | null, to?: string | null, account?: number | null }): Promise<Periods> =>
   request(`/api/portfolio/periods${query({ group: filter.group, from: filter.from, to: filter.to, account: filter.account })}`)
-export const getHoldings = (filter: { account?: number | null, closed?: boolean } = {}): Promise<{ baseCurrency: string, currency: string, asOf: string | null, holdings: Holding[], closed: Holding[], warnings: string[] }> =>
+export const getHoldings = (filter: { account?: number | null, closed?: boolean } = {}): Promise<{ baseCurrency: string, currency: string, asOf: string | null, holdings: Holding[], cash: CashHolding[], closed: Holding[], warnings: string[] }> =>
   request(`/api/portfolio/holdings${query({ account: filter.account, closed: filter.closed ? 1 : null })}`)
 export const getAccountFigures = (): Promise<{ baseCurrency: string, accounts: AccountFigures[] }> => request('/api/portfolio/accounts')
 export const getAssetPosition = (id: number): Promise<{ baseCurrency: string, holding: Holding | null, accounts: Array<HoldingAccount & { account: Account }> }> => request(`/api/portfolio/assets/${id}`)
