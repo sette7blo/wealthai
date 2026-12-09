@@ -513,6 +513,25 @@ price is below or above your value, and, on wide screens, the earnings yield
 with P/E, return on equity, dividend yield and next results date. Add opens
 the asset picker; a row opens the asset. Empty, it explains the idea.
 
+### 10.10 Adviser dock
+
+When the Adviser is on (9.12), a round button sits above the tab bar on a
+phone (it slides away while scrolling down) and in the corner on a desktop.
+It opens a sheet with a greeting, what it is looking at, and three questions
+that fit the page; the question box is always there.
+
+- Focus: an asset's page is that asset; an account chosen in the Overview's,
+  Holdings', Income's, Results' or Activity's filter is that account;
+  anywhere else, the whole portfolio.
+- The answer streams in. Until the first words, a line says what it is
+  reading (your holdings, the business, your income) with the time so far.
+  Closing the sheet stops the question; a question that fails is not kept.
+- Earlier conversations: listed newest first with their focus and date, to
+  open and carry on or delete, one or all, with a second tap to confirm.
+- An asset's page says "Talked about with the Adviser N times" when it has
+  conversations, and opens them.
+- Privacy mode hides amounts in the answers as on the page.
+
 ## 11. API keys
 
 Keys are created in Settings and shown once. A `read` key may only use GET and

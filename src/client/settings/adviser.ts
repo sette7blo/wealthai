@@ -3,6 +3,7 @@
 import { errorText } from '../assets/asset-sheets.js'
 import { el } from '../shared/dom.js'
 import { choiceGroup } from '../shared/sheet.js'
+import { PROFILE_EVENT } from '../shared/adviser-api.js'
 import { updateProfile, type Profile } from '../shared/wealth-api.js'
 
 export function adviserSummary(profile: Profile, available: boolean): string {
@@ -25,6 +26,8 @@ export function adviserSection(profile: Profile, options: { available: boolean, 
       current = await updateProfile(changes)
       status.textContent = 'Saved'
       options.onSaved(current)
+      // The dock shows or hides itself without a reload.
+      window.dispatchEvent(new CustomEvent<Profile>(PROFILE_EVENT, { detail: current }))
       draw()
     } catch (error) {
       status.textContent = errorText(error)

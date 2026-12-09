@@ -13,12 +13,26 @@ import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, updateAsset, type Asset } from '../shared/wealth-api.js'
 import { getIncomeSummary } from '../shared/income-api.js'
+import { listConversations, openAdviser } from '../shared/adviser-api.js'
 import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
 import { dividendRecordSection } from './dividend-record.js'
 import { ownerSection } from './owner.js'
 
 const RANGES: Array<[string, string, number | null]> = [['1m', '1M', 31], ['6m', '6M', 183], ['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]
 const SOURCES: Record<string, string> = { yahoo: 'Yahoo Finance', coingecko: 'CoinGecko', manual: 'Priced by hand' }
+
+// How often the Adviser was asked about this asset, opening those talks.
+function adviserLine(assetId: number): HTMLElement {
+  const holder = el('p', { class: 'asset-adviser' })
+  const focus = { kind: 'asset' as const, id: assetId }
+  listConversations(focus).then((list) => {
+    if (!list.length) return
+    const link = el('button', { type: 'button', class: 'asset-adviser__link', text: `Talked about with the Adviser ${list.length === 1 ? 'once' : `${list.length} times`}` })
+    link.addEventListener('click', () => openAdviser({ focus, list: true }))
+    holder.append(link)
+  }, () => {})
+  return holder
+}
 
 function chartPanel(asset: Asset): HTMLElement {
   const holder = el('div', {}, skeleton({ height: 220 }))
@@ -85,6 +99,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
 
       body.replaceChildren(
         el('div', { class: 'asset-line asset-intro' }, assetMark(asset, 'large'), el('p', { class: 'asset-details muted', text: details })),
+        context.capabilities.adviser && profile.adviser ? adviserLine(asset.id) : '',
         holding ? el('section', { class: 'stat-grid', 'aria-label': 'Position' },
           statTile('Value', amount(open ? holding.valueBase : 0, base), open ? `${quantity(holding.quantity)} units` : 'sold out',
             `What your units are worth at the last price, in ${base}.`),
