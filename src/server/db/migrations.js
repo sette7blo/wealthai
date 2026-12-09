@@ -178,6 +178,49 @@ export const MIGRATIONS = [
         if (sector !== row.sector) update.run(sector, row.id)
       }
     }
+  },
+  {
+    version: 8,
+    name: 'dividends and earnings',
+    up(db) {
+      db.exec(`
+        -- Dividends per share by ex-date, from Yahoo's history and the
+        -- exchanges' own data (which also give the pay date).
+        CREATE TABLE dividend_events (
+          asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+          ex_date TEXT NOT NULL,
+          amount REAL NOT NULL,
+          currency TEXT NOT NULL,
+          pay_date TEXT,
+          source TEXT NOT NULL,
+          PRIMARY KEY (asset_id, ex_date)
+        );
+        CREATE TABLE earnings_dates (
+          asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+          date TEXT NOT NULL,
+          source TEXT NOT NULL,
+          PRIMARY KEY (asset_id, date)
+        );
+        -- When each asset's upcoming events were last asked for.
+        CREATE TABLE event_checks (
+          asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+          checked_at TEXT NOT NULL
+        );
+        -- Suggested dividends the owner said were not received.
+        CREATE TABLE dismissed_dividends (
+          account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+          asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+          ex_date TEXT NOT NULL,
+          PRIMARY KEY (account_id, asset_id, ex_date)
+        );
+        -- How far back each asset's dividends were asked for, so the prices
+        -- stored before dividends were kept are asked for once more.
+        CREATE TABLE dividend_history_starts (
+          asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+          requested_from TEXT NOT NULL
+        );
+      `)
+    }
   }
 ]
 

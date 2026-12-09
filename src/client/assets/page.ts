@@ -7,11 +7,11 @@ import { lineChart } from '../shared/charts.js'
 import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
 import { amount, pct, statTile } from '../shared/figures.js'
-import { money, percent, quantity } from '../shared/money.js'
+import { money, percent, quantity, shortDate } from '../shared/money.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, type Asset } from '../shared/wealth-api.js'
+import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getIncomeSummary, getPrices, getProfile, listAccounts, listAssets, listTransactions, type Asset } from '../shared/wealth-api.js'
 import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
 
 const RANGES: Array<[string, string, number | null]> = [['1m', '1M', 31], ['6m', '6M', 183], ['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]
@@ -39,7 +39,8 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
   main.append(heading, body)
 
   const load = (): void => {
-    Promise.all([getAsset(id), getAssetPosition(id), listTransactions({ asset: id }), listAccounts(), listAssets(), getProfile()]).then(([asset, position, transactions, accounts, assets, profile]) => {
+    // Income figures are extra: the page shows without them.
+    Promise.all([getAsset(id), getAssetPosition(id), listTransactions({ asset: id }), listAccounts(), listAssets(), getProfile(), getIncomeSummary().catch(() => null)]).then(([asset, position, transactions, accounts, assets, profile, income]) => {
       const lookup = { accounts: new Map(accounts.map((entry) => [entry.id, entry])), assets: new Map(assets.map((entry) => [entry.id, entry])) }
       const base = position.baseCurrency
       const sheet = (transaction?: typeof transactions[number]): void => openTransactionSheet({
@@ -57,6 +58,10 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       const holding = position.holding
       const open = holding && holding.quantity > 0
       const unrealizedPct = holding?.costBase ? (holding.unrealizedBase ?? 0) / holding.costBase : null
+      const paying = income?.holdings.find((row) => row.assetId === asset.id) ?? null
+      const dividendLine = paying
+        ? `${percent(paying.yield)} yield, ${percent(paying.yieldOnCost)} on cost${paying.next ? ` · next ${shortDate(paying.next.payDate ?? paying.next.exDate)}${paying.next.estimated ? ' (estimated)' : ''}` : ''}`
+        : 'after withholding'
       const details = [asset.name, asset.isin, asset.country, asset.sector, asset.website].filter(Boolean).join(' · ')
       const remove = el('button', { type: 'button', class: 'button button--small button--danger', text: 'Delete asset' })
       remove.addEventListener('click', async () => {
@@ -76,7 +81,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
           statTile('Price', el('span', { class: 'num', text: money(holding.price, asset.currency, { isPrice: true }) }), holding.averagePrice ? `average cost ${money(holding.averagePrice, asset.currency, { isPrice: true })}` : null),
           statTile('Unrealized', amount(open ? holding.unrealizedBase : 0, base, { signed: true, toned: true }), pct(unrealizedPct, { signed: true, toned: true })),
           statTile('Realized', amount(holding.realizedBase, base, { signed: true, toned: true }), 'from sales'),
-          statTile('Dividends', amount(holding.dividendsBase, base, { toned: true }), 'after withholding'),
+          statTile('Dividends', amount(holding.dividendsBase, base, { toned: true }), dividendLine, 'Received after withholding; yield is the last 12 months of dividends per unit over the price'),
           statTile('Weight', el('span', { class: 'num', text: percent(holding.weight ?? null) }), 'of the portfolio')) : '',
         chartPanel(asset),
         position.accounts.length > 1 ? el('section', { class: 'panel' },

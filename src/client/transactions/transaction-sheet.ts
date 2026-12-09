@@ -18,7 +18,8 @@ export interface SheetOptions {
   baseCurrency: string
   marketData: boolean
   transaction?: Transaction
-  preset?: { accountId?: number, assetId?: number, type?: TransactionType }
+  // A suggested dividend fills the rest too.
+  preset?: { accountId?: number, assetId?: number, type?: TransactionType, date?: string, amount?: number, fee?: number, currency?: string }
   onSaved: () => void
 }
 
@@ -31,13 +32,13 @@ export function openTransactionSheet(options: SheetOptions): void {
   const open = options.accounts.filter((account) => !account.archived || account.id === existing?.accountId)
   const type = select(Object.entries(TYPE_LABELS) as Array<[string, string]>, existing?.type ?? options.preset?.type ?? 'buy')
   const account = select(open.map((entry) => [String(entry.id), entry.name]), String(existing?.accountId ?? options.preset?.accountId ?? open[0]?.id ?? ''))
-  const date = el('input', { class: 'input', type: 'date', required: true, max: today, value: existing?.date ?? today })
+  const date = el('input', { class: 'input', type: 'date', required: true, max: today, value: existing?.date ?? options.preset?.date ?? today })
   const quantityInput = number({ value: existing && existing.type !== 'split' ? existing.quantity : '' })
   const ratio = number({ value: existing?.type === 'split' ? existing.quantity : '', placeholder: '2 for a two-for-one split' })
   const price = number({ value: existing?.price || '' })
-  const fee = number({ value: existing?.fee || '', placeholder: '0' })
-  const amount = number({ value: existing?.amount || '' })
-  const currency = currencySelect(existing?.currency ?? '', { empty: 'The account\'s currency' })
+  const fee = number({ value: existing?.fee || options.preset?.fee || '', placeholder: '0' })
+  const amount = number({ value: existing?.amount || options.preset?.amount || '' })
+  const currency = currencySelect(existing?.currency ?? options.preset?.currency ?? '', { empty: 'The account\'s currency' })
   const note = el('input', { class: 'input', maxlength: 500, value: existing?.note ?? '' })
   const total = el('p', { class: 'tx-sheet-total num', 'aria-live': 'polite' })
   const message = el('p', { class: 'field-error', role: 'alert' })

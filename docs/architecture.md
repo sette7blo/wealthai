@@ -73,8 +73,9 @@ are never stored (ADR 002, ADR 003).
 | `accounts` | accounts | accounts | |
 | `assets` | assets | assets | |
 | `transactions` | transactions, ledger, CSV import | transactions | |
-| `market-data` | providers, prices, FX rates, refresh | prices, fx-rates, settings | |
+| `market-data` | providers, prices, FX rates, dividend events, refresh | prices, fx-rates, settings, dividends | |
 | `portfolio` | holdings, summary, allocation (read only) | none | `transactions` (the pure ledger) |
+| `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
 | `backup` | backup and restore of the database file | none | |
 | `auth` | API keys and scopes | api-keys | |
 
@@ -86,6 +87,8 @@ Cross-feature needs are passed in by `app.js`:
   starts a price refresh for the assets it changes.
 - `market-data` gets the asset list and first trade dates.
 - `portfolio` gets rows, quotes, the FX table and the base currency.
+- `income` gets rows, the portfolio's holdings, dividend events and earnings
+  dates from market data, the FX table and the base currency.
 
 ## 7. Client
 
@@ -97,7 +100,7 @@ mode in `shared/money.ts`; charts in `shared/charts.ts`.
 
 Client features: `app`, `overview`, `holdings`, `assets`, `transactions`,
 `accounts`, `settings`, `shared`. The transaction sheet and list live in
-`transactions` and are used by the asset page; the asset picker lives in
+`transactions` and are used by the asset page and the Overview's dividend suggestions; the asset picker lives in
 `assets` and is used by the transaction sheet.
 
 ## 8. Client and server boundary

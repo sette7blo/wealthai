@@ -95,6 +95,18 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   companies match) and its sector from Nasdaq's company profile (by its US
   ticker, so a share listed only outside the US gets a country alone). A stock
   is looked up once; a source that fails is tried again on the next refresh.
+- Dividends: Yahoo's chart answer carries each asset's past dividends per
+  share by ex-date, so they are kept with every price fetch (split-adjusted,
+  like the closes). Once a week, for each Yahoo stock or ETF with trades, the
+  exchange's own data adds pay dates and upcoming dividends: TMX Money for
+  TSX and TSX Venture listings (`.TO`, `.V`), which also gives the next
+  earnings date once announced; Nasdaq for US listings (it answers for
+  Nasdaq-listed shares only). Once a week, when a US stock is held, four
+  weeks of Nasdaq's daily earnings calendar give US earnings dates. Other
+  listings get no pay dates or earnings; their next dividend is estimated.
+  An exchange's amount wins over Yahoo's for the same ex-date. Both exchange
+  sources are the APIs behind their websites, not published services: asked
+  rarely, and their failure leaves only the Yahoo history.
 - A failing source never stops the others. The last full run is kept with its
   errors per asset and shown in Settings.
 - A manual close for a day wins over a fetched one and is never overwritten.
@@ -233,6 +245,40 @@ tracking account's flows are its deposits and withdrawals and the securities
 transferred in or out, so its returns (9.5) cover the whole account. Untracked
 accounts hold no cash, as before.
 
+### 9.8 Income
+
+Dividends from market data (6), held against the ledger:
+
+- Units on an ex-date are those held at the close before it: trades dated
+  before the ex-date count. A Yahoo amount is multiplied by the splits
+  recorded since its ex-date; an exchange's amount is as paid.
+- Suggested dividends: for each account and each ex-date on which it held
+  units, once the pay date (or, without one, the ex-date) has passed, unless a
+  dividend of that asset is recorded in that account and covers it. A recorded
+  dividend covers the latest ex-date before its date whose window it is in:
+  from the ex-date to 45 days after the pay date (or after the ex-date + 30
+  days). Units x amount, in the dividend's currency, dated the pay date; the
+  withheld tax is the account's last dividend of that asset's share. Nothing
+  is added: recording opens the transaction sheet filled in; "Not received"
+  hides it for good (`dismissed_dividends`).
+- Cadence: from the last three years of ex-dates, the median gap rounds to
+  1, 2, 4 or 12 payments a year; the usual days from ex-date to payment are
+  the median of known pay dates. An asset with no ex-date for one and a half
+  gaps has stopped paying.
+- Upcoming: known future ex-dates, then estimated ones each gap after the
+  latest, with the last amount, marked estimated.
+- Per holding: trailing 12 months per unit (ex-dates in the last 365 days),
+  yield (over the price), yield on cost (over the average price), and the
+  next 12 months (payments a year x the last amount x the units held now).
+  In total: the next 12 months and the dividends received in the last 12
+  months (after withholding, each at its day's rate), in the reporting
+  currency; a total with an amount that cannot be converted is unknown. The
+  portfolio yield is the next 12 months over the value.
+- The calendar lists, between two days (default a month back to a year
+  ahead, at most three years): ex-dates and payments of assets with trades
+  (units held on the ex-date, or now for future ones), earnings dates of
+  assets held, and recorded dividends.
+
 ## 10. Web app
 
 Sidebar on wide screens, bottom bar on phones. A privacy switch in the sidebar
@@ -244,7 +290,9 @@ prices stay visible.
 Account filter, the total value with the day change and the chosen range's
 gain, both returns for the range with what each means on tap (9.5), the value
 chart (9.4) with 1M, YTD, 1Y and Max ranges and the net
-invested as a dashed line, the result tiles (9.2), the
+invested as a dashed line, the result tiles (9.2), income (9.8: the next and
+last 12 months, the yield, the next payment and the dividends to record, when
+anything held pays), the
 allocation with a choice of grouping, and the largest holdings. Empty states lead
 to adding an account, then a first transaction.
 
@@ -254,7 +302,8 @@ The holdings table (9.1) with an account filter; sold positions on request.
 
 ### 10.3 Asset (`/assets/:id`)
 
-The position across accounts, a price chart (1M, 6M, 1Y, 5Y, all) with a hover
+The position across accounts (with the yield, yield on cost and next payment
+under its dividends), a price chart (1M, 6M, 1Y, 5Y, all) with a hover
 readout, each account's part, the asset's transactions, and sheets to edit its
 details, set a price, or add a transaction.
 
@@ -280,6 +329,12 @@ Reached from the Overview's results. The periods (9.6) as a table with an
 account filter, year, quarter or month, and an optional date range; opening a
 period shows each asset's realized result, the dividends and the fees split.
 Export CSV downloads the table as shown.
+
+### 10.8 Income (`/income`)
+
+Reached from the Overview's income. Each paying holding's yield, yield on
+cost, next 12 months and next payment, with the total; then the calendar
+(9.8) by month, upcoming or the past year, with an account filter.
 
 ## 11. API keys
 
