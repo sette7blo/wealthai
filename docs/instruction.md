@@ -60,6 +60,10 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   thesis ("why I own it", up to 2000 characters). Wealthai never estimates a
   value itself.
 - Watched (on the watchlist, 9.11) since a day, held or not.
+- A coin's currency (what CoinGecko prices it in) can be changed while it has
+  no transactions: its stored prices are dropped and fetched again in the new
+  currency, and the value estimate, set in the old one, is cleared. A stock's
+  is its listing's; a manual asset's is fixed.
 - The logo is the website's square icon (Google's favicon service), or a coin's
   image from CoinGecko. The server fetches it once, keeps it in the database
   and serves it from `/api/assets/:id/logo`; the browser never asks a third

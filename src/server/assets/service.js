@@ -83,7 +83,7 @@ function watching(input, current) {
   return input.watched ? current.watchedSince ?? new Date().toISOString().slice(0, 10) : null
 }
 
-export function createAssetService(db, { describe, countTransactions, onCreated = () => {}, onWebsiteChanged = () => {}, onWatched = () => {} }) {
+export function createAssetService(db, { describe, countTransactions, onCreated = () => {}, onWebsiteChanged = () => {}, onWatched = () => {}, onCurrencyChanged = () => {} }) {
   const repository = createAssetRepository(db)
 
   const listAssets = () => repository.list().map(toAsset)
@@ -124,16 +124,33 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
     return toAsset(row)
   }
 
+  // A coin is priced by CoinGecko in any currency: it may change while no
+  // transaction was valued in the old one. A stock's is its listing's.
+  function priceCurrency(input, current) {
+    if (input.currency === undefined) return current.currency
+    const code = currencyCode(input.currency)
+    if (code === current.currency) return code
+    if (current.provider !== 'coingecko') throw httpError('Only a coin\'s price currency can be changed', 400)
+    if (countTransactions(current.id) > 0) throw httpError('This coin has transactions in its currency. Delete them first to change it.', 409)
+    return code
+  }
+
   function updateAsset(id, input = {}) {
     const current = getAsset(id)
+    const currency = priceCurrency(input, current)
+    const changed = currency !== current.currency
+    const notes = ownerNotes(input, current)
     const updated = toAsset(repository.update(id, {
       symbol: input.symbol === undefined ? current.symbol : text(input.symbol, 'symbol', { max: 40, required: true }).toUpperCase(),
       name: input.name === undefined ? current.name : text(input.name, 'name', { max: 120, required: true }),
       kind: input.kind === undefined ? current.kind : oneOf(input.kind, 'kind', ASSET_KINDS),
       ...details(input, current),
-      ...ownerNotes(input, current),
+      currency,
+      // Your value per share was in the old currency.
+      ...(changed ? { ...notes, valueEstimate: null, valueEstimateDate: null } : notes),
       watchedSince: watching(input, current)
     }))
+    if (changed) onCurrencyChanged(id)
     // A newly watched asset needs its dates and figures now, not next week.
     if (updated.watched && !current.watched) onWatched(id)
     // A new site means a new logo: look again, now.

@@ -50,7 +50,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
         accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, transaction, preset: { assetId: asset.id }, onSaved: load
       })
       const edit = iconButton('edit', 'Edit details')
-      edit.addEventListener('click', () => openEditAsset(asset, load))
+      edit.addEventListener('click', () => openEditAsset(asset, load, { hasTransactions: transactions.length > 0 }))
       const price = iconButton('coins', 'Set a price')
       price.addEventListener('click', () => openSetPrice(asset, load))
       // Watching keeps the asset on the watchlist, held or not.
