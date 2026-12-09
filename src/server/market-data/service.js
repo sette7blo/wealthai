@@ -5,6 +5,7 @@ import { createFxRateRepository } from '../db/repositories/fx-rates.js'
 import { createPriceRepository } from '../db/repositories/prices.js'
 import { createSettingsRepository } from '../db/repositories/settings.js'
 import { httpError } from '../shared/http.js'
+import { gicsSector } from '../shared/sectors.js'
 import { isoDate } from './fetch-json.js'
 import { createFxTable } from './fx.js'
 
@@ -97,7 +98,14 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     if (!providers.profile) return
     for (const asset of unprofiledAssets().filter((entry) => !assetIds || assetIds.includes(Number(entry.id)))) {
       try {
-        fillProfile(Number(asset.id), await providers.profile.lookup(asset))
+        const profile = await providers.profile.lookup(asset)
+        fillProfile(Number(asset.id), profile)
+        // Kept as given, and named so the sector list can learn it.
+        if (profile.sector && !gicsSector(profile.sector)) {
+          const message = `Unknown sector "${profile.sector}", kept as given`
+          console.warn(`${asset.symbol}: ${message}`)
+          errors.push({ assetId: Number(asset.id), symbol: asset.symbol, message })
+        }
       } catch (error) {
         errors.push({ assetId: Number(asset.id), symbol: asset.symbol, message: error.message })
       }

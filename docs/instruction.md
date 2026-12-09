@@ -67,6 +67,13 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 - Country and sector feed the allocation (9.3). For a Yahoo stock they are
   looked up once (6) and fill only empty fields; anything typed by hand stays.
   ETFs, funds and coins have no single country or sector and are set by hand.
+- Sectors are the 11 GICS sectors (Communication Services, Consumer
+  Discretionary, Consumer Staples, Energy, Financials, Health Care,
+  Industrials, Information Technology, Materials, Real Estate, Utilities).
+  Names from the sources (Nasdaq's "Finance", Morningstar's "Financial
+  Services") are translated on the way in; a name the list does not know is
+  kept as given and named in the refresh status. The edit sheet offers the 11
+  as a menu.
 - An asset with transactions cannot be deleted.
 
 ## 6. Market data

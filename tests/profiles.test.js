@@ -48,7 +48,7 @@ test('a new stock gets its country and sector; an ETF is not looked up', () => w
   await server.refreshMarketData()
   const got = (await ok('GET', `/api/assets/${aapl.id}`)).asset
   assert.equal(got.country, 'United States')
-  assert.equal(got.sector, 'Technology')
+  assert.equal(got.sector, 'Information Technology')
   assert.equal((await ok('GET', `/api/assets/${etf.id}`)).asset.sector, null)
 }))
 
@@ -74,6 +74,20 @@ test('a failing profile source is reported and tried again', () => {
     assert.ok(status.errors.some((error) => error.symbol === 'AAPL' && /Wikidata/.test(error.message)))
     fail.delete('profile')
     await server.refreshMarketData()
-    assert.equal((await ok('GET', `/api/assets/${aapl.id}`)).asset.sector, 'Technology')
+    assert.equal((await ok('GET', `/api/assets/${aapl.id}`)).asset.sector, 'Information Technology')
+  })
+})
+
+test('an unknown sector from a source is kept and named in the status', () => {
+  const fail = new Set(['profile'])
+  return withApp({ providers: fakeProviders({ fail, profiles: { AAPL: { country: 'United States', sector: 'Miscellaneous' } } }) }, async ({ ok, server }) => {
+    const aapl = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'AAPL' })).asset
+    await server.refreshMarketData()
+    fail.delete('profile')
+    const warn = console.warn
+    console.warn = () => {}
+    const status = await server.refreshMarketData().finally(() => { console.warn = warn })
+    assert.ok(status.errors.some((error) => error.symbol === 'AAPL' && /Unknown sector "Miscellaneous"/.test(error.message)))
+    assert.equal((await ok('GET', `/api/assets/${aapl.id}`)).asset.sector, 'Miscellaneous')
   })
 })

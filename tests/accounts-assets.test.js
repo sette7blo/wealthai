@@ -36,6 +36,7 @@ test('assets from a source take its details; duplicates name the asset that exis
 
   const edited = await ok('PATCH', `/api/assets/${asset.id}`, { sector: 'Hardware', isin: 'us0378331005' })
   assert.equal(edited.asset.sector, 'Hardware')
+  assert.equal((await ok('PATCH', `/api/assets/${asset.id}`, { sector: 'finance' })).asset.sector, 'Financials')
   assert.equal(edited.asset.isin, 'US0378331005')
   assert.equal(edited.asset.currency, 'USD')
 }))
