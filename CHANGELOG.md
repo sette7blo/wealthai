@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.1.0] - 2026-12-09
+
 ### Added
 - Accounts (broker, exchange, wallet, bank, pension) with their own currency and cost method: average cost or FIFO.
 - Assets from Yahoo Finance (stocks, ETFs, funds) and CoinGecko (coins), found by search, or described and priced by hand.
@@ -23,3 +25,6 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Each account is shown in its own currency (value, cost, unrealized); the whole portfolio is totalled in the base currency.
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
+
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.1.0...HEAD
+[v0.1.0]: https://github.com/sette7blo/wealthai/releases/tag/v0.1.0

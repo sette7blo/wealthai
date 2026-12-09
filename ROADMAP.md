@@ -28,17 +28,17 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Built, not released:** the `v0.1.0` scope below.
+**Released:** `v0.1.0` (2026-12-09).
 
-**Next:** `v0.2.0`, performance over time.
+**Next:** `v0.2.0`, performance over time: issues #1, #2, #3.
 
 ## Sequence
 
 | Milestone | Scope | Status |
 |---|---|---|
-| `v0.1.0` | Accounts, assets (Yahoo, CoinGecko, manual), transactions with average and FIFO cost, CSV import, prices and ECB rates, holdings, realized and unrealized results, fees, dividends, allocation, privacy mode, read-only API keys, backup | built |
+| `v0.1.0` | Accounts, assets (Yahoo, CoinGecko, manual), transactions with average and FIFO cost, CSV import, prices and ECB rates, holdings, realized and unrealized results, fees, dividends, allocation, privacy mode, read-only API keys, backup, per-account currencies, stock country and sector, asset logos | released |
 | `v0.2.0` | Value and return over time (1M, YTD, 1Y, max), time-weighted and money-weighted return, a value chart, per-period realized results and fees | planned |
-| `v0.3.0` | Dividend calendar and yield, ETF look-through for country and sector, benchmarks | planned |
+| `v0.3.0` | Dividend and earnings calendar with yield, ETF look-through for country and sector, benchmarks | planned |
 | `v0.4.0` | The Adviser: an AI chat over the API (read only), portfolio analysis and asset research, like Setrai's Coach and Platai's Chef | planned |
 | `v0.5.0` | Asset news, generated reports (PDF or share card), price and allocation alerts | planned |
 
