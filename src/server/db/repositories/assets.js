@@ -24,8 +24,9 @@ export function createAssetRepository(db) {
     return get(id)
   }
 
-  // Stocks never looked up for their country and sector.
-  const unprofiled = () => db.prepare(`SELECT ${COLUMNS} FROM assets WHERE provider = 'yahoo' AND kind = 'stock' AND profile_checked_at IS NULL ORDER BY id`).all()
+  // Stocks never looked up for their country and sector, and ETFs for their
+  // issuer's site.
+  const unprofiled = () => db.prepare(`SELECT ${COLUMNS} FROM assets WHERE provider = 'yahoo' AND kind IN ('stock', 'etf') AND profile_checked_at IS NULL ORDER BY id`).all()
 
   // Fills only what is empty: a value typed by hand stays.
   function fillProfile(id, { country, sector, website }) {

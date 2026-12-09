@@ -28,6 +28,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Fixed
 
+- Income calendar: a payment's amount shows once, on its pay date; its ex-dividend date says when it is paid, so a monthly payer no longer looks like it pays twice a month.
+- ETFs get their issuer's logo, from the brand their name starts with (Vanguard, iShares, BMO, Harvest and others).
 - TSX stocks that Wikidata cannot match (Transat, TRZ.TO) take their sector and website, and so their logo, from TMX Money; TMX's blank ratios for a company losing money are unknown instead of 0. Stocks already added are looked at again once.
 - Overview: an account with nothing in it keeps the account choice on top, to go back to the others.
 - A price refresh no longer stalls the app while it stores years of prices: each asset's closes, dividends and rates are written in one go.

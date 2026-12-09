@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { createProfileProvider, listing, parseNasdaq, parseTmxProfile, parseWikidata, wikidataQuery } from '../src/server/market-data/profiles.js'
+import { createProfileProvider, issuerSite, listing, parseNasdaq, parseTmxProfile, parseWikidata, wikidataQuery } from '../src/server/market-data/profiles.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const row = (item, values = {}) => ({ item: { value: item }, ...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { value }])) })
@@ -104,4 +104,14 @@ test('a TSX share Wikidata does not know takes its sector and site from TMX', as
   const profile = await createProfileProvider(fetchImpl).lookup({ provider: 'yahoo', kind: 'stock', provider_id: 'TRZ.TO', isin: null })
   assert.deepEqual(profile, { country: null, sector: 'Consumer Discretionary', website: 'transat.com' })
   assert.deepEqual(asked, ['wikidata', 'tmx TRZ'])
+})
+
+test('an ETF takes its issuer\'s site from its name, and nothing else', async () => {
+  assert.equal(issuerSite('Harvest Diversified High Income Shares ETF - Class A Units'), 'harvestportfolios.com')
+  assert.equal(issuerSite('iShares Core S&P 500 ETF'), 'ishares.com')
+  assert.equal(issuerSite('Global X  Nasdaq-100 Covered Call ETF'), 'globalx.ca')
+  assert.equal(issuerSite('CIBC Balanced ETF'), null)
+  assert.equal(issuerSite('ARKK Innovation'), null)
+  const fetchImpl = async () => { throw new Error('no lookup for an ETF') }
+  assert.deepEqual(await createProfileProvider(fetchImpl).lookup({ provider: 'yahoo', kind: 'etf', provider_id: 'HHIS.TO', name: 'Harvest Diversified High Income Shares ETF' }), { country: null, sector: null, website: 'harvestportfolios.com' })
 })

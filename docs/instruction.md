@@ -107,7 +107,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 - Each Yahoo stock not yet looked up gets its country and website from Wikidata (by ISIN,
   or by ticker on the exchange its Yahoo suffix names; nothing when two
   companies match) and its sector from Nasdaq's company profile (by its US
-  ticker). A TSX or TSX Venture share Nasdaq does not know takes its sector,
+  ticker). An ETF gets only its issuer's website, from the brand its name
+  starts with (Vanguard, iShares, Harvest...), for its logo. A TSX or TSX
+  Venture share Nasdaq does not know takes its sector,
   and its website when Wikidata has none, from TMX Money; it gets no country
   from it. A stock is looked up once; a source that fails is tried again on the next refresh.
 - Dividends: Yahoo's chart answer carries each asset's past dividends per
@@ -307,7 +309,9 @@ Dividends from market data (6), held against the ledger:
 - The calendar lists, between two days (default a month back to a year
   ahead, at most three years): ex-dates and payments of assets with trades
   (units held on the ex-date, or now for future ones), earnings dates of
-  assets held, and recorded dividends.
+  assets held, and recorded dividends. On the page a payment's amount shows
+  once: on its pay date, the ex-date saying when it is paid; an ex-date with
+  no known pay date carries the amount.
 
 ### 9.9 Benchmark
 
