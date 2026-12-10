@@ -1,6 +1,6 @@
 // A fact sheet read for its split: the owner links to it or uploads it, the
 // server keeps only its text, and the Adviser proposes sector and country
-// weights. Only the text and the fund's name are sent; nothing is saved here.
+// weights and the largest holdings. Only the text and the fund's name are sent; nothing is saved here.
 // instruction.md 9.13.
 import { documentText } from './document-text.js'
 import { FACT_SHEET_PROMPT } from './prompt.js'
@@ -19,6 +19,10 @@ function parseReply(text) {
 
 const rows = (list) => (Array.isArray(list) ? list : [])
   .map((entry) => ({ name: String(entry?.name ?? '').trim().slice(0, 80), weight: Math.round(Number(entry?.weight) * 100) / 100 }))
+  .filter((entry) => entry.name && Number.isFinite(entry.weight) && entry.weight > 0 && entry.weight <= 100)
+
+const holdingRows = (list) => (Array.isArray(list) ? list : []).slice(0, 25)
+  .map((entry) => ({ name: String(entry?.name ?? '').trim().slice(0, 80), symbol: typeof entry?.symbol === 'string' && entry.symbol.trim() ? entry.symbol.trim().slice(0, 20).toUpperCase() : null, weight: Math.round(Number(entry?.weight) * 100) / 100 }))
   .filter((entry) => entry.name && Number.isFinite(entry.weight) && entry.weight > 0 && entry.weight <= 100)
 
 // ai: { streamChat } or null; profile(): { adviser }; getAsset(id);
@@ -59,6 +63,7 @@ export function createFactSheetService({ ai, model, reasoningEffort, profile, ge
       source: url ? String(url).slice(0, 500) : 'Uploaded PDF',
       sectors: clean(value.sectors, 'sectors'),
       countries: clean(value.countries, 'countries'),
+      holdings: holdingRows(value.holdings),
       note: String(value.note ?? '').slice(0, 400),
       characters: text.length
     }

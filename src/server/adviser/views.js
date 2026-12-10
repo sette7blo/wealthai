@@ -36,6 +36,12 @@ export function portfolioView(summary, { amounts }) {
     feesOfDeposits: round(ratio(s.feesBase, s.depositsBase)),
     incomeOfDeposits: round(ratio(s.dividendsBase + s.incomeBase, s.depositsBase)),
     allocation: Object.fromEntries(Object.entries(summary.allocation).map(([group, rows]) => [group, rows.map((row) => ({ label: row.label, share: round(row.share) }))])),
+    // Each company once, funds seen through their listed holdings; null when
+    // no fund has holdings saved.
+    underlying: summary.underlying ? {
+      rows: summary.underlying.rows.slice(0, 25).map((row) => ({ label: row.label, symbol: row.symbol, kind: row.kind, share: round(row.share), directShare: round(row.directShare), through: row.through.map((via) => ({ fund: via.symbol, share: round(via.share) })) })),
+      fundsSeenThrough: summary.underlying.coverage.map((fund) => ({ fund: fund.symbol, coveredOfFund: round(fund.covered), holdingsListed: fund.count }))
+    } : null,
     holdings: summary.holdings.map((holding) => ({
       ...assetFacts(holding.asset),
       weight: round(holding.weight),

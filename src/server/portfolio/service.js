@@ -4,6 +4,7 @@
 // figures are in that reporting currency. Read only. instruction.md 9.
 import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
+import { underlying } from './underlying.js'
 import { mirror, totalReturnIndex, yearly } from './benchmark.js'
 import { cashBalances } from './cash.js'
 import { createOwnerViews } from './owner-views.js'
@@ -127,6 +128,12 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     const costBase = sum(valued, 'costBase')
     const unrealizedBase = sum(valued, 'unrealizedBase')
     const names = new Map([...accounts.values()].map((row) => [Number(row.id), row.name]))
+    const withCash = [...open, ...cash.map((entry) => ({
+      asset: { kind: 'cash', currency: entry.currency, country: null, sector: null },
+      valueBase: entry.valueBase,
+      accounts: [{ accountId: entry.accountId, valueBase: entry.valueBase }]
+    }))]
+    const splits = breakdowns()
 
     return {
       baseCurrency: baseCurrency(),
@@ -146,11 +153,8 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
         // Everything made: on paper, sold, paid out, minus costs on their own.
         totalReturnBase: unrealizedBase + totals.realizedBase + totals.dividendsBase + totals.incomeBase
       },
-      allocation: allocation([...open, ...cash.map((entry) => ({
-        asset: { kind: 'cash', currency: entry.currency, country: null, sector: null },
-        valueBase: entry.valueBase,
-        accounts: [{ accountId: entry.accountId, valueBase: entry.valueBase }]
-      }))], names, breakdowns()),
+      allocation: allocation(withCash, names, splits),
+      underlying: underlying(withCash, splits),
       warnings: [...warnings].sort(),
       names
     }

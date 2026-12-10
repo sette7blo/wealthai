@@ -1,8 +1,11 @@
-// An ETF or fund's split by sector and country, and reading one from a fact
-// sheet. Server: src/server/assets/breakdowns.js, src/server/fact-sheets/.
+// An ETF or fund's split by sector and country and its largest holdings, and
+// reading them from a fact sheet. Server: src/server/assets/breakdowns.js, src/server/fact-sheets/.
 import { request } from './http.js'
 
 export interface Weight { name: string, weight: number }
+
+// symbol: the ticker when the fact sheet gives one.
+export interface FundHolding { name: string, symbol: string | null, weight: number }
 
 export interface Breakdown {
   asOf: string | null
@@ -10,6 +13,7 @@ export interface Breakdown {
   updatedAt: string
   sectors: Weight[]
   countries: Weight[]
+  holdings: FundHolding[]
 }
 
 // A TSX ETF's split from TMX Money. reason: why it is not used (negative,
@@ -27,6 +31,7 @@ export interface BreakdownInput {
   source: string | null
   sectors: Weight[]
   countries: Weight[]
+  holdings: FundHolding[]
 }
 
 // What the Adviser read; nothing is saved until the owner saves it.

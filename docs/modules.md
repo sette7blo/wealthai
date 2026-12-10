@@ -15,7 +15,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Assets | `src/server/assets/` | `createAssetService`, `toAsset` | 5 |
 | Market data | `src/server/market-data/` | `createMarketDataService` (`refresh`, `quotes`, `fxTable`, `setPrice`), providers `yahoo.js`, `coingecko.js`, `frankfurter.js`, `profiles.js` (Wikidata country and website, Nasdaq sector), `events.js` (TMX and Nasdaq dividends and earnings dates), `company-refresh.js` (when each followed asset's events and figures are asked for), `financials.js` (Nasdaq and TMX company figures), `logos.js` (site icons, coin images), pure `fx.js`; keeps dividend events (`dividendEvents`, `earningsDates`) and company figures (`companyFigures`) | 6 |
 | Transactions | `src/server/transactions/` | `createTransactionService`; pure `ledger.js` (`replay`), `validation.js`, `csv.js`, `import.js` | 7, 8 |
-| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history` (with the benchmark), `periods`, `years`, `ownerView`, `lookThrough`); `owner-views.js`; pure `owner.js`, `allocation.js`, `history.js`, `returns.js`, `periods.js`, `cash.js`, `benchmark.js` | 9 |
+| Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history` (with the benchmark), `periods`, `years`, `ownerView`, `lookThrough`); `owner-views.js`; pure `owner.js`, `allocation.js`, `underlying.js`, `history.js`, `returns.js`, `periods.js`, `cash.js`, `benchmark.js` | 9 |
 | Income | `src/server/income/` | `createIncomeService` (`suggestions`, `dismiss`, `summary`, `calendar`, `assetRecord`); pure `dividends.js`, `record.js` | 9.8 |
 | Backup | `src/server/backup/` | `createBackupService` | security.md 9 |
 | Auth | `src/server/auth/` | `createAuthService`, `authenticate` | 11 |
@@ -40,7 +40,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | GET, POST | `/api/transactions` | `?account=&asset=&type=`, newest first |
 | GET, PATCH, DELETE | `/api/transactions/:id` | |
 | POST | `/api/transactions/import/preview`, `/api/transactions/import` | `{ accountId, csv }` |
-| GET | `/api/portfolio/summary` | `?account=`; figures in `currency` (the account's when filtered) |
+| GET | `/api/portfolio/summary` | `?account=`; figures in `currency` (the account's when filtered); `underlying` with funds seen through their holdings |
 | GET | `/api/portfolio/holdings` | `?account=&closed=1` |
 | GET | `/api/portfolio/history` | `?range=1m\|ytd\|1y\|max&account=`; one point per day: value, cost, net invested; `gain` and `returns` for the range |
 | GET | `/api/portfolio/periods` | `?group=year\|quarter\|month&from=&to=&account=`; realized, income and fees per period |
