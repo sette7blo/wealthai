@@ -31,17 +31,20 @@
 .top-holding:hover .asset-cell strong { text-decoration: underline; }
 .top-holding-figures { display: grid; justify-items: end; gap: 2px; font-weight: var(--weight-medium); }
 
-.overview-value .panel-head { flex-wrap: wrap; gap: 8px; }
+.overview-value { display: grid; gap: 12px; }
+.overview-value .panel-head { margin: 0; }
 .overview-value .choice-group { margin: 0; }
-.overview-value-controls { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .overview-value .choice-group legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .overview-chart { display: grid; gap: 12px; }
-.overview-returns { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: var(--text-meta); }
-.overview-returns-range { color: var(--color-muted); font-weight: var(--weight-medium); }
-.overview-return { display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 0; border: 0; border-bottom: 1px dotted var(--color-border-strong); background: none; color: var(--color-text); font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
-.overview-return[aria-expanded='true'] { border-bottom-style: solid; }
-.overview-return-label, .overview-return-unit { color: var(--color-muted); font-weight: var(--weight-medium); }
-.overview-returns-hint { margin: 6px 0 0; }
+/* A two-way switch: one track, the chosen half raised. */
+.segmented { display: inline-flex; flex: none; padding: 3px; border-radius: var(--radius-pill); background: var(--color-utility); }
+.segmented button { min-height: 30px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-muted-strong); font: var(--weight-medium) var(--text-meta)/1 var(--font-sans); cursor: pointer; }
+.segmented button[aria-pressed='true'] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.overview-returns { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font-size: var(--text-body); }
+.overview-returns > .muted { color: var(--color-muted); }
+.overview-return { display: inline-flex; align-items: baseline; gap: 5px; font-weight: var(--weight-bold); }
+.overview-return .muted { color: var(--color-muted); font-weight: var(--weight-regular); }
+.overview-returns .stat-info-button { margin: 0; }
 .overview-results { display: grid; gap: 12px; }
 .overview-results .stat-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 .overview-fees { margin: 0; color: var(--color-muted); font-size: var(--text-meta); }

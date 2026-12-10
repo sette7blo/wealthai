@@ -531,9 +531,15 @@ The account selector, then the total value card in plain lines: the label
 (marked when older than four days), the value, the day's change and the total
 return (9.2) as toned text, and, after a year, the yearly return since the
 start next to the benchmark's (the long view leaves the day's change out and
-the yearly return to Year by year, right below); the range's returns on one line with what each means on tap (9.5), the
-chart (9.4) with 1M, YTD, 1Y and Max ranges, as Value (with the net invested
-as a dashed line) or Growth (the growth of 100 from the range's start), the
+the yearly return to Year by year, right below); the chart
+panel (9.4): a Growth or Value switch in its heading, one row of ranges (1M,
+YTD, 1Y, Max) and one line of the range's figures (9.5) with an info button,
+one kind per mode: Growth (the growth of 100 from the range's start next to
+the benchmark's) gives both time-weighted returns as totals, Value (the value
+with the net invested as a dashed line) the gain in money and the
+money-weighted return; above the chart the main line's value and date, and
+each other line's value beside its name in the legend, following the pointer;
+the
 result tiles (9.2: invested, unrealized, realized, income) with the fees under
 them, the year-by-year table (9.9: the last five
 years and since the start, all years on request), your businesses (9.10: the
