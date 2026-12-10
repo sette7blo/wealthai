@@ -26,15 +26,40 @@ export function externalFlow(t) {
   return { inflow: 0, outflow: 0 }
 }
 
+// Where a transaction's cash lands: { unit, amount }. A trade, income or fee
+// in a currency the account has had no deposit in by that day settles in the
+// account's own currency at that day's rate, as a broker without that
+// currency's side converts it. Deposits and withdrawals keep their currency;
+// so does a transaction with no rate to convert at. instruction.md 9.7.
+// accountCurrency(id) -> code; rate(from, to, date) -> factor or null.
+export function settler(transactions, { accountCurrency, rate }) {
+  const firstDeposit = new Map()
+  for (const t of transactions) {
+    if (t.type !== 'deposit') continue
+    const key = `${t.account_id}:${t.currency}`
+    if (!firstDeposit.has(key) || t.date < firstDeposit.get(key)) firstDeposit.set(key, t.date)
+  }
+  return (t) => {
+    const amount = cashEffect(t)
+    const own = accountCurrency(Number(t.account_id))
+    if (!own || t.currency === own || t.type === 'deposit' || t.type === 'withdrawal') return { unit: t.currency, amount }
+    const since = firstDeposit.get(`${t.account_id}:${t.currency}`)
+    if (since && since <= t.date) return { unit: t.currency, amount }
+    const factor = rate(t.currency, own, t.date)
+    return factor === null ? { unit: t.currency, amount } : { unit: own, amount: amount * factor }
+  }
+}
+
 // Balances per account and currency: Map accountId -> Map currency -> amount.
-export function cashBalances(transactions, tracked) {
+export function cashBalances(transactions, tracked, settle = (t) => ({ unit: t.currency, amount: cashEffect(t) })) {
   const balances = new Map()
   for (const t of transactions) {
     const accountId = Number(t.account_id)
     if (!tracked(accountId)) continue
     if (!balances.has(accountId)) balances.set(accountId, new Map())
     const byCurrency = balances.get(accountId)
-    byCurrency.set(t.currency, (byCurrency.get(t.currency) ?? 0) + cashEffect(t))
+    const { unit, amount } = settle(t)
+    byCurrency.set(unit, (byCurrency.get(unit) ?? 0) + amount)
   }
   return balances
 }

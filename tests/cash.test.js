@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { cashBalances, cashEffect, externalFlow } from '../src/server/portfolio/cash.js'
+import { cashBalances, cashEffect, externalFlow, settler } from '../src/server/portfolio/cash.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const close = (actual, expected, digits = 6) => assert.ok(Math.abs(actual - expected) < 10 ** -digits, `${actual} is not ${expected}`)
@@ -109,4 +109,49 @@ test('cash below zero warns; turning tracking off brings back the old figures', 
   assert.deepEqual(plain.cash, [])
   close(plain.summary.valueBase, 166)
   assert.equal((await api('GET', `/api/accounts/${account.id}`)).json.account.trackCash, false)
+}))
+
+test('a trade in a currency the account has no deposit in settles in its own currency', () => {
+  const t = (fields) => ({ account_id: 1, fee: 0, amount: 0, quantity: 0, price: 0, ...fields })
+  const rows = [
+    t({ type: 'deposit', date: '2026-01-01', currency: 'CAD', amount: 5000 }),
+    t({ type: 'buy', date: '2026-02-01', currency: 'USD', quantity: 10, price: 100 }),
+    t({ type: 'deposit', date: '2026-03-01', currency: 'GBP', amount: 100 }),
+    t({ type: 'dividend', date: '2026-02-15', currency: 'GBP', amount: 10 }),
+    t({ type: 'dividend', date: '2026-04-01', currency: 'GBP', amount: 10 }),
+    t({ type: 'withdrawal', date: '2026-04-02', currency: 'USD', amount: 20 }),
+    t({ type: 'buy', date: '2026-04-03', currency: 'JPY', quantity: 1, price: 1000 })
+  ]
+  const rates = { USD: 1.4, GBP: 1.8 }
+  const settle = settler(rows, { accountCurrency: () => 'CAD', rate: (from, to) => (to === 'CAD' ? rates[from] ?? null : null) })
+  // The USD buy takes CA$1,400; the GBP dividend before the first GBP deposit
+  // converts, the one after stays in pounds; a withdrawal keeps its currency;
+  // without a rate the trade stays in its own.
+  assert.deepEqual(rows.map(settle), [
+    { unit: 'CAD', amount: 5000 },
+    { unit: 'CAD', amount: -1400 },
+    { unit: 'GBP', amount: 100 },
+    { unit: 'CAD', amount: 18 },
+    { unit: 'GBP', amount: 10 },
+    { unit: 'USD', amount: -20 },
+    { unit: 'JPY', amount: -1000 }
+  ])
+  assert.deepEqual([...cashBalances(rows, () => true, settle).get(1)], [['CAD', 3618], ['GBP', 110], ['USD', -20], ['JPY', -1000]])
+})
+
+test('a US share bought from a euro deposit takes the euros, in the value and the history', () => withApp({ providers: fakeProviders({
+  closes: { AAPL: [{ date: '2026-01-02', close: 200 }, { date: '2026-12-08', close: 220 }] },
+  rates: [{ currency: 'USD', date: '2026-01-02', perEur: 1.25 }, { currency: 'USD', date: '2026-12-08', perEur: 1.1 }]
+}) }, async ({ ok }) => {
+  const account = (await ok('POST', '/api/accounts', { name: 'Broker', currency: 'EUR', trackCash: true })).account
+  const aapl = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'AAPL' })).asset
+  await ok('POST', '/api/transactions', { accountId: account.id, type: 'deposit', date: '2026-01-01', amount: 1000 })
+  await ok('POST', '/api/transactions', { accountId: account.id, assetId: aapl.id, type: 'buy', date: '2026-01-02', quantity: 5, price: 200 })
+  await ok('POST', '/api/market-data/refresh')
+  const { cash, warnings } = await ok('GET', '/api/portfolio/holdings')
+  // US$1,000 at 1.25 a euro: €800 out of €1,000.
+  assert.deepEqual(cash.map((entry) => [entry.currency, Math.round(entry.amount * 100) / 100]), [['EUR', 200]])
+  assert.ok(!warnings.some((warning) => warning.includes('below zero')))
+  const history = await ok('GET', '/api/portfolio/history?range=max')
+  close(history.points.at(-1).value, 200 + 5 * 220 / 1.1)
 }))

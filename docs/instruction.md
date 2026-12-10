@@ -299,6 +299,16 @@ tracking account's flows are its deposits and withdrawals and the securities
 transferred in or out, so its returns (9.5) cover the whole account. Untracked
 accounts hold no cash, as before.
 
+A trade, dividend, interest or fee in a currency the account has had no
+deposit in by that day settles in the account's own currency, converted at
+that day's ECB rate, as a broker without that currency's side converts it: a
+US share bought in a Canadian-dollar account takes Canadian dollars. Once the
+account has a deposit in that currency, it settles there. Deposits and
+withdrawals keep their own currency, and so does a transaction with no rate to
+convert at. The broker's own conversion fee is not known, so the cash can sit
+slightly above its statement. Changing the account's currency settles its
+past transactions again under the new currency.
+
 ### 9.8 Income
 
 Dividends from market data (6), held against the ledger:
