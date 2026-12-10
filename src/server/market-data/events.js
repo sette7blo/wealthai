@@ -85,3 +85,20 @@ export function createEventProvider(fetchImpl = fetch) {
 
   return { lookup, earningsDay }
 }
+
+// One dividend listed twice: a source moves an ex-date by a day or two and the
+// old date stays stored. Events of one asset a few days apart with the same
+// amount and currency are one payment; the one with a pay date stays, else the
+// later. events: one asset's, oldest first.
+const ECHO_DAYS = 5
+export function mergeEchoes(events) {
+  const kept = []
+  for (const event of events) {
+    const last = kept.at(-1)
+    const echo = last && last.currency === event.currency && Math.abs(last.amount - event.amount) < 1e-9 &&
+      (Date.parse(event.exDate) - Date.parse(last.exDate)) / 86_400_000 <= ECHO_DAYS
+    if (!echo) kept.push(event)
+    else if (event.payDate || !last.payDate) kept[kept.length - 1] = event
+  }
+  return kept
+}

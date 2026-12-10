@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { dividendRecord } from '../src/server/income/record.js'
+import { mergeEchoes } from '../src/server/market-data/events.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const ev = (exDate, payDate, amount = 0.25) => ({ exDate, payDate, amount, currency: 'USD', source: 'nasdaq' })
@@ -23,6 +24,19 @@ test('each past dividend says whether it was recorded; years add up; the next on
   assert.equal(record.perYear, 4)
   assert.ok(record.coming.length >= 3 && record.coming.every((entry) => entry.exDate > '2026-12-08' && entry.estimated))
   assert.deepEqual(record.earnings, ['2027-01-29'])
+})
+
+test('a dividend stored twice a day apart is one payment, and recording it settles it', () => {
+  const events = [ev('2026-03-20', '2026-03-27'), ev('2026-06-18', '2026-06-26', 0.37647), ev('2026-06-19', null, 0.37647), ev('2026-09-18', '2026-09-25')]
+  assert.deepEqual(mergeEchoes(events).map((event) => event.exDate), ['2026-03-20', '2026-06-18', '2026-09-18'])
+  assert.deepEqual(mergeEchoes([ev('2026-06-18', null), ev('2026-06-19', '2026-06-26')]).map((event) => event.exDate), ['2026-06-19'])
+  assert.equal(mergeEchoes([ev('2026-06-18', '2026-06-26'), ev('2026-06-19', '2026-06-26', 1.5)]).length, 2)
+  const transactions = [
+    { account_id: 1, asset_id: 7, type: 'buy', date: '2026-06-15', quantity: 30 },
+    { account_id: 1, asset_id: 7, type: 'dividend', date: '2026-06-26', amount: 11.29, fee: 0 }
+  ]
+  const record = dividendRecord({ assetId: 7, transactions, events: mergeEchoes(events), earnings: [], dismissed: new Set(), today: '2026-07-01' })
+  assert.deepEqual(record.past.map((entry) => [entry.exDate, entry.status]), [['2026-06-18', 'recorded'], ['2026-03-20', 'not-held']])
 })
 
 test('the record is served for a watched asset too, and 404 for none', () => {
