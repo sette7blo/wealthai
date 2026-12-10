@@ -111,6 +111,10 @@ export function lineChart(points: LinePoint[], format: (value: number) => string
   chart.append(hover)
   const ends = el('div', { class: 'line-chart-ends' }, el('span', { text: shortDate(points[0].date) }), el('span', { text: shortDate(points.at(-1)!.date) }))
   const readout = el('figcaption', { class: 'line-chart-readout', 'aria-live': 'polite' })
+  // Each other line's value at the day shown sits beside its name in the
+  // legend, so the readout keeps to the main line.
+  const referenceValue = el('span', { class: 'num line-chart-legend-value' })
+  const compareValue = el('span', { class: 'num line-chart-legend-value' })
   const show = (index: number): void => {
     const point = points[index]
     cross.setAttribute('x1', x(index).toFixed(1))
@@ -119,9 +123,9 @@ export function lineChart(points: LinePoint[], format: (value: number) => string
     dot.setAttribute('cy', y(point.value).toFixed(1))
     readout.replaceChildren(
       el('strong', { class: 'num', text: format(point.value) }),
-      el('span', { text: shortDate(point.date) }),
-      reference ? el('span', { class: 'line-chart-readout-ref' }, `${reference.label} `, el('span', { class: 'num', text: format(reference.values[index]) })) : '',
-      compare && compare.values[index] !== null ? el('span', { class: 'line-chart-readout-ref' }, `${compare.label} `, el('span', { class: 'num', text: format(compare.values[index] as number) })) : '')
+      el('span', { text: shortDate(point.date) }))
+    if (reference) referenceValue.textContent = format(reference.values[index])
+    if (compare) compareValue.textContent = compare.values[index] === null ? '—' : format(compare.values[index] as number)
   }
   const reset = (): void => {
     hover.classList.remove('line-chart-hover--on')
@@ -139,8 +143,8 @@ export function lineChart(points: LinePoint[], format: (value: number) => string
   const legend = reference || compare
     ? el('div', { class: 'line-chart-legend' },
       el('span', {}, el('span', { class: 'line-chart-key' }), options.name ?? label),
-      compare ? el('span', {}, el('span', { class: 'line-chart-key line-chart-key--compare' }), compare.label) : '',
-      reference ? el('span', {}, el('span', { class: 'line-chart-key line-chart-key--ref' }), reference.label) : '')
+      compare ? el('span', {}, el('span', { class: 'line-chart-key line-chart-key--compare' }), compare.label, compareValue) : '',
+      reference ? el('span', {}, el('span', { class: 'line-chart-key line-chart-key--ref' }), reference.label, referenceValue) : '')
     : ''
   wrap.append(readout, chart, ends, legend)
   return wrap

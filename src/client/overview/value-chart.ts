@@ -4,8 +4,8 @@
 import { lineChart } from '../shared/charts.js'
 import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
-import { pct } from '../shared/figures.js'
-import { money, shortDate } from '../shared/money.js'
+import { infoButton, pct } from '../shared/figures.js'
+import { money, shortDate, tone } from '../shared/money.js'
 import { skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { getHistory, type History, type HistoryRange } from '../shared/wealth-api.js'
@@ -16,37 +16,26 @@ let lastRange: HistoryRange = '1y'
 let rangeChosen = false
 
 const EXPLAIN = {
-  time: 'How the investments did, whatever you put in or took out when. Compare it with an index.',
-  money: 'How your money did, the timing of your buys and sales included.',
-  benchmark: 'The benchmark\'s return over the range, dividends reinvested, in your currency. Compare it with the time-weighted return.'
+  growth: 'Time-weighted: how the investments did, whatever you put in or took out when, next to the benchmark\'s return over the same days with its dividends reinvested. This is how Berkshire\'s letters compare themselves with the S&P 500.',
+  value: 'The gain is the change in value less the money you put in. The money-weighted return is how your money did, the timing of your buys and sales included.'
 }
 
-// The range's returns on one line; tapping one shows what it means.
-function returnsRow(history: History): HTMLElement {
+// One line of the range's figures, one kind per mode: in Growth both returns
+// are time-weighted totals; in Value the gain in money and the
+// money-weighted return.
+function returnsLine(history: History, mode: Mode): HTMLElement {
   const { timeWeighted, moneyWeighted, annualised } = history.returns
-  const hint = el('p', { class: 'field-hint overview-returns-hint', hidden: true })
-  const figure = (key: keyof typeof EXPLAIN, label: string, value: number | null, unit = ''): HTMLElement => {
-    const button = el('button', { type: 'button', class: 'overview-return', title: EXPLAIN[key], 'aria-expanded': 'false' },
-      el('span', { class: 'overview-return-label', text: label }),
-      pct(value, { signed: true, toned: key !== 'benchmark' }),
-      unit ? el('span', { class: 'overview-return-unit', text: unit }) : '')
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true'
-      for (const other of row.querySelectorAll('.overview-return')) other.setAttribute('aria-expanded', 'false')
-      button.setAttribute('aria-expanded', String(open))
-      hint.textContent = EXPLAIN[key]
-      hint.hidden = !open
-    })
-    return button
-  }
   const benchmark = history.benchmark
   const late = benchmark?.from && benchmark.from !== history.points[0]?.date
-  const row = el('div', { class: 'overview-returns' },
-    el('span', { class: 'overview-returns-range', text: `${RANGE_WORDS[history.range][0].toUpperCase()}${RANGE_WORDS[history.range].slice(1)}` }),
-    figure('time', 'time-weighted', timeWeighted),
-    figure('money', 'money-weighted', moneyWeighted, annualised ? 'a year' : ''),
-    benchmark ? figure('benchmark', benchmark.asset.symbol, benchmark.timeWeighted, late ? `since ${shortDate(benchmark.from)}` : '') : '')
-  return el('div', {}, row, hint)
+  const item = (...children: Array<Node | string>): HTMLElement => el('span', { class: 'overview-return' }, ...children)
+  const muted = (text: string): HTMLElement => el('span', { class: 'muted', text })
+  const parts = mode === 'growth'
+    ? [item(muted('You'), pct(timeWeighted, { signed: true, toned: true })),
+        benchmark ? item(muted(benchmark.asset.symbol), pct(benchmark.timeWeighted, { signed: true }), late ? muted(`since ${shortDate(benchmark.from)}`) : '') : '']
+    : [item(el('span', { class: `num ${tone(history.gain) ? `tone-${tone(history.gain)}` : ''}`, text: money(history.gain, history.currency, { signed: true }) }), muted('gain')),
+        item(pct(moneyWeighted, { signed: true, toned: true }), annualised ? muted('a year') : '')]
+  // The range is the chip right above, so the line does not repeat it.
+  return el('p', { class: 'overview-returns', 'aria-label': `Returns ${RANGE_WORDS[history.range]}` }, ...parts, infoButton(mode === 'growth' ? 'Growth' : 'Value', EXPLAIN[mode]))
 }
 
 type Mode = 'value' | 'growth'
@@ -84,9 +73,20 @@ export function valuePanel(account: number | null, options: { longView?: boolean
   const holder = el('div', { class: 'overview-chart' })
   const title = el('h2')
   let shown: History | null = null
+  // Growth or Value: a small two-way switch beside the title.
+  const modes = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Show' }, ...MODES.map(([key, label]) => {
+    const button = el('button', { type: 'button', 'data-mode': key, 'aria-pressed': String(key === lastMode), text: label })
+    button.addEventListener('click', () => {
+      modeChosen = true
+      lastMode = key
+      draw()
+    })
+    return button
+  }))
   const draw = (): void => {
     title.textContent = lastMode === 'growth' ? 'Growth of 100' : 'Value over time'
-    if (shown) holder.replaceChildren(returnsRow(shown), lastMode === 'growth' ? growthChart(shown) : valueChart(shown))
+    for (const button of modes.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.mode === lastMode))
+    if (shown) holder.replaceChildren(returnsLine(shown, lastMode), lastMode === 'growth' ? growthChart(shown) : valueChart(shown))
   }
   const load = (range: HistoryRange): void => {
     lastRange = range
@@ -100,16 +100,10 @@ export function valuePanel(account: number | null, options: { longView?: boolean
   draw()
   load(lastRange)
   return el('section', { class: 'panel overview-value' },
-    el('div', { class: 'panel-head' }, title,
-      el('div', { class: 'overview-value-controls' },
-        choiceGroup('Show', MODES, lastMode, (value) => {
-          modeChosen = true
-          lastMode = value as Mode
-          draw()
-        }),
-        choiceGroup('Range', RANGES, lastRange, (value) => {
-          rangeChosen = true
-          load(value as HistoryRange)
-        }))),
+    el('div', { class: 'panel-head' }, title, modes),
+    choiceGroup('Range', RANGES, lastRange, (value) => {
+      rangeChosen = true
+      load(value as HistoryRange)
+    }),
     holder)
 }
