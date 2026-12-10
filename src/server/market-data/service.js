@@ -9,7 +9,7 @@ import { createPriceRepository } from '../db/repositories/prices.js'
 import { createSettingsRepository } from '../db/repositories/settings.js'
 import { httpError } from '../shared/http.js'
 import { gicsSector } from '../shared/sectors.js'
-import { eventSource } from './events.js'
+import { eventSource, mergeEchoes } from './events.js'
 import { isoDate } from './fetch-json.js'
 import { createCompanyRefresh, EARNINGS_KEY } from './company-refresh.js'
 import { createFxTable } from './fx.js'
@@ -174,6 +174,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
       if (!map.has(id)) map.set(id, [])
       map.get(id).push({ exDate: row.ex_date, payDate: row.pay_date ?? null, amount: row.amount, currency: row.currency, source: row.source })
     }
+    for (const [id, events] of map) map.set(id, mergeEchoes(events))
     return map
   }
 

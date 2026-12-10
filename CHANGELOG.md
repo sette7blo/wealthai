@@ -27,6 +27,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - A calmer total value card on the Overview: the value, then the total return (and the day's change in the today-first layout) as plain coloured lines, with the prices' date in a corner that turns amber when prices are more than four days old. The long view no longer repeats the yearly return that Year by year shows right below.
 - One account selector instead of a row of account chips on each page: a button under the title of the Overview, Holdings, Income, Results and Activity opens a list of your accounts with their value and share. The account you choose stays chosen as you move between those pages and after a reload, until you pick All accounts again. Archived accounts are no longer offered on Activity.
 
+### Fixed
+
+- A dividend the market data listed twice, a day apart, stayed "to record" however many times you recorded it. The two now count as one payment.
+
 ## [v0.4.0] - 2026-12-10
 
 ### Added
