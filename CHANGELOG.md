@@ -13,7 +13,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
-- Share your record as an image from Year by year: your yearly return since the start next to the benchmark's, the growth of 100 against it, and the years. It carries percentages only, never an amount, and is made on your device; on a phone it opens the share sheet, on a computer it downloads.
+- Share the Overview's chart as an image, from the share icon beside Growth and Value: a preview, then Growth or Value, the range, the benchmark's line, and amounts, off by default and kept off when amounts are hidden.
+- Share your record as an image from the share icon in Year by year: your yearly return since the start next to the benchmark's, the growth of 100 against it, and the years. It carries percentages only, never an amount, and is made on your device; on a phone it opens the share sheet, on a computer it downloads.
 - The S&P 500 itself as a benchmark, dividends reinvested, as Berkshire's letters measure: one tap in Settings (Yahoo's total return index, converted to your currency each day), named "S&P 500" on the Overview. Choosing the price index (^GSPC or ^SPX) now warns that it leaves dividends out.
 
 ### Changed

@@ -540,7 +540,11 @@ return (9.2) as toned text, each with its percentage (the total return's over
 the net money put in, value less total return), which privacy mode keeps, and, after a year, the yearly return since the
 start next to the benchmark's (the long view leaves the day's change out and
 the yearly return to Year by year, right below); the chart
-panel (9.4): a Growth or Value switch in its heading, one row of ranges (1M,
+panel (9.4): a Growth or Value switch in its heading, with a share icon
+(a sheet with a preview of the chart as a 1080x1350 image, light whatever
+the theme, and its options: Growth or Value, the range, the benchmark's line,
+and amounts, off by default and kept off in privacy mode; without amounts
+Value gives the money-weighted return, no money figure), one row of ranges (1M,
 YTD, 1Y, Max) and one line of the range's figures (9.5) with an info button,
 one kind per mode: Growth (the growth of 100 from the range's start next to
 the benchmark's) gives both time-weighted returns as totals, Value (the value
@@ -550,7 +554,7 @@ each other line's value beside its name in the legend, following the pointer;
 the
 result tiles (9.2: invested, unrealized, realized, income) with the fees under
 them, the year-by-year table (9.9: the last five
-years and since the start, all years on request; Share draws the record as a
+years and since the start, all years on request; the share icon in its heading draws the record as a
 1080x1350 image in the browser, light whatever the theme and with no amount
 whatever privacy says: the yearly return since the start next to the
 benchmark's, the growth of 100 against it since the start, the last five

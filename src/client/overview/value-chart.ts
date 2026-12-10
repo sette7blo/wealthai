@@ -10,6 +10,7 @@ import { money, shortDate, tone } from '../shared/money.js'
 import { skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { getHistory, type History, type HistoryRange } from '../shared/wealth-api.js'
+import { openChartShare, shareIcon } from './chart-share.js'
 
 export const RANGES: Array<[HistoryRange, string]> = [['1m', '1M'], ['ytd', 'YTD'], ['1y', '1Y'], ['max', 'Max']]
 const RANGE_WORDS: Record<HistoryRange, string> = { '1m': 'this month', ytd: 'this year', '1y': 'over a year', max: 'since the start' }
@@ -68,7 +69,7 @@ function valueChart(history: History): HTMLElement {
 }
 
 // The long view opens on Max and Growth until they are chosen.
-export function valuePanel(account: number | null, options: { longView?: boolean } = {}): HTMLElement {
+export function valuePanel(account: number | null, options: { longView?: boolean, accountName?: string | null } = {}): HTMLElement {
   if (options.longView && !rangeChosen) lastRange = 'max'
   if (!modeChosen) lastMode = options.longView ? 'growth' : 'value'
   const holder = el('div', { class: 'overview-chart' })
@@ -98,10 +99,12 @@ export function valuePanel(account: number | null, options: { longView?: boolean
       draw()
     }, (error) => holder.replaceChildren(el('p', { class: 'muted', text: error instanceof ApiError ? error.message : 'The value history could not be loaded.' })))
   }
+  const share = shareIcon('Share the chart')
+  share.addEventListener('click', () => openChartShare({ mode: lastMode, range: lastRange, account, accountName: options.accountName ?? null }))
   draw()
   load(lastRange)
   return el('section', { class: 'panel overview-value' },
-    el('div', { class: 'panel-head' }, title, modes),
+    el('div', { class: 'panel-head' }, title, el('div', { class: 'overview-value-tools' }, share, modes)),
     choiceGroup('Range', RANGES, lastRange, (value) => {
       rangeChosen = true
       load(value as HistoryRange)
