@@ -7,7 +7,6 @@ import { benchmarkName } from '../shared/benchmark-name.js'
 import { money, percent } from '../shared/money.js'
 import { C, M, W, drawSvg, font, loadFonts, masthead, sheet, text, toFile, toned } from '../shared/share-canvas.js'
 import type { History, HistoryRange } from '../shared/wealth-api.js'
-import { monthYear } from './record-image.js'
 import { chartFigure, type Mode } from './value-chart.js'
 
 export type ChartMode = Mode
@@ -20,6 +19,7 @@ const X0 = M + PAD
 const X1 = W - M - PAD
 const RANGE_TITLES: Record<HistoryRange, string> = { '1m': 'Past month', ytd: 'This year', '1y': 'Past year', max: 'Since the start' }
 const signed = (value: number | null): string => percent(value, { signed: true })
+const monthYear = (date: string): string => new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const shortDay = (date: string): string => new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 type Part = { text: string, font: string, color: string }
