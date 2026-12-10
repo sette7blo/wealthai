@@ -1,6 +1,7 @@
 // Year by year: the portfolio's time-weighted return next to the benchmark's,
 // as the first page of a Berkshire letter does. The last five years show
 // unless all are asked for. instruction.md 10.1.
+import { benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
 import { pct } from '../shared/figures.js'
 import { shortDate } from '../shared/money.js'
@@ -10,7 +11,7 @@ const SHOWN = 5
 let showAll = false
 
 function table(data: Years): HTMLElement {
-  const name = data.benchmark?.symbol ?? 'Benchmark'
+  const name = data.benchmark ? benchmarkName(data.benchmark) : 'Benchmark'
   const years = [...data.years].reverse()
   const rows = (showAll ? years : years.slice(0, SHOWN)).map((row) => el('tr', {},
     el('th', { scope: 'row', text: `${row.year}${row.toDate ? ' to date' : row.partial ? ' (part)' : ''}` }),
@@ -36,7 +37,7 @@ export function yearsPanel(data: Years | null): HTMLElement | '' {
   if (!data?.years.length) return ''
   const panel = el('section', { class: 'panel overview-years' })
   const note = data.benchmark
-    ? `Time-weighted returns in ${data.currency}, ${data.benchmark.symbol}'s with its dividends reinvested, from ${shortDate(data.since?.from)}. A year the benchmark has no price for at its start shows a dash.`
+    ? `Time-weighted returns in ${data.currency}, ${benchmarkName(data.benchmark)}'s with its dividends reinvested, from ${shortDate(data.since?.from)}. A year the benchmark has no price for at its start shows a dash.`
     : 'Choose a benchmark in Settings, such as an S&P 500 fund, to see each year next to it.'
   const draw = (): void => {
     const more = data.years.length > SHOWN
