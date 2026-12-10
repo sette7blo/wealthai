@@ -107,7 +107,7 @@ export function valuePanel(account: number | null, options: { longView?: boolean
   draw()
   load(lastRange)
   return el('section', { class: 'panel overview-value' },
-    el('div', { class: 'panel-head' }, title, el('div', { class: 'overview-value-tools' }, share, modes)),
+    el('div', { class: 'panel-head overview-value-head' }, title, modes, share),
     choiceGroup('Range', RANGES, lastRange, (value) => {
       rangeChosen = true
       load(value as HistoryRange)
