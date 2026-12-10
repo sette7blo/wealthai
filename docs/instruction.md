@@ -550,7 +550,12 @@ each other line's value beside its name in the legend, following the pointer;
 the
 result tiles (9.2: invested, unrealized, realized, income) with the fees under
 them, the year-by-year table (9.9: the last five
-years and since the start, all years on request), your businesses (9.10, laid
+years and since the start, all years on request; Share draws the record as a
+1080x1350 image in the browser, light whatever the theme and with no amount
+whatever privacy says: the yearly return since the start next to the
+benchmark's, the growth of 100 against it since the start, the last five
+years and since the start, the account's name when one is chosen; it goes to
+the device's share sheet, or downloads where files cannot be shared), your businesses (9.10, laid
 out as Buffett's look-through table: the earnings owned a year, their yield
 on today's price and the part kept or paid out; one row per company with
 your share of its earnings and its yield, opening its page, and a total;
