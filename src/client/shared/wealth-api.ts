@@ -89,6 +89,27 @@ export interface Slice {
   share: number
 }
 
+// One line of what is owned with funds seen through their listed holdings:
+// a company (direct and through funds), a fund without holdings, the unlisted
+// rest of a fund, or cash. Server: src/server/portfolio/underlying.js.
+export interface UnderlyingRow {
+  key: string
+  label: string
+  symbol: string | null
+  assetId: number | null
+  kind: 'company' | 'fund' | 'rest' | 'cash'
+  valueBase: number
+  share: number
+  directShare: number
+  through: Array<{ symbol: string, assetId: number, valueBase: number, share: number }>
+}
+
+export interface Underlying {
+  rows: UnderlyingRow[]
+  // covered: the part of the fund its listed holdings make up.
+  coverage: Array<{ symbol: string, assetId: number, covered: number, count: number }>
+}
+
 export type AllocationKey = 'kind' | 'currency' | 'account' | 'country' | 'sector'
 
 export interface Summary {
@@ -114,6 +135,7 @@ export interface Summary {
     totalReturnBase: number
   }
   allocation: Record<AllocationKey, Slice[]>
+  underlying: Underlying | null
   holdings: Holding[]
   cash: CashHolding[]
   warnings: string[]

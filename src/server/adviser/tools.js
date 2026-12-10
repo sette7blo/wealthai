@@ -12,7 +12,7 @@ const tool = (name, description, properties = {}, required = []) => ({
 })
 
 export const TOOLS = [
-  tool('portfolio', 'Holdings with their weights, returns since bought, prices and the owner\'s notes; allocation by kind, currency, country, sector and account; cash share; fees and income against the money put in; warnings about missing prices or rates.', { account }),
+  tool('portfolio', 'Holdings with their weights, returns since bought, prices and the owner\'s notes; allocation by kind, currency, country, sector and account; what is owned with funds seen through their listed top holdings (each company once, direct and through funds); cash share; fees and income against the money put in; warnings about missing prices or rates.', { account }),
   tool('accounts', 'The accounts, their kind, currency, cost method and share of the whole.'),
   tool('performance', 'Time- and money-weighted return over a range, the benchmark\'s return, each calendar year against the benchmark, and the growth of 100 month by month.', { account, range: { type: 'string', enum: ['1m', 'ytd', '1y', 'max'], description: 'Defaults to max.' } }),
   tool('results', 'Each year\'s realized results, dividends, tax withheld, interest and fees.', { account }),

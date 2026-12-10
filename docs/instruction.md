@@ -61,8 +61,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   thesis ("why I own it", up to 2000 characters). Wealthai never estimates a
   value itself.
 - Watched (on the watchlist, 9.11) since a day, held or not.
-- An ETF or fund's split by sector and by country (9.13): percentages of the
-  fund, with the date they are as of and where they came from.
+- An ETF or fund's split by sector and by country, and its largest holdings
+  (9.13): percentages of the fund, with the date they are as of and where they
+  came from.
 - A coin's currency (what CoinGecko prices it in) can be changed while it has
   no transactions: its stored prices are dropped and fetched again in the new
   currency, and the value estimate, set in the old one, is cleared. A stock's
@@ -236,6 +237,7 @@ An ETF or fund with a split in effect (9.13: the owner's, else TMX's) is spread 
 its part of the fund's value, and the part its weights leave out is "Not set".
 A split that adds up to a little over 100% (rounding, at most 101%) is scaled
 to 100%. Without a split a fund keeps its own country and sector, as a stock.
+A fund's holdings do not change the allocation; they are seen through in 9.14.
 
 ### 9.4 Value history
 
@@ -447,22 +449,46 @@ PDF (10 MB at most) on the fund's page,
 `Content-Type: application/pdf`). The server fetches or reads it, keeps only
 its text (its own PDF reader: no dependency, no images, nothing run), and the
 Adviser returns sector weights in the 11 GICS names (anything else is
-"Other"), country weights, the date they are as of, and a note on anything
-uncertain. A fact sheet about another fund is refused (422).
+"Other"), country weights, the largest holdings (up to 25, from the holdings
+table, with a ticker only when the text gives one; a fund built on one company,
+such as a covered-call fund, is named by that company), the date they are as
+of, and a note on anything uncertain. A fact sheet about another fund is refused (422).
 
 - Nothing is saved by reading. The proposal opens as an editable table; a
   list that does not add up to 100% within a point is flagged; the owner
   saves with `PUT /api/assets/:id/breakdown` (`{ asOf, source, sectors,
-  countries }`, rows of `{ name, weight }`). The same table can be typed by
-  hand with the Adviser off. `DELETE` clears it.
+  countries, holdings }`, rows of `{ name, weight }`, holdings with
+  `symbol` too). The same table can be typed by hand with the Adviser off.
+  Any one of the three lists is enough. `DELETE` clears all of it.
 - Names are kept one way: sectors as their GICS name ("Tech" is Information
-  Technology), countries as one name ("USA" is United States). A list over
-  101% is refused.
+  Technology), countries as one name ("USA" is United States); holdings keep
+  the fact sheet's order and spelling, the same name twice is one row, at most
+  25. A list over 101% is refused.
 - The split shows its as-of date and source; older than a year it is marked.
 - Needs the Adviser set up and on (9.12). Only the fact sheet's text and the
-  fund's name and symbol are sent, never amounts or holdings.
-- Out of scope: fetching fact sheets on a schedule or finding them, single
-  holdings inside the fund, fees.
+  fund's name and symbol are sent, never the owner's amounts or holdings.
+- TMX's split has no holdings: TMX lists the funds a fund holds (VFV holds
+  VOO) and can name the wrong company for a ticker.
+- Out of scope: fetching fact sheets on a schedule or finding them, a fund's
+  full holdings, following a fund of funds further down, fees.
+
+### 9.14 Underlying
+
+What the owner owns underneath, once funds are seen through the holdings
+saved for them (9.13), in the summary as `underlying` (null when no fund held
+has holdings):
+
+- Each company is one row: its direct value plus its part of each fund
+  (the fund's value times the holding's weight), with the direct share and the
+  share through each fund. A holding is the owned asset when its ticker
+  matches (MFC, MFC.TO and MFC:US are one) or its name does, legal words left
+  out ("Amazon" is Amazon.com, Inc.). Two listings of one company are one row.
+- The part of a fund its listed holdings leave out stays as the fund ("the
+  rest"); a fund without holdings stays as itself; cash is Cash. The shares
+  add up to the whole portfolio.
+- `coverage` gives each fund seen through and the part of it its holdings
+  make up, so a top 10 is never read as the whole fund.
+- The Adviser's portfolio view carries it.
 
 API: `GET /api/adviser/conversations` (optional `?focus=asset&id=4`),
 `POST` to start one (`{ focus: { kind, id } }`), `GET`/`DELETE` one by id,
@@ -501,8 +527,11 @@ look-through earnings, earnings yield, the part kept, return on equity and
 debt to equity, with the share of the stocks covered; hidden without
 figures), income in a line (9.8: the next 12 months, the yield, the next
 payment) with the dividends to record, and what you own: the largest
-holdings with their weight, or the value by sector, country, currency,
-account or asset class, each offered when it has two groups or more. With a
+holdings with their weight, Underlying (9.14, offered when a fund has
+holdings saved: each company with its direct share and its share through each
+fund, the funds' rest, and the part of each fund seen through), or the value by
+sector, country, currency, account or asset class, each offered when it has two
+groups or more. With a
 benchmark, the chart also draws the same money in it (Growth: its growth of
 100) and its return sits next to the portfolio's. The long view (3) opens on
 Max and Growth, puts the years right under the total and the businesses
@@ -535,8 +564,9 @@ sheet filled in (`GET /api/income/assets/:id`).
 The header's star watches the asset or stops watching it (9.11). An asset
 not held but watched leads back to the Watchlist.
 
-An ETF or fund has a Sectors and countries section (9.13): the split in
-effect as two share bars with their tables. The owner's shows its as-of date
+An ETF or fund has a What the fund holds section (9.13): the split in
+effect as two share bars with their tables, and the largest holdings with
+the part of the fund they make up. The owner's shows its as-of date
 and source (marked when older than a year), with Edit and Clear (back to
 TMX's, if there is one). TMX's shows the day it was fetched, with Edit (to
 correct it as the owner's own). With the Adviser on, a link field and an

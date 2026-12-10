@@ -1,7 +1,7 @@
-// An ETF or fund's split by sector and country, on its page. The owner reads
-// it from the issuer's fact sheet with the Adviser (a link or the PDF) or
-// types it; nothing is saved until Save. The allocation spreads the fund's
-// value over it. instruction.md 9.13.
+// An ETF or fund's split by sector and country and its largest holdings, on
+// its page. The owner reads them from the issuer's fact sheet with the
+// Adviser (a link or the PDF) or types them; nothing is saved until Save. The
+// allocation spreads the fund's value over the split. instruction.md 9.13.
 import { el } from '../shared/dom.js'
 import { iconButton } from '../shared/page-chrome.js'
 import { percent, shortDate } from '../shared/money.js'
@@ -12,6 +12,7 @@ import {
 } from '../shared/breakdown-api.js'
 import type { Asset } from '../shared/wealth-api.js'
 import { errorText } from './asset-sheets.js'
+import { holdingsEditor, holdingsList } from './fund-holdings.js'
 import { MAX_UPLOAD_BYTES, SECTOR_NAMES, cleanRows, isStale, sourceLabel, totalWarning } from './split.js'
 
 const today = (): string => new Date().toISOString().slice(0, 10)
@@ -82,13 +83,14 @@ function showEditor(state: SectionState, draft: BreakdownInput, note: string | n
   const asOf = el('input', { class: 'input', type: 'date', value: draft.asOf ?? '', max: today() })
   const sectors = rowsEditor('By sector', draft.sectors, 'sector')
   const countries = rowsEditor('By country', draft.countries, 'country')
+  const holdings = holdingsEditor(draft.holdings)
   const save = el('button', { type: 'button', class: 'button button--small button--primary', text: 'Save' })
   const cancel = el('button', { type: 'button', class: 'button button--small', text: 'Cancel' })
   const status = el('span', { class: 'settings-status', role: 'status' })
   save.addEventListener('click', async () => {
     status.textContent = 'Saving...'
     try {
-      state.saved = await saveBreakdown(state.assetId, { asOf: asOf.value || null, source: draft.source, sectors: cleanRows(sectors.read()), countries: cleanRows(countries.read()) })
+      state.saved = await saveBreakdown(state.assetId, { asOf: asOf.value || null, source: draft.source, sectors: cleanRows(sectors.read()), countries: cleanRows(countries.read()), holdings: holdings.read() })
       showSaved(state)
     } catch (error) {
       status.textContent = errorText(error)
@@ -99,7 +101,7 @@ function showEditor(state: SectionState, draft: BreakdownInput, note: string | n
     note ? el('p', { class: 'split-note', text: note }) : '',
     draft.source ? el('p', { class: 'field-hint', text: `Read from ${sourceLabel(draft.source)}. Check each weight against the fact sheet before you save.` }) : '',
     el('label', { class: 'field split-date' }, el('span', { class: 'field-label', text: 'Weights as of' }), asOf),
-    el('div', { class: 'split-editors' }, sectors.element, countries.element),
+    el('div', { class: 'split-editors' }, sectors.element, countries.element, holdings.element),
     el('div', { class: 'row' }, save, cancel, status))
 }
 
@@ -119,8 +121,8 @@ function reader(state: SectionState): HTMLElement {
     busy(true)
     try {
       const proposal = await ask()
-      if (!proposal.sectors.length && !proposal.countries.length) {
-        status.textContent = `No sector or country weights were found in it.${proposal.note ? ` ${proposal.note}` : ''}`
+      if (!proposal.sectors.length && !proposal.countries.length && !proposal.holdings.length) {
+        status.textContent = `No sector, country or holding weights were found in it.${proposal.note ? ` ${proposal.note}` : ''}`
         busy(false)
         return
       }
@@ -157,10 +159,11 @@ const UNUSED: Record<string, string> = {
   total: 'TMX\'s weights for this fund do not add up to 100%, so they are not used.'
 }
 
-function charts(split: { sectors: Weight[], countries: Weight[] }): HTMLElement {
+function charts(split: { sectors: Weight[], countries: Weight[], holdings?: Breakdown['holdings'] }): HTMLElement {
   return el('div', { class: 'split-charts' },
     split.sectors.length ? weightsChart(split.sectors, 'By sector') : el('p', { class: 'muted', text: 'No sector weights.' }),
-    split.countries.length ? weightsChart(split.countries, 'By country') : el('p', { class: 'muted', text: 'No country weights.' }))
+    split.countries.length ? weightsChart(split.countries, 'By country') : el('p', { class: 'muted', text: 'No country weights.' }),
+    split.holdings?.length ? holdingsList(split.holdings) : '')
 }
 
 // Nothing of the owner's: TMX's split when it is usable, else why not, else
@@ -169,8 +172,8 @@ function showMarket(state: SectionState): void {
   const { market } = state
   const byHand = el('button', { type: 'button', class: 'button button--small', text: market && !market.reason ? 'Edit' : 'Type it by hand' })
   byHand.addEventListener('click', () => showEditor(state, market && !market.reason
-    ? { asOf: null, source: 'TMX Money', sectors: market.sectors, countries: market.countries }
-    : { asOf: null, source: 'By hand', sectors: [], countries: [] }, null))
+    ? { asOf: null, source: 'TMX Money', sectors: market.sectors, countries: market.countries, holdings: [] }
+    : { asOf: null, source: 'By hand', sectors: [], countries: [], holdings: [] }, null))
   if (market && !market.reason) {
     state.holder.replaceChildren(
       el('p', { class: 'split-meta' }, `From TMX Money (Morningstar sectors), fetched ${shortDate(market.fetchedAt)}`),
@@ -222,7 +225,7 @@ function showSaved(state: SectionState): void {
 export function factSheetSection(asset: Asset, options: { adviser: boolean }): HTMLElement {
   const holder = el('div', { class: 'split-body' })
   const section = el('section', { class: 'panel split' },
-    el('div', { class: 'panel-head' }, el('h2', { text: 'Sectors and countries' })), holder)
+    el('div', { class: 'panel-head' }, el('h2', { text: 'What the fund holds' })), holder)
   getBreakdown(asset.id).then(({ breakdown, market }) => {
     showSaved({ assetId: asset.id, adviser: options.adviser, saved: breakdown, market, holder })
   }, (error) => holder.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))

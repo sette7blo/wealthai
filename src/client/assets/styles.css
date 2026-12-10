@@ -56,5 +56,6 @@
 .split-remove { width: 1%; }
 .split-table td:first-child { width: 100%; }
 .split-date .input { max-width: 200px; }
+.fund-holding-name { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 .split-newer summary { cursor: pointer; color: var(--color-accent); font-size: var(--text-meta); }
 .split-newer[open] summary { margin-bottom: 8px; }
