@@ -107,7 +107,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
         return
       }
       const longView = profile.longView
-      const value = valuePanel(account, { longView })
+      const value = valuePanel(account, { longView, accountName: account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? null })
       const years = yearsPanel(yearData, { account, accountName: account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? null })
       const incomeOptions = { account, accounts, baseCurrency: data.baseCurrency }
       body.replaceChildren(

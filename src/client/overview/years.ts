@@ -7,6 +7,7 @@ import { pct } from '../shared/figures.js'
 import { shortDate } from '../shared/money.js'
 import { shareImage } from '../shared/share-image.js'
 import { getHistory, type Years } from '../shared/wealth-api.js'
+import { shareIcon } from './chart-share.js'
 import { recordImage } from './record-image.js'
 
 const SHOWN = 5
@@ -35,21 +36,19 @@ function table(data: Years): HTMLElement {
       data.benchmark ? el('td', {}, pct(since.portfolio !== null && since.benchmark !== null ? since.portfolio - since.benchmark : null, { signed: true, toned: true })) : '')) : '')
 }
 
-// Draws the record and hands it to the share sheet; the button says how it went.
+// Draws the record and hands it to the share sheet; percentages only. The
+// icon is held while the image is made.
 function shareButton(data: Years, scope: { account: number | null, accountName: string | null }): HTMLElement {
-  const button = el('button', { type: 'button', class: 'button button--small button--quiet', text: 'Share' }) as HTMLButtonElement
+  const button = shareIcon('Share your record')
   button.addEventListener('click', async () => {
     button.disabled = true
-    button.textContent = 'Making...'
     try {
       const history = await getHistory('max', scope.account)
-      const result = await shareImage(await recordImage(data, history, scope.accountName))
-      button.textContent = result === 'downloaded' ? 'Saved' : 'Share'
+      await shareImage(await recordImage(data, history, scope.accountName))
     } catch {
-      button.textContent = 'Could not share'
+      button.title = 'The image could not be made'
     }
     button.disabled = false
-    window.setTimeout(() => { button.textContent = 'Share' }, 2500)
   })
   return button
 }
