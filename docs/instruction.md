@@ -526,9 +526,12 @@ Escape.
 
 ### 10.1 Overview (`/`)
 
-The account selector, the total value with the day change and the total return
-(9.2), and, after a year, the yearly return since the start next to the
-benchmark's; the range's returns on one line with what each means on tap (9.5), the
+The account selector, then the total value card in plain lines: the label
+(the account's name when one is chosen) with the prices' date at its right
+(marked when older than four days), the value, the day's change and the total
+return (9.2) as toned text, and, after a year, the yearly return since the
+start next to the benchmark's (the long view leaves the day's change out and
+the yearly return to Year by year, right below); the range's returns on one line with what each means on tap (9.5), the
 chart (9.4) with 1M, YTD, 1Y and Max ranges, as Value (with the net invested
 as a dashed line) or Growth (the growth of 100 from the range's start), the
 result tiles (9.2: invested, unrealized, realized, income) with the fees under

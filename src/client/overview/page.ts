@@ -15,27 +15,37 @@ import { ownedPanel } from './owned.js'
 import { valuePanel } from './value-chart.js'
 import { yearsPanel } from './years.js'
 
-// Each figure once: the value, the day's change (not in the long view), the
-// total return, and the yearly return since the start next to the
-// benchmark's, as a Berkshire letter opens.
-function hero(data: Summary, years: Years | null, filtered: boolean, longView: boolean): HTMLElement {
+// Each figure once, in a few plain lines: the value with the prices' date,
+// the day's change (today-first layout only) and the total return. The yearly
+// record since the start closes the card in the today-first layout; the long
+// view has Year by year right below it.
+const STALE_DAYS = 4
+
+function pricesDate(asOf: string | null): HTMLElement {
+  if (!asOf) return el('span', { class: 'overview-hero-date', text: 'no prices yet' })
+  const date = new Date(`${asOf}T12:00:00Z`)
+  const sameYear = date.getUTCFullYear() === new Date().getUTCFullYear()
+  const text = date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), timeZone: 'UTC' })
+  const stale = (Date.now() - date.getTime()) / 86_400_000 > STALE_DAYS
+  return el('span', { class: `overview-hero-date${stale ? ' overview-hero-date--stale' : ''}`, title: `Prices of ${shortDate(asOf)}`, text: stale ? `prices of ${text}` : text })
+}
+
+function hero(data: Summary, years: Years | null, accountName: string | null, longView: boolean): HTMLElement {
   const { summary, currency } = data
   const dayPct = summary.valueBase - summary.dayChangeBase > 0 ? summary.dayChangeBase / (summary.valueBase - summary.dayChangeBase) : null
-  const delta = (value: number, extra?: string): HTMLElement => {
-    const kind = tone(value)
-    return el('span', { class: `overview-delta${kind ? ` overview-delta--${kind}` : ''}` },
-      el('span', { class: 'num', text: money(value, currency, { signed: true }) }),
-      extra ? el('span', { class: 'num', text: extra }) : '')
-  }
-  return el('section', { class: 'overview-hero', 'aria-label': 'Portfolio value' },
-    el('span', { class: 'overview-hero-label', text: `${filtered ? 'Account value' : 'Total value'}, ${currency}` }),
+  const line = (value: number, extra: string, label: string, info?: HTMLElement): HTMLElement =>
+    el('p', { class: 'overview-hero-line' },
+      el('span', { class: `num overview-hero-delta${tone(value) ? ` tone-${tone(value)}` : ''}` }, money(value, currency, { signed: true }), extra),
+      el('span', { class: 'muted', text: label }), info ?? '')
+  return el('section', { class: 'overview-hero', 'aria-label': accountName ? `${accountName} value` : 'Portfolio value' },
+    el('div', { class: 'overview-hero-top' },
+      el('span', { class: 'overview-hero-label', text: `${accountName ?? 'Total value'}, ${currency}` }),
+      pricesDate(data.asOf)),
     el('strong', { class: 'overview-hero-value num', text: money(summary.valueBase, currency) }),
-    el('div', { class: 'overview-hero-change' },
-      longView ? '' : el('span', { class: 'overview-hero-pair' }, delta(summary.dayChangeBase, percent(dayPct, { signed: true })), el('span', { class: 'muted', text: 'today' })),
-      el('span', { class: 'overview-hero-pair' }, delta(summary.totalReturnBase), el('span', { class: 'muted', text: 'total return' }),
-        infoButton('Total return', 'Everything your investments have earned: unrealized plus realized gains plus income. Money you added or took out is not counted.')),
-      el('span', { class: 'muted', text: data.asOf ? `prices of ${shortDate(data.asOf)}` : 'no prices yet' })),
-    record(years))
+    longView ? '' : line(summary.dayChangeBase, dayPct === null ? '' : ` (${percent(dayPct, { signed: true })})`, 'today'),
+    line(summary.totalReturnBase, '', 'total return',
+      infoButton('Total return', 'Everything your investments have earned: unrealized plus realized gains plus income. Money you added or took out is not counted.')),
+    longView ? '' : record(years))
 }
 
 // "+14.4% a year since Apr 2019 · VFV.TO +15.1%", once there is a year.
@@ -44,8 +54,8 @@ function record(years: Years | null): HTMLElement | '' {
   if (!years || !since?.annualised || since.portfolio === null) return ''
   const from = new Date(`${since.from}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })
   return el('p', { class: 'overview-hero-record' },
-    pct(since.portfolio, { signed: true, toned: true }), ` a year since ${from}`,
-    ...(years.benchmark && since.benchmark !== null ? [el('span', { class: 'muted', text: ' · ' }), el('span', { class: 'overview-hero-bench' }, `${years.benchmark.symbol} `, pct(since.benchmark, { signed: true }))] : []))
+    el('span', {}, pct(since.portfolio, { signed: true, toned: true }), el('span', { class: 'muted', text: ` a year since ${from}` })),
+    years.benchmark && since.benchmark !== null ? el('span', { class: 'overview-hero-bench' }, el('span', { class: 'muted', text: `${years.benchmark.symbol} ` }), pct(since.benchmark, { signed: true })) : '')
 }
 
 function stats(data: Summary): HTMLElement {
@@ -99,7 +109,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
       body.replaceChildren(
         filter,
         warningsNote(data.warnings) ?? '',
-        hero(data, yearData, account !== null, longView),
+        hero(data, yearData, account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? 'Account value', longView),
         // The long view: the record first, then the businesses, then results.
         ...(longView
           ? [years, value, businessesPanel(account), incomePanel(context, incomeOptions), stats(data)]
