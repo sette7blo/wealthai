@@ -28,9 +28,6 @@
 .button--quiet { border-color: transparent; background: transparent; color: var(--color-muted-strong); }
 .button--quiet:hover { border-color: transparent; background: color-mix(in srgb, var(--color-text) 6%, transparent); }
 .button--small { min-height: 36px; padding: 0 var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-meta); }
-.button--icon { width: var(--touch); padding: 0; }
-.button--small.button--icon { width: 36px; }
-.button--block { width: 100%; }
 
 .field { display: grid; gap: 6px; align-content: start; }
 .field-label { color: var(--color-muted-strong); font-size: var(--text-meta); font-weight: var(--weight-medium); }
@@ -66,7 +63,6 @@
 .check .field-hint { display: block; }
 
 .card { display: grid; gap: var(--space-4); padding: 18px; border: var(--border-subtle); border-radius: var(--radius-lg); background: var(--color-surface); }
-.card-title { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
 .message { padding: 12px 14px; border: var(--border-subtle); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-muted-strong); font-size: var(--text-meta); line-height: 1.45; }
 .message--error { border-color: color-mix(in srgb, var(--color-danger) 30%, transparent); background: var(--color-danger-soft); color: var(--color-danger); }
@@ -105,8 +101,6 @@
   white-space: nowrap;
 }
 .pill svg { width: 13px; height: 13px; flex: none; }
-.pill--accent { border-color: color-mix(in srgb, var(--color-accent) 35%, transparent); background: var(--color-accent-soft); color: var(--color-accent); }
-.pill--warning { border-color: color-mix(in srgb, var(--color-warning) 40%, transparent); background: var(--color-warning-soft); color: var(--color-text); }
 
 .muted { color: var(--color-muted); }
 .stack { display: grid; gap: var(--space-4); }

@@ -4,7 +4,6 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { Writable } from 'node:stream'
 import { gunzipSync } from 'node:zlib'
 
 import { MIGRATIONS, runMigrations } from '../db/migrations.js'
@@ -146,12 +145,6 @@ export function createBackupService(db, { dataDir }) {
     }
   }
 
-  async function createBackup() {
-    const chunks = []
-    await writeBackup(new Writable({ write(chunk, _encoding, done) { chunks.push(chunk); done() } }))
-    return Buffer.concat(chunks)
-  }
-
   function pruneSafetyBackups() {
     const names = fs.readdirSync(backupDir).filter((name) => SAFETY_BACKUP_PATTERN.test(name)).sort()
     for (const name of names.slice(0, -SAFETY_BACKUPS_KEPT)) fs.rmSync(path.join(backupDir, name), { force: true })
@@ -233,5 +226,5 @@ export function createBackupService(db, { dataDir }) {
     }
   }
 
-  return { writeBackup, createBackup, restoreBackup }
+  return { writeBackup, restoreBackup }
 }

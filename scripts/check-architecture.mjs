@@ -175,8 +175,6 @@ function warn(filePath, message) {
 }
 
 function checkFileSize(filePath, content) {
-  const rel = relative(filePath)
-
   const lines = countLines(content)
 
   if (lines > MAX_LINES) {
