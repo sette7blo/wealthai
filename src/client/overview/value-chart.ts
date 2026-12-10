@@ -40,7 +40,7 @@ function returnsLine(history: History, mode: Mode): HTMLElement {
   return el('p', { class: 'overview-returns', 'aria-label': `Returns ${RANGE_WORDS[history.range]}` }, ...parts, infoButton(mode === 'growth' ? 'Growth' : 'Value', EXPLAIN[mode]))
 }
 
-type Mode = 'value' | 'growth'
+export type Mode = 'value' | 'growth'
 const MODES: Array<[Mode, string]> = [['growth', 'Growth'], ['value', 'Value']]
 let lastMode: Mode = 'value'
 let modeChosen = false
@@ -67,6 +67,9 @@ function valueChart(history: History): HTMLElement {
     compare: history.benchmark ? { label: `Same money in ${benchmarkName(history.benchmark.asset)}`, values: history.benchmark.values } : undefined
   })
 }
+
+// The chart as the panel draws it, for the share image.
+export const chartFigure = (history: History, mode: Mode): HTMLElement => (mode === 'growth' ? growthChart(history) : valueChart(history))
 
 // The long view opens on Max and Growth until they are chosen.
 export function valuePanel(account: number | null, options: { longView?: boolean, accountName?: string | null } = {}): HTMLElement {

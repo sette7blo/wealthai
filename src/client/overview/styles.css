@@ -129,6 +129,6 @@
 .overview-value-tools { display: flex; align-items: center; gap: 4px; }
 .share-sheet { display: grid; gap: 14px; align-content: start; }
 .chart-share-preview { display: flex; justify-content: center; align-items: center; min-height: 120px; padding: 12px; border-radius: var(--radius-md); background: var(--color-utility-soft); }
-.chart-share-preview img { display: block; width: 200px; height: 250px; border-radius: var(--radius-sm, 8px); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.chart-share-preview img { display: block; width: 100%; max-width: 320px; height: auto; border-radius: var(--radius-sm, 8px); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 .share-sheet .check small { display: block; }
 .share-sheet .check[hidden] { display: none; }

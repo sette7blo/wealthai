@@ -541,8 +541,8 @@ the net money put in, value less total return), which privacy mode keeps, and, a
 start next to the benchmark's (the long view leaves the day's change out and
 the yearly return to Year by year, right below); the chart
 panel (9.4): a Growth or Value switch in its heading, with a share icon
-(a sheet with a preview of the chart as a 1080x1350 image, light whatever
-the theme, and its options: Growth or Value, the range, the benchmark's line,
+(a sheet with a preview of the panel as an image 1080 wide, laid out as on
+a phone and drawn from the same chart, light whatever the theme, and its options: Growth or Value, the range, the benchmark's line,
 and amounts, off by default and kept off in privacy mode; without amounts
 Value gives the money-weighted return, no money figure), one row of ranges (1M,
 YTD, 1Y, Max) and one line of the range's figures (9.5) with an info button,

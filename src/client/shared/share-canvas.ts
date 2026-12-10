@@ -11,6 +11,22 @@ export const toned = (value: number | null): string => (value === null || Math.a
 
 export interface Series { values: Array<number | null>, color: string, width: number, label: string, dashed?: boolean }
 
+// An SVG drawn onto the sheet at a size, as an image.
+export async function drawSvg(g: CanvasRenderingContext2D, svg: SVGSVGElement, x: number, y: number, width: number, height: number): Promise<void> {
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+  svg.setAttribute('width', String(width))
+  svg.setAttribute('height', String(height))
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }))
+  try {
+    const image = new Image()
+    image.src = url
+    await image.decode()
+    g.drawImage(image, x, y, width, height)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 export function card(g: CanvasRenderingContext2D, y: number, height: number): void {
   g.fillStyle = C.surface
   g.strokeStyle = C.border
@@ -71,14 +87,14 @@ export function lineCard(g: CanvasRenderingContext2D, top: number, height: numbe
   text(g, title, right, top + 54, { font: font(500, 28), color: C.muted, align: 'right' })
 }
 
-export function sheet(): { canvas: HTMLCanvasElement, g: CanvasRenderingContext2D } {
+export function sheet(height = H): { canvas: HTMLCanvasElement, g: CanvasRenderingContext2D } {
   const canvas = document.createElement('canvas')
   canvas.width = W
-  canvas.height = H
+  canvas.height = height
   const g = canvas.getContext('2d')
   if (!g) throw new Error('This browser cannot draw the image.')
   g.fillStyle = C.bg
-  g.fillRect(0, 0, W, H)
+  g.fillRect(0, 0, W, height)
   g.textBaseline = 'alphabetic'
   return { canvas, g }
 }
