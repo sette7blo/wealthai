@@ -301,7 +301,16 @@ export const MIGRATIONS = [
       `)
     }
   },
-  ...FUND_MIGRATIONS
+  ...FUND_MIGRATIONS,
+  {
+    version: 16,
+    name: 'accounts in totals',
+    up(db) {
+      // Whether the account counts in the whole portfolio's figures; one
+      // left out is still seen alone. instruction.md 4.
+      db.exec('ALTER TABLE accounts ADD COLUMN in_totals INTEGER NOT NULL DEFAULT 1 CHECK (in_totals IN (0, 1))')
+    }
+  }
 ]
 
 function ensureMigrationTable(db) {

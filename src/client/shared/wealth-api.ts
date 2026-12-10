@@ -17,6 +17,8 @@ export interface Account {
   trackCash: boolean
   notes: string | null
   archived: boolean
+  // Counted in All accounts; one left out is still seen alone.
+  inTotals: boolean
 }
 
 export interface Asset {
@@ -245,7 +247,8 @@ export interface AccountFigures extends Account {
   cash: number
   cashBase: number
   holdings: number
-  share: number
+  // Of the accounts counted in All accounts; null for one left out.
+  share: number | null
 }
 
 export interface CashHolding {

@@ -16,7 +16,8 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
 
   const assetsById = () => new Map(assetRows().map((asset) => [asset.id, asset]))
   const accountsById = () => new Map(accountRows().map((account) => [account.id, account]))
-  const inScope = (accountId) => (row) => accountId === null || Number(row.account_id) === accountId
+  // One account, or the accounts counted in the whole portfolio.
+  const inScope = (accountId, accounts = accountsById()) => (row) => accountId === null ? accounts.get(Number(row.account_id))?.inTotals !== false : Number(row.account_id) === accountId
 
   function suggestionList({ accountId = null } = {}) {
     const dismissed = new Set(dismissedRepository.all().map((row) => `${row.account_id}:${row.asset_id}:${row.ex_date}`))

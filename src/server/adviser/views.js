@@ -67,6 +67,7 @@ export function accountsView(accounts, { amounts }) {
     kind: account.kind,
     currency: account.currency,
     costMethod: account.costMethod,
+    inTotals: account.inTotals,
     share: round(account.share),
     holdings: account.holdings,
     ...(amounts ? { valueBase: money(account.valueBase), costBase: money(account.costBase), cashBase: money(account.cashBase) } : {})

@@ -16,12 +16,18 @@ import { httpError } from '../shared/http.js'
 const EPSILON = 1e-9
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
+// One account's rows, or for the whole portfolio those of the accounts
+// counted in it; every account's when asked (an asset across all of them).
+const inScope = (accountId, accounts, every = false) => (row) => accountId !== null
+  ? Number(row.account_id) === accountId
+  : every || accounts.get(Number(row.account_id))?.in_totals !== 0
+
 function finiteOrNull(value) {
   return Number.isFinite(value) ? value : null
 }
 
 export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map(), companyFigures = () => new Map(), earningsDates = () => new Map(), breakdowns = () => new Map() }) {
-  function compute({ accountId = null } = {}) {
+  function compute({ accountId = null, every = false } = {}) {
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const base = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
     const fx = fxTable()
@@ -32,7 +38,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
     // Group by account and asset; account-level cash moves keep asset null.
     const groups = new Map()
-    const rows = transactionRows().filter((row) => accountId === null || Number(row.account_id) === accountId)
+    const rows = transactionRows().filter(inScope(accountId, accounts, every))
     for (const row of rows) {
       const key = `${row.account_id}:${row.asset_id ?? ''}`
       if (!groups.has(key)) groups.set(key, [])
@@ -172,15 +178,16 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   // One asset across accounts: the consolidated line and each account's part.
   function assetPosition(assetId) {
-    const result = compute()
+    const result = compute({ every: true })
     const holding = [...result.holdings, ...result.closed].find((entry) => entry.asset.id === assetId) ?? null
     return { baseCurrency: result.baseCurrency, holding, accounts: holding?.accounts.map((entry) => ({ ...entry, account: toAccount(accountRows().find((row) => Number(row.id) === entry.accountId)) })) ?? [] }
   }
 
   // Each account's value, cost and result in its own currency, plus its value
   // in the base currency for its share of the whole.
+  // An account left out of the totals has no share. instruction.md 4.
   function accounts() {
-    const result = compute()
+    const result = compute({ every: true })
     const per = new Map()
     for (const holding of result.holdings) {
       for (const entry of holding.accounts) {
@@ -197,9 +204,11 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
       current.cashBase = (current.cashBase ?? 0) + (entry.valueBase ?? 0)
       per.set(entry.accountId, current)
     }
+    const rows = accountRows()
+    const counted = rows.filter((row) => row.in_totals).reduce((total, row) => total + (per.get(Number(row.id))?.valueBase ?? 0), 0)
     return {
       baseCurrency: result.baseCurrency,
-      accounts: accountRows().map((row) => {
+      accounts: rows.map((row) => {
         const figures = per.get(Number(row.id)) ?? { valueBase: 0, costBase: 0, holdings: 0 }
         const own = figures.holdings || figures.cashBase !== undefined ? compute({ accountId: Number(row.id) }).summary : null
         return {
@@ -213,7 +222,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
           value: own?.valueBase ?? 0,
           cost: own?.costBase ?? 0,
           unrealized: own?.unrealizedBase ?? 0,
-          share: result.summary.valueBase > 0 ? figures.valueBase / result.summary.valueBase : 0
+          share: !row.in_totals ? null : counted > 0 ? figures.valueBase / counted : 0
         }
       })
     }
@@ -225,7 +234,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const currency = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
     const to = today()
-    const transactions = transactionRows().filter((row) => accountId === null || Number(row.account_id) === accountId)
+    const transactions = transactionRows().filter(inScope(accountId, accounts))
     const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
     const allCloses = closes(to)
     const fx = fxTable()
@@ -283,7 +292,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     if (from && to && from > to) throw httpError('from must be on or before to', 400)
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const currency = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
-    const transactions = transactionRows().filter((row) => accountId === null || Number(row.account_id) === accountId)
+    const transactions = transactionRows().filter(inScope(accountId, accounts))
     const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
     const result = resultsByPeriod({ transactions, accounts, assets, fx: fxTable(), currency, group, from: from ?? undefined, to: to ?? undefined })
     return { baseCurrency: baseCurrency(), currency, group, from, to, ...result }
