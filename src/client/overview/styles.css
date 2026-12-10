@@ -31,7 +31,7 @@
 .top-holding:hover .asset-cell strong { text-decoration: underline; }
 .top-holding-figures { display: grid; justify-items: end; gap: 2px; font-weight: var(--weight-medium); }
 
-.overview-value { display: grid; gap: 12px; }
+.overview-value { display: grid; gap: 12px; container-type: inline-size; }
 .overview-value .panel-head { margin: 0; }
 .overview-value .choice-group { margin: 0; }
 .overview-value .choice-group legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -126,7 +126,16 @@
 .overview-businesses .field-hint a { color: inherit; }
 .share-button.icon-button { flex: none; border-color: transparent; background: transparent; color: var(--color-muted-strong); }
 .share-button.icon-button:hover { background: var(--color-utility-soft); }
-.overview-value-tools { display: flex; align-items: center; gap: 4px; }
+/* Title, the Growth/Value switch, then the share icon in the corner. When
+   the three do not fit, the switch drops under the title; the icon stays. */
+.overview-value-head { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: 'title switch share'; align-items: center; gap: 8px; }
+.overview-value-head h2 { grid-area: title; }
+.overview-value-head .segmented { grid-area: switch; }
+.overview-value-head .share-button { grid-area: share; margin-right: -10px; }
+@container (max-width: 312px) {
+  .overview-value-head { grid-template-columns: 1fr auto; grid-template-areas: 'title share' 'switch switch'; }
+  .overview-value-head .segmented { justify-self: start; }
+}
 .share-sheet { display: grid; gap: 14px; align-content: start; }
 .chart-share-preview { display: flex; justify-content: center; align-items: center; min-height: 120px; padding: 12px; border-radius: var(--radius-md); background: var(--color-utility-soft); }
 .chart-share-preview img { display: block; width: 100%; max-width: 320px; height: auto; border-radius: var(--radius-sm, 8px); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
