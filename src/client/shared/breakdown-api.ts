@@ -1,0 +1,41 @@
+// An ETF or fund's split by sector and country, and reading one from a fact
+// sheet. Server: src/server/assets/breakdowns.js, src/server/fact-sheets/.
+import { request } from './http.js'
+
+export interface Weight { name: string, weight: number }
+
+export interface Breakdown {
+  asOf: string | null
+  source: string | null
+  updatedAt: string
+  sectors: Weight[]
+  countries: Weight[]
+}
+
+export interface BreakdownInput {
+  asOf: string | null
+  source: string | null
+  sectors: Weight[]
+  countries: Weight[]
+}
+
+// What the Adviser read; nothing is saved until the owner saves it.
+export interface Proposal extends BreakdownInput {
+  note: string
+  characters: number
+}
+
+export const getBreakdown = (assetId: number): Promise<Breakdown | null> =>
+  request<{ breakdown: Breakdown | null }>(`/api/assets/${assetId}/breakdown`).then((data) => data.breakdown)
+
+export const saveBreakdown = (assetId: number, input: BreakdownInput): Promise<Breakdown> =>
+  request<{ breakdown: Breakdown }>(`/api/assets/${assetId}/breakdown`, { method: 'PUT', body: input }).then((data) => data.breakdown)
+
+export const deleteBreakdown = (assetId: number): Promise<void> =>
+  request<void>(`/api/assets/${assetId}/breakdown`, { method: 'DELETE' })
+
+export const readFactSheetLink = (assetId: number, url: string): Promise<Proposal> =>
+  request<{ proposal: Proposal }>(`/api/assets/${assetId}/fact-sheet`, { method: 'POST', body: { url } }).then((data) => data.proposal)
+
+export const readFactSheetFile = (assetId: number, file: Blob): Promise<Proposal> =>
+  request<{ proposal: Proposal }>(`/api/assets/${assetId}/fact-sheet`, { method: 'POST', raw: file, headers: { 'Content-Type': 'application/pdf' } }).then((data) => data.proposal)

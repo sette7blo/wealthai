@@ -73,6 +73,7 @@ const SERVER_FEATURES = new Set([
   'income',
   'adviser',
   'ai',
+  'fact-sheets',
   'backup',
   'auth'
 ])
@@ -101,6 +102,7 @@ const ALLOWED_SERVER_FEATURE_IMPORTS = {
   income: new Set([]),
   adviser: new Set([]),
   ai: new Set([]),
+  'fact-sheets': new Set([]),
   backup: new Set([]),
   auth: new Set([])
 }
@@ -387,7 +389,7 @@ function checkRepositoryAccess(filePath, imports) {
     const allowedRepositoryByFeature = {
       profile: new Set(['settings']),
       accounts: new Set(['accounts']),
-      assets: new Set(['assets']),
+      assets: new Set(['assets', 'breakdowns']),
       transactions: new Set(['transactions']),
       'market-data': new Set(['prices', 'fx-rates', 'settings', 'dividends', 'financials']),
       income: new Set(['dismissed-dividends']),

@@ -299,6 +299,30 @@ export const MIGRATIONS = [
         CREATE INDEX adviser_messages_conversation ON adviser_messages (conversation_id, id);
       `)
     }
+  },
+  {
+    version: 13,
+    name: 'fund breakdowns',
+    up(db) {
+      db.exec(`
+        -- How an ETF or fund's value spreads over sectors and countries, as
+        -- the owner saved it from a fact sheet or by hand. as_of is the fact
+        -- sheet's date; weights are percentages of the fund.
+        CREATE TABLE asset_breakdowns (
+          asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+          as_of TEXT,
+          source TEXT,
+          updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE TABLE asset_breakdown_weights (
+          asset_id INTEGER NOT NULL REFERENCES asset_breakdowns(asset_id) ON DELETE CASCADE,
+          dimension TEXT NOT NULL CHECK (dimension IN ('sector', 'country')),
+          name TEXT NOT NULL,
+          weight REAL NOT NULL CHECK (weight >= 0 AND weight <= 100),
+          PRIMARY KEY (asset_id, dimension, name)
+        );
+      `)
+    }
   }
 ]
 

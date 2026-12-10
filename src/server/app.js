@@ -9,6 +9,7 @@ import { createAccountService, toAccount } from './accounts/service.js'
 import { createAccountRoutes } from './accounts/routes.js'
 import { createAssetService, toAsset } from './assets/service.js'
 import { createAssetRoutes } from './assets/routes.js'
+import { BREAKDOWN_KINDS, cleanWeights, createBreakdownService } from './assets/breakdowns.js'
 import { createTransactionService } from './transactions/service.js'
 import { createTransactionRoutes } from './transactions/routes.js'
 import { createMarketDataService } from './market-data/service.js'
@@ -27,6 +28,9 @@ import { createIncomeRoutes } from './income/routes.js'
 import { createAiClient } from './ai/client.js'
 import { createAdviserService } from './adviser/service.js'
 import { createAdviserRoutes } from './adviser/routes.js'
+import { createFactSheetService } from './fact-sheets/service.js'
+import { createFactSheetRoutes } from './fact-sheets/routes.js'
+import { fetchDocument } from './fact-sheets/fetch-document.js'
 import { createBackupService } from './backup/service.js'
 import { createBackupRoutes } from './backup/routes.js'
 import { assertSameOriginWrite, httpError, sendJson } from './shared/http.js'
@@ -50,7 +54,7 @@ export function defaultProviders(config, fetchImpl = fetch) {
 // Builds the HTTP server for an open database. Feature routes are tried in
 // order; each returns true when it handled the request. Features meet only
 // here: one gets another's functions passed in, never imports its internals.
-export function createApp({ config, db, clientDist, providers = defaultProviders(config), today, pauseMs, aiFetch = fetch }) {
+export function createApp({ config, db, clientDist, providers = defaultProviders(config), today, pauseMs, aiFetch = fetch, documentFetch = fetchDocument }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
   // The benchmark is priced from the first trade, like a holding.
   const profileService = createProfileService(db, {
@@ -80,6 +84,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
       if (config.marketData.enabled) marketDataService.refresh({ assetIds: [id] }).catch(() => {})
     }
   })
+  const breakdownService = createBreakdownService(db, { getAsset: (id) => assetService.getAsset(id) })
   const accountRows = () => accountService.listAccounts()
   transactionService = createTransactionService(db, {
     getAccountRow: (id) => {
@@ -128,7 +133,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     benchmarkAssetId: () => profileService.getProfile().benchmarkAssetId,
     dividendEvents: () => marketDataService.dividendEvents(),
     companyFigures: () => marketDataService.companyFigures(),
-    earningsDates: () => marketDataService.earningsDates()
+    earningsDates: () => marketDataService.earningsDates(),
+    breakdowns: () => breakdownService.allBreakdowns()
   })
   const incomeService = createIncomeService(db, {
     accountRows: () => accountService.listAccounts(),
@@ -142,9 +148,21 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     today: clock
   })
 
+  const ai = getCapabilities(config).adviser ? createAiClient({ baseUrl: config.ai.baseUrl, apiKey: config.ai.apiKey, fetch: aiFetch }) : null
+  // A fact sheet's text goes to the AI; the owner saves the split it proposes.
+  const factSheetService = createFactSheetService({
+    ai,
+    model: config.ai.textModel,
+    reasoningEffort: config.ai.reasoningEffort,
+    profile: () => profileService.getProfile(),
+    getAsset: (id) => assetService.getAsset(id),
+    isFund: (asset) => BREAKDOWN_KINDS.has(asset.kind),
+    cleanWeights,
+    fetchDocument: documentFetch
+  })
   // The Adviser reads through these functions only; none of them writes.
   const adviserService = createAdviserService(db, {
-    ai: getCapabilities(config).adviser ? createAiClient({ baseUrl: config.ai.baseUrl, apiKey: config.ai.apiKey, fetch: aiFetch }) : null,
+    ai,
     model: config.ai.textModel,
     reasoningEffort: config.ai.reasoningEffort,
     profile: () => profileService.getProfile(),
@@ -172,11 +190,12 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createProfileRoutes(profileService),
     createAccountRoutes(accountService),
     createMarketDataRoutes(marketDataService),
-    createAssetRoutes(assetService),
+    createAssetRoutes(assetService, breakdownService),
     createTransactionRoutes(transactionService),
     createPortfolioRoutes(portfolioService),
     createIncomeRoutes(incomeService),
     createAdviserRoutes(adviserService),
+    createFactSheetRoutes(factSheetService),
     createBackupRoutes(createBackupService(db, { dataDir: config.server.dataDir }))
   ]
 

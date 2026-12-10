@@ -1,0 +1,67 @@
+// A fact sheet read for its split: the owner links to it or uploads it, the
+// server keeps only its text, and the Adviser proposes sector and country
+// weights. Only the text and the fund's name are sent; nothing is saved here.
+// instruction.md 9.13.
+import { documentText } from './document-text.js'
+import { FACT_SHEET_PROMPT } from './prompt.js'
+import { httpError } from '../shared/http.js'
+
+const MAX_PROMPT_TEXT = 60000
+
+function parseReply(text) {
+  const body = String(text).replace(/^[\s\S]*?(\{)/, '$1').replace(/\}[^}]*$/, '}')
+  try {
+    const value = JSON.parse(body)
+    if (value && typeof value === 'object') return value
+  } catch {}
+  throw httpError('The Adviser did not return a split it could read; try again', 502)
+}
+
+const rows = (list) => (Array.isArray(list) ? list : [])
+  .map((entry) => ({ name: String(entry?.name ?? '').trim().slice(0, 80), weight: Math.round(Number(entry?.weight) * 100) / 100 }))
+  .filter((entry) => entry.name && Number.isFinite(entry.weight) && entry.weight > 0 && entry.weight <= 100)
+
+// ai: { streamChat } or null; profile(): { adviser }; getAsset(id);
+// cleanWeights(list, dimension): the names the breakdown will store.
+export function createFactSheetService({ ai, model, reasoningEffort, profile, getAsset, isFund, cleanWeights, fetchDocument }) {
+  async function propose(assetId, { url = null, pdf = null } = {}) {
+    if (!ai) throw httpError('The Adviser is not set up on this server', 503)
+    if (!profile().adviser) throw httpError('The Adviser is off; turn it on in Settings', 409)
+    const asset = getAsset(assetId)
+    if (!isFund(asset)) throw httpError('Only an ETF or a fund has a fact sheet to read', 400)
+    let text
+    if (pdf) text = documentText(pdf, 'application/pdf')
+    else {
+      const fetched = await fetchDocument(url)
+      text = documentText(fetched.bytes, fetched.type)
+    }
+    const reply = await ai.streamChat({
+      model,
+      reasoningEffort,
+      messages: [
+        { role: 'system', content: FACT_SHEET_PROMPT },
+        { role: 'user', content: `The fund: ${asset.name} (${asset.symbol}).\n\nFact sheet text:\n${text.slice(0, MAX_PROMPT_TEXT)}` }
+      ]
+    })
+    const value = parseReply(reply.text)
+    if (value.matches === false) throw httpError(`This fact sheet is not about ${asset.symbol}. ${String(value.note ?? '').slice(0, 300)}`.trim(), 422)
+    const asOf = /^\d{4}-\d{2}-\d{2}$/.test(String(value.asOf ?? '')) ? value.asOf : null
+    // Names made the ones a save would store, so the owner sees them as saved.
+    const clean = (list, dimension) => {
+      try {
+        return cleanWeights(rows(list), dimension)
+      } catch {
+        return rows(list)
+      }
+    }
+    return {
+      asOf,
+      source: url ? String(url).slice(0, 500) : 'Uploaded PDF',
+      sectors: clean(value.sectors, 'sectors'),
+      countries: clean(value.countries, 'countries'),
+      note: String(value.note ?? '').slice(0, 400),
+      characters: text.length
+    }
+  }
+  return { propose }
+}

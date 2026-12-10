@@ -17,6 +17,7 @@ import { listConversations, openAdviser } from '../shared/adviser-api.js'
 import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
 import { dividendRecordSection } from './dividend-record.js'
 import { ownerSection } from './owner.js'
+import { factSheetSection } from './fact-sheet.js'
 
 const RANGES: Array<[string, string, number | null]> = [['1m', '1M', 31], ['6m', '6M', 183], ['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]
 const SOURCES: Record<string, string> = { yahoo: 'Yahoo Finance', coingecko: 'CoinGecko', manual: 'Priced by hand' }
@@ -116,6 +117,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
           statTile('Weight', el('span', { class: 'num', text: percent(holding.weight ?? null) }), 'of the portfolio',
             'This holding\'s share of the value of everything you hold.')) : '',
         chartPanel(asset),
+        asset.kind === 'etf' || asset.kind === 'fund' ? factSheetSection(asset, { adviser: context.capabilities.adviser && profile.adviser }) : '',
         ownerSection(asset, () => load(), { adviser: context.capabilities.adviser && profile.adviser }),
         dividendRecordSection(asset.id, (due) => openTransactionSheet({
           accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, onSaved: load,
