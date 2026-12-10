@@ -96,3 +96,21 @@ test('the Adviser lists only the accounts in the whole portfolio', () => {
   const account = (name, inTotals) => ({ name, kind: 'broker', currency: 'EUR', costMethod: 'average', archived: false, inTotals, share: inTotals ? 1 : null, holdings: 1 })
   assert.deepEqual(accountsView({ accounts: [account('Broker', true), account('Exchange', false)] }, { amounts: false }).map((row) => row.name), ['Broker'])
 })
+
+test('the income calendar does not show what a left-out account holds as watched', () => withApp({ providers: fakeProviders({
+  closes: { 'VWCE.DE': [{ date: '2026-12-08', close: 166 }], 'VFV.TO': [{ date: '2026-12-08', close: 40 }] },
+  events: { 'VFV.TO': { dividends: [{ exDate: '2026-12-20', payDate: '2026-12-29', amount: 0.1, currency: 'CAD' }], earnings: [] } }
+}) }, async ({ ok }) => {
+  const broker = (await ok('POST', '/api/accounts', { name: 'Broker', currency: 'EUR' })).account
+  const exchange = (await ok('POST', '/api/accounts', { name: 'Exchange', currency: 'EUR' })).account
+  const vwce = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'VWCE.DE' })).asset
+  const vfv = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'VFV.TO' })).asset
+  await ok('POST', '/api/transactions', { accountId: broker.id, assetId: vwce.id, type: 'buy', date: '2026-01-15', quantity: 1, price: 130 })
+  await ok('POST', '/api/transactions', { accountId: exchange.id, assetId: vfv.id, type: 'buy', date: '2026-01-15', quantity: 10, price: 35 })
+  await ok('PATCH', `/api/assets/${vfv.id}`, { watched: true })
+  await ok('POST', '/api/market-data/refresh')
+  const dates = async () => (await ok('GET', '/api/income/calendar')).entries.filter((entry) => entry.assetId === vfv.id)
+  assert.ok((await dates()).length > 0, 'held and counted: its dates show')
+  await ok('PATCH', `/api/accounts/${exchange.id}`, { inTotals: false })
+  assert.deepEqual(await dates(), [])
+}))

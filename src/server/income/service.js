@@ -121,7 +121,10 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     const asset = (assetId) => ({ assetId, symbol: assets.get(assetId)?.symbol ?? null, name: assets.get(assetId)?.name ?? null })
     // Watched assets not held: their coming dates, without amounts, in the
     // whole portfolio's calendar only.
-    const watching = new Set(accountId ? [] : [...assets.values()].filter((entry) => entry.watched && !held.has(entry.id)).map((entry) => entry.id))
+    // One held in an account left out of the totals is yours, not watched.
+    const leftOutHeld = new Set(accountId ? [] : [...accountsById().values()].filter((account) => account.inTotals === false)
+      .flatMap((account) => holdings({ accountId: account.id }).holdings.map((holding) => holding.asset.id)))
+    const watching = new Set(accountId ? [] : [...assets.values()].filter((entry) => entry.watched && !held.has(entry.id) && !leftOutHeld.has(entry.id)).map((entry) => entry.id))
     for (const assetId of watching) {
       for (const event of upcoming(events.get(assetId) ?? [], day, end)) {
         const base = { ...asset(assetId), perUnit: event.amount, currency: event.currency, units: 0, amount: null, amountBase: null, estimated: event.estimated, watched: true }
