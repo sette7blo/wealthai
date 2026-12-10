@@ -375,7 +375,8 @@ score or a verdict:
   yield (earnings owned over that value), the last 12 months of dividends on
   the units held, the part of the earnings kept (one less dividends over
   earnings, not below zero), and return on equity and debt to equity
-  weighted by value.
+  weighted by value. Each stock's row gives its own earnings yield, and the
+  holdings left out are named: funds, and stocks without figures.
 - Margin of safety: one less the price over the owner's value estimate;
   negative when the price is above it.
 - `GET /api/portfolio/assets/:id/owner` gives the figures, the per-share
@@ -548,10 +549,11 @@ each other line's value beside its name in the legend, following the pointer;
 the
 result tiles (9.2: invested, unrealized, realized, income) with the fees under
 them, the year-by-year table (9.9: the last five
-years and since the start, all years on request), your businesses (9.10: the
-look-through earnings, earnings yield, the part kept, return on equity and
-debt to equity, with the share of the stocks covered; hidden without
-figures), income in a line (9.8: the next 12 months, the yield, the next
+years and since the start, all years on request), your businesses (9.10, laid
+out as Buffett's look-through table: the earnings owned a year, their yield
+on today's price and the part kept or paid out; one row per company with
+your share of its earnings and its yield, opening its page, and a total;
+then the holdings not counted, by name; hidden without figures), income in a line (9.8: the next 12 months, the yield, the next
 payment) with the dividends to record, and what you own: the largest
 holdings with their weight, Underlying (9.14, offered when a fund has
 holdings saved: each company with its direct share and its share through each

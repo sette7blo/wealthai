@@ -17,6 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- Your businesses on the Overview is now one table, as in Berkshire's letters: the earnings you own and their yield, then each company's share of them, so a loss-maker shows itself, and the funds and stocks left out are named. The averaged return on equity and debt to equity are gone from it; each stock's page has its own.
+- Tables no longer draw a stray line under their last row's label.
 - A calmer chart on the Overview: Growth or Value is a small switch beside the title, the ranges are one row, and one line gives the range's figures with one kind per view: in Growth your time-weighted return next to the benchmark's, both over the range; in Value the gain in money and the money-weighted return. Each line's value now sits beside its name in the legend and follows your finger.
 - A calmer total value card on the Overview: the value, then the total return (and the day's change in the today-first layout) as plain coloured lines, with the prices' date in a corner that turns amber when prices are more than four days old. The long view no longer repeats the yearly return that Year by year shows right below.
 - One account selector instead of a row of account chips on each page: a button under the title of the Overview, Holdings, Income, Results and Activity opens a list of your accounts with their value and share. The account you choose stays chosen as you move between those pages and after a reload, until you pick All accounts again. Archived accounts are no longer offered on Activity.

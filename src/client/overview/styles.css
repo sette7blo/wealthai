@@ -77,7 +77,6 @@
 
 .overview-income-line { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; color: var(--color-muted); }
 .overview-income-line strong { color: var(--color-text); }
-.overview-businesses .stat-grid { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .income-suggestions { display: grid; gap: 6px; margin-top: 16px; }
 .income-suggestions h3 { margin: 0; font-size: var(--text-title); }
 .income-suggestions ul { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -110,6 +109,18 @@
   .years-table th:first-child { padding-left: 0; }
 }
 @media (max-width: 599px) {
-  .overview-businesses .stat-grid, .overview-results .stat-grid { grid-template-columns: 1fr 1fr; }
-  .overview-businesses .stat-tile:first-child { grid-column: 1 / -1; }
+  .overview-results .stat-grid { grid-template-columns: 1fr 1fr; }
 }
+
+.overview-businesses { display: grid; gap: 14px; }
+.overview-businesses .panel-head { margin: 0; }
+.businesses-headline { display: grid; gap: 4px; }
+.businesses-headline p { margin: 0; }
+.businesses-total { font-size: var(--text-title); font-weight: var(--weight-bold); }
+.businesses-total .muted { font-weight: var(--weight-regular, 400); }
+.businesses-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--text-body); }
+.businesses-facts .num { font-weight: var(--weight-bold); }
+.businesses-table th:first-child a { color: var(--color-text); font-weight: var(--weight-bold); }
+.businesses-table tfoot th, .businesses-table tfoot td { padding-top: 12px; border-top: var(--border-subtle); font-weight: var(--weight-bold); }
+.overview-businesses .field-hint { margin: 0; }
+.overview-businesses .field-hint a { color: inherit; }

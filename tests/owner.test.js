@@ -86,6 +86,8 @@ test('the owner view shows figures, look-through earnings, the estimate and the 
     assert.ok(close(look.returnOnEquity, 0.2) && close(look.debtToEquity, 0.4))
     assert.equal(look.dividendsBase, 0)
     assert.equal(look.kept, 1)
+    assert.ok(close(look.holdings[0].earningsYield, 0.05))
+    assert.deepEqual(look.uncounted, [])
 
     const cleared = (await ok('PATCH', `/api/assets/${aapl.id}`, { valueEstimate: null, thesis: '' })).asset
     assert.deepEqual([cleared.valueEstimate, cleared.valueEstimateDate, cleared.thesis], [null, null, null])
@@ -103,7 +105,10 @@ test('a stock without figures says so; a failing source is reported and tried ag
     const status = await server.refreshMarketData()
     assert.ok(status.errors.some((error) => error.symbol === 'AAPL' && /Nasdaq/.test(error.message)))
     assert.equal((await ok('GET', `/api/portfolio/assets/${aapl.id}/owner`)).figures, null)
-    assert.equal((await ok('GET', `/api/portfolio/look-through?account=${account.id}`)).covered, 0)
+    const without = await ok('GET', `/api/portfolio/look-through?account=${account.id}`)
+    assert.equal(without.covered, 0)
+    // Named, so the total is read for what it leaves out.
+    assert.deepEqual(without.uncounted.map((entry) => [entry.symbol, entry.reason]), [['AAPL', 'noFigures']])
     fail.delete('financials')
     await server.refreshMarketData()
     assert.equal((await ok('GET', `/api/portfolio/assets/${aapl.id}/owner`)).figures.source, 'nasdaq')
