@@ -332,6 +332,12 @@ Dividends from market data (6), held against the ledger:
 Buffett's letters open with Berkshire's yearly change next to the S&P 500's
 with dividends; Wealthai does the same with the chosen benchmark.
 
+- The S&P 500 itself, dividends reinvested, is Yahoo's total return index
+  `^SP500TR` (USD, converted each day like any benchmark); Settings offers it
+  in one tap, adding it as an asset when it is not there, and the pages name
+  it "S&P 500". A price index (`^GSPC`, `^SPX`) leaves dividends out; choosing
+  one shows a note with the one-tap fix.
+
 - Total return index: the benchmark's close times its dividends reinvested on
   their ex-dates at that day's close (dividends in its own currency only), in
   the reporting currency at each day's rate.
@@ -608,8 +614,8 @@ edit, archive or delete one.
 
 ### 10.6 Settings (`/settings`)
 
-Base currency, the benchmark (any asset, or one found and added from the
-search) and the long view, prices and rates (last run, errors, refresh now), the
+Base currency, the benchmark (the S&P 500 with dividends in one tap, any
+asset, or one found and added from the search) and the long view, prices and rates (last run, errors, refresh now), the
 Adviser (on or off, ratios only or amounts too, with what each sends), privacy,
 appearance, API keys (read only or full access), backup and restore, about.
 

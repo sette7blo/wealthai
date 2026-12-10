@@ -2,6 +2,7 @@
 // spread. instruction.md 10.1.
 import type { PageContext } from '../app/pages.js'
 import { accountSelector, scopedAccount } from '../shared/account-scope.js'
+import { benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
 import { amount, infoButton, pct, statTile, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
@@ -55,7 +56,7 @@ function record(years: Years | null): HTMLElement | '' {
   const from = new Date(`${since.from}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })
   return el('p', { class: 'overview-hero-record' },
     el('span', {}, pct(since.portfolio, { signed: true, toned: true }), el('span', { class: 'muted', text: ` a year since ${from}` })),
-    years.benchmark && since.benchmark !== null ? el('span', { class: 'overview-hero-bench' }, el('span', { class: 'muted', text: `${years.benchmark.symbol} ` }), pct(since.benchmark, { signed: true })) : '')
+    years.benchmark && since.benchmark !== null ? el('span', { class: 'overview-hero-bench' }, el('span', { class: 'muted', text: `${benchmarkName(years.benchmark)} ` }), pct(since.benchmark, { signed: true })) : '')
 }
 
 function stats(data: Summary): HTMLElement {

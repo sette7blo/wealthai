@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- The S&P 500 itself as a benchmark, dividends reinvested, as Berkshire's letters measure: one tap in Settings (Yahoo's total return index, converted to your currency each day), named "S&P 500" on the Overview. Choosing the price index (^GSPC or ^SPX) now warns that it leaves dividends out.
+
 ### Changed
 
 - A calmer chart on the Overview: Growth or Value is a small switch beside the title, the ranges are one row, and one line gives the range's figures with one kind per view: in Growth your time-weighted return next to the benchmark's, both over the range; in Value the gain in money and the money-weighted return. Each line's value now sits beside its name in the legend and follows your finger.

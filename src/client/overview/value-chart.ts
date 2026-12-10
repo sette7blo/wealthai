@@ -2,6 +2,7 @@
 // for the money put in and, with a benchmark chosen, a line for the same money
 // in it, over a chosen range. instruction.md 10.1.
 import { lineChart } from '../shared/charts.js'
+import { benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { infoButton, pct } from '../shared/figures.js'
@@ -31,7 +32,7 @@ function returnsLine(history: History, mode: Mode): HTMLElement {
   const muted = (text: string): HTMLElement => el('span', { class: 'muted', text })
   const parts = mode === 'growth'
     ? [item(muted('You'), pct(timeWeighted, { signed: true, toned: true })),
-        benchmark ? item(muted(benchmark.asset.symbol), pct(benchmark.timeWeighted, { signed: true }), late ? muted(`since ${shortDate(benchmark.from)}`) : '') : '']
+        benchmark ? item(muted(benchmarkName(benchmark.asset)), pct(benchmark.timeWeighted, { signed: true }), late ? muted(`since ${shortDate(benchmark.from)}`) : '') : '']
     : [item(el('span', { class: `num ${tone(history.gain) ? `tone-${tone(history.gain)}` : ''}`, text: money(history.gain, history.currency, { signed: true }) }), muted('gain')),
         item(pct(moneyWeighted, { signed: true, toned: true }), annualised ? muted('a year') : '')]
   // The range is the chip right above, so the line does not repeat it.
@@ -53,7 +54,7 @@ function growthChart(history: History): HTMLElement {
   return lineChart(points, (value) => (value / start * 100).toFixed(1), 'Growth of 100', {
     name: 'You',
     reference: { label: 'Start', values: points.map(() => start) },
-    compare: history.benchmark ? { label: history.benchmark.asset.symbol, values: history.benchmark.growth.slice(first) } : undefined
+    compare: history.benchmark ? { label: benchmarkName(history.benchmark.asset), values: history.benchmark.growth.slice(first) } : undefined
   })
 }
 
@@ -62,7 +63,7 @@ function valueChart(history: History): HTMLElement {
   return lineChart(points, (value) => money(value, history.currency), `Value in ${history.currency}`, {
     name: 'Value',
     reference: { label: 'Net invested', values: history.points.map((point) => point.netDeposits) },
-    compare: history.benchmark ? { label: `Same money in ${history.benchmark.asset.symbol}`, values: history.benchmark.values } : undefined
+    compare: history.benchmark ? { label: `Same money in ${benchmarkName(history.benchmark.asset)}`, values: history.benchmark.values } : undefined
   })
 }
 
