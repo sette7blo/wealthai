@@ -38,7 +38,3 @@ export function iconButton(name: IconName, label: string, options: { href?: stri
     ? el('a', { ...attributes, href: options.href }, icon(ICONS[name], 18))
     : el('button', { ...attributes, type: 'button' }, icon(ICONS[name], 18))
 }
-
-export function sectionTitle(text: string, id?: string, ...trailing: Array<HTMLElement | null>): HTMLElement {
-  return el('div', { class: 'section-title' }, el('h2', { id, text }), ...trailing)
-}
