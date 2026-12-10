@@ -44,7 +44,7 @@ try {
     return response.json()
   }
 
-  assert.deepEqual(await json('/api/capabilities'), { marketData: false })
+  assert.deepEqual(await json('/api/capabilities'), { marketData: false, adviser: false })
   const html = await (await fetch(base)).text()
   const script = html.match(/src="([^" ]+\.js)"/)?.[1]
   assert.ok(script, 'built client HTML references a JavaScript bundle')
