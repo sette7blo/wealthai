@@ -21,6 +21,7 @@ import { createProfileProvider } from './market-data/profiles.js'
 import { createLogoProvider } from './market-data/logos.js'
 import { createEventProvider } from './market-data/events.js'
 import { createFinancialsProvider } from './market-data/financials.js'
+import { createEtfSplitProvider } from './market-data/etf-splits.js'
 import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
 import { createIncomeService } from './income/service.js'
@@ -47,6 +48,7 @@ export function defaultProviders(config, fetchImpl = fetch) {
     profile: createProfileProvider(fetchImpl),
     events: createEventProvider(fetchImpl),
     financials: createFinancialsProvider(fetchImpl),
+    etfSplits: createEtfSplitProvider(fetchImpl),
     logo: createLogoProvider(fetchImpl, { coinImage: async (id) => (await coingecko.describe(id)).image })
   }
 }
@@ -84,7 +86,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
       if (config.marketData.enabled) marketDataService.refresh({ assetIds: [id] }).catch(() => {})
     }
   })
-  const breakdownService = createBreakdownService(db, { getAsset: (id) => assetService.getAsset(id) })
+  const breakdownService = createBreakdownService(db, { getAsset: (id) => assetService.getAsset(id), marketSplits: () => marketDataService.marketSplits() })
   const accountRows = () => accountService.listAccounts()
   transactionService = createTransactionService(db, {
     getAccountRow: (id) => {

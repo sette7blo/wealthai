@@ -37,7 +37,13 @@ export function cleanWeights(list, dimension) {
   return [...merged].map(([name, weight]) => ({ name, weight })).sort((a, b) => b.weight - a.weight)
 }
 
-export function createBreakdownService(db, { getAsset }) {
+// The market's split as the client sees it: weights, when it was fetched,
+// and why it is not used (null when it is).
+const toMarket = (split) => (split ? { source: split.source, fetchedAt: split.fetchedAt, reason: split.reason, sectors: split.sectors, countries: split.countries } : null)
+
+// marketSplits(): asset id -> a TSX ETF's split from market data. The owner's
+// split always wins; the market's is used only when it passed its checks.
+export function createBreakdownService(db, { getAsset, marketSplits = () => new Map() }) {
   const repository = createBreakdownRepository(db)
 
   function fund(id) {
@@ -48,7 +54,7 @@ export function createBreakdownService(db, { getAsset }) {
 
   function getBreakdown(id) {
     fund(id)
-    return toBreakdown(repository.get(id))
+    return { breakdown: toBreakdown(repository.get(id)), market: toMarket(marketSplits().get(id)) }
   }
 
   function saveBreakdown(id, input = {}) {
@@ -69,8 +75,14 @@ export function createBreakdownService(db, { getAsset }) {
     repository.remove(id)
   }
 
-  // asset id -> { sectors, countries } for every saved split.
-  const allBreakdowns = () => new Map([...repository.all()].map(([id, row]) => [id, toBreakdown(row)]))
+  // asset id -> { sectors, countries } in effect: the owner's, else the
+  // market's when usable.
+  function allBreakdowns() {
+    const result = new Map()
+    for (const [id, split] of marketSplits()) if (!split.reason) result.set(id, split)
+    for (const [id, row] of repository.all()) result.set(id, toBreakdown(row))
+    return result
+  }
 
   return { getBreakdown, saveBreakdown, deleteBreakdown, allBreakdowns }
 }

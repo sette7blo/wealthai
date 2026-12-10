@@ -46,7 +46,7 @@ export function createAssetRoutes(service, breakdowns) {
     const split = BREAKDOWN.exec(url.pathname)
     if (split) {
       const id = Number(split[1])
-      if (req.method === 'GET') sendJson(res, 200, { breakdown: breakdowns.getBreakdown(id) })
+      if (req.method === 'GET') sendJson(res, 200, breakdowns.getBreakdown(id))
       else if (req.method === 'PUT') sendJson(res, 200, { breakdown: breakdowns.saveBreakdown(id, await readJsonBody(req)) })
       else if (req.method === 'DELETE') {
         breakdowns.deleteBreakdown(id)

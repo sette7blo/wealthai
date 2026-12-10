@@ -136,6 +136,11 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   to equity, price to book, market value, shares; a blank, as for a company
   losing money, is unknown, not 0). A fetch replaces what was
   known; a listing with none is not asked again for a month.
+- ETF splits (9.13), once a week when a TSX or TSX Venture ETF is held or
+  watched: one TMX Money request answers for every ETF listed in Canada; the
+  sector and region weights of the ones followed are kept, with the day they
+  were fetched. Adding such an ETF, or trading one, fetches it at once while
+  it has none.
 - Watching an asset refreshes it at once; for a US stock the next full
   refresh also runs the earnings calendar again, for its date.
 - A failing source never stops the others. The last full run is kept with its
@@ -227,7 +232,7 @@ unrealized + realized + dividends + income.
 
 The value split by asset class, currency, account, country and sector, largest
 first, with each share. Assets without a country or sector count as "Not set".
-An ETF or fund with a saved split (9.13) is spread over it: each weight takes
+An ETF or fund with a split in effect (9.13: the owner's, else TMX's) is spread over it: each weight takes
 its part of the fund's value, and the part its weights leave out is "Not set".
 A split that adds up to a little over 100% (rounding, at most 101%) is scaled
 to 100%. Without a split a fund keeps its own country and sector, as a stock.
@@ -416,11 +421,28 @@ records nothing.
   asset), listed newest first, and deleted one by one or all at once. Each
   question reads the figures again.
 
-### 9.13 Fund fact sheets
+### 9.13 Fund splits and fact sheets
 
-An ETF or fund has no sector or country of its own; its issuer's fact sheet
-says how it is split. The owner gives the fact sheet's link (a PDF or a web
-page) or uploads the PDF (10 MB at most) on the fund's page,
+An ETF or fund has no sector or country of its own. A TSX-listed ETF gets its
+split from TMX Money (6); any fund can get it from its issuer's fact sheet or
+by hand, and the owner's split always wins.
+
+- TMX's sectors are Morningstar's names, kept as their GICS names (Technology
+  is Information Technology); a name not known is Other. Its regions are kept
+  as named: countries and regions (Euro, Asia, Europe ex Euro) side by side.
+  It gives no as-of date, so the split shows the day it was fetched and is
+  never marked old.
+- A TMX split is not used when a weight is below zero (leverage, shorts,
+  hedges), when more than 20% of the sectors or regions is Other (often a
+  fund of funds, whose look-through TMX can get wrong), or when either list
+  adds up to less than 98% or more than 102%. The fund then counts as Not set,
+  and its page says why and offers the fact sheet.
+- `GET /api/assets/:id/breakdown` answers `{ breakdown, market }`: the
+  owner's split, and TMX's with `source`, `fetchedAt` and `reason` (`negative`,
+  `other`, `total`, or null when it is used).
+
+The owner gives the fact sheet's link (a PDF or a web page) or uploads the
+PDF (10 MB at most) on the fund's page,
 `POST /api/assets/:id/fact-sheet` (JSON `{ url }`, or the PDF with
 `Content-Type: application/pdf`). The server fetches or reads it, keeps only
 its text (its own PDF reader: no dependency, no images, nothing run), and the
@@ -513,11 +535,13 @@ sheet filled in (`GET /api/income/assets/:id`).
 The header's star watches the asset or stops watching it (9.11). An asset
 not held but watched leads back to the Watchlist.
 
-An ETF or fund has a Sectors and countries section (9.13): its saved split as
-two share bars with their tables, the as-of date and source (marked when
-older than a year), and Edit and Clear; with the Adviser on, a link field and
-an Upload a PDF button read a fact sheet into the editor. Without a split it
-says the fund counts as Not set.
+An ETF or fund has a Sectors and countries section (9.13): the split in
+effect as two share bars with their tables. The owner's shows its as-of date
+and source (marked when older than a year), with Edit and Clear (back to
+TMX's, if there is one). TMX's shows the day it was fetched, with Edit (to
+correct it as the owner's own). With the Adviser on, a link field and an
+Upload a PDF button read a fact sheet into the editor. Without a usable split
+it says the fund counts as Not set, and why TMX's is not used.
 
 ### 10.4 Activity (`/transactions`)
 
