@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- The total value card gives the total return as a percentage too, over the money you put in, net of what you took out. Privacy mode hides the amount and keeps the percentage, so the card still tells you how you are doing.
 - Your businesses on the Overview is now one table, as in Berkshire's letters: the earnings you own and their yield, then each company's share of them, so a loss-maker shows itself, and the funds and stocks left out are named. The averaged return on equity and debt to equity are gone from it; each stock's page has its own.
 - Tables no longer draw a stray line under their last row's label.
 - A calmer chart on the Overview: Growth or Value is a small switch beside the title, the ranges are one row, and one line gives the range's figures with one kind per view: in Growth your time-weighted return next to the benchmark's, both over the range; in Value the gain in money and the money-weighted return. Each line's value now sits beside its name in the legend and follows your finger.
