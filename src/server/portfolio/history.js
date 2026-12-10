@@ -15,7 +15,7 @@
 //   and withdrawals and securities transferred in or out; trades, income and
 //   fees move money inside it.
 import { applyTransaction, emptyPosition } from '../transactions/ledger.js'
-import { cashEffect, externalFlow } from './cash.js'
+import { externalFlow, settler } from './cash.js'
 
 const EPSILON = 1e-9
 const DAY = 86_400_000
@@ -109,6 +109,7 @@ export function valueHistory({ transactions, accounts, assets, closes, fx, curre
 
   const toBase = (amount, unit, date) => fx.convert(amount, unit, currency, date) ?? Number.NaN
   const tracked = (id) => Boolean(accounts.get(Number(id))?.track_cash)
+  const settle = settler(transactions, { accountCurrency: (id) => accounts.get(id)?.currency, rate: (from, to, date) => fx.rate(from, to, date) })
   const cash = new Map()
   let netDeposits = 0
   let inflow = 0
@@ -137,8 +138,9 @@ export function valueHistory({ transactions, accounts, assets, closes, fx, curre
         const removed = Math.min(t.quantity ?? 0, held)
         let flow
         if (tracked(t.account_id)) {
-          const key = `${t.account_id}:${t.currency}`
-          cash.set(key, { unit: t.currency, amount: (cash.get(key)?.amount ?? 0) + cashEffect(t) })
+          const { unit, amount } = settle(t)
+          const key = `${t.account_id}:${unit}`
+          cash.set(key, { unit, amount: (cash.get(key)?.amount ?? 0) + amount })
           const external = externalFlow(t)
           const moved = t.type === 'transfer_in' || t.type === 'transfer_out' ? flowOf({ ...t, fee: 0, assetCurrency: asset?.currency ?? t.currency }, convert, unitPrice, removed) : { inflow: 0, outflow: 0 }
           flow = { inflow: moved.inflow + convert(external.inflow, t.currency, t.date), outflow: moved.outflow + convert(external.outflow, t.currency, t.date) }

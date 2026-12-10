@@ -6,7 +6,7 @@ import { replay } from '../transactions/ledger.js'
 import { allocation } from './allocation.js'
 import { underlying } from './underlying.js'
 import { mirror, totalReturnIndex, yearly } from './benchmark.js'
-import { cashBalances } from './cash.js'
+import { cashBalances, settler } from './cash.js'
 import { createOwnerViews } from './owner-views.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
@@ -114,7 +114,8 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
     // Cash of the accounts that track it, per currency, at today's rate.
     const cash = []
-    for (const [id, byCurrency] of cashBalances(rows, (id) => Boolean(accounts.get(id)?.track_cash))) {
+    const settle = settler(rows, { accountCurrency: (id) => accounts.get(id)?.currency, rate: (from, to, date) => fx.rate(from, to, date) })
+    for (const [id, byCurrency] of cashBalances(rows, (id) => Boolean(accounts.get(id)?.track_cash), settle)) {
       for (const [unit, amount] of byCurrency) {
         if (Math.abs(amount) < 0.005) continue
         const rate = fx.rate(unit, base)
