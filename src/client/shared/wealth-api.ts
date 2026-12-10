@@ -334,7 +334,7 @@ export const getHoldings = (filter: { account?: number | null, closed?: boolean 
   request(`/api/portfolio/holdings${query({ account: filter.account, closed: filter.closed ? 1 : null })}`)
 export const getYears = (account?: number | null): Promise<Years> => request(`/api/portfolio/years${query({ account })}`)
 export const getAccountFigures = (): Promise<{ baseCurrency: string, accounts: AccountFigures[] }> => request('/api/portfolio/accounts')
-export const getAssetPosition = (id: number): Promise<{ baseCurrency: string, holding: Holding | null, accounts: Array<HoldingAccount & { account: Account }> }> => request(`/api/portfolio/assets/${id}`)
+export const getAssetPosition = (id: number): Promise<{ baseCurrency: string, holding: Holding | null, accounts: Array<HoldingAccount & { account: Account }>, leftOut: Array<{ id: number, name: string }> }> => request(`/api/portfolio/assets/${id}`)
 
 export const getPrices = async (id: number, from?: string): Promise<PricePoint[]> => (await request<{ prices: PricePoint[] }>(`/api/assets/${id}/prices${query({ from })}`)).prices
 export const setPrice = (id: number, input: { date?: string, close: number }): Promise<unknown> => request(`/api/assets/${id}/prices`, { method: 'POST', body: input })

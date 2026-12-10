@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { accountsView } from '../src/server/adviser/views.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const close = (actual, expected, digits = 6) => assert.ok(Math.abs(actual - expected) < 10 ** -digits, `${actual} is not ${expected}`)
@@ -56,14 +57,25 @@ test('a left-out account drops out of every whole-portfolio figure', () => withA
   await ok('GET', '/api/income/summary')
 }))
 
-test('a left-out account is still seen alone, on its asset pages and in the account list', () => withApp({ providers: providers() }, async ({ ok }) => {
+test('a left-out account leaves Activity and the asset pages, and is still seen alone', () => withApp({ providers: providers() }, async ({ ok }) => {
   const { broker, exchange, vwce, btc } = await seed(ok)
   await ok('PATCH', `/api/accounts/${exchange.id}`, { inTotals: false })
 
   close((await ok('GET', `/api/portfolio/summary?account=${exchange.id}`)).summary.valueBase, 5 * 166 + 9000)
   const position = await ok('GET', `/api/portfolio/assets/${vwce.id}`)
-  close(position.holding.quantity, 15)
-  close((await ok('GET', `/api/portfolio/assets/${btc.id}`)).holding.quantity, 0.1)
+  close(position.holding.quantity, 10)
+  assert.deepEqual(position.accounts.map((entry) => entry.account.id), [broker.id])
+  const coin = await ok('GET', `/api/portfolio/assets/${btc.id}`)
+  assert.equal(coin.holding, null)
+  // The page names where its transactions are instead of offering to delete it.
+  assert.deepEqual(coin.leftOut, [{ id: exchange.id, name: 'Exchange' }])
+  assert.deepEqual(position.leftOut, [{ id: exchange.id, name: 'Exchange' }])
+
+  // Activity for all accounts, and for one asset, leaves it out; alone it is all there.
+  const all = (await ok('GET', '/api/transactions')).transactions
+  assert.ok(all.length > 0 && all.every((t) => t.accountId === broker.id))
+  assert.equal((await ok('GET', `/api/transactions?asset=${btc.id}`)).transactions.length, 0)
+  assert.equal((await ok('GET', `/api/transactions?account=${exchange.id}`)).transactions.length, 2)
 
   const { accounts } = await ok('GET', '/api/portfolio/accounts')
   const byId = new Map(accounts.map((account) => [account.id, account]))
@@ -79,3 +91,8 @@ test('the last account counted cannot be left out', () => withApp({ providers: p
   // Editing anything else on a left-out account keeps it left out.
   assert.equal((await ok('PATCH', `/api/accounts/${exchange.id}`, { notes: 'cold storage' })).account.inTotals, false)
 }))
+
+test('the Adviser lists only the accounts in the whole portfolio', () => {
+  const account = (name, inTotals) => ({ name, kind: 'broker', currency: 'EUR', costMethod: 'average', archived: false, inTotals, share: inTotals ? 1 : null, holdings: 1 })
+  assert.deepEqual(accountsView({ accounts: [account('Broker', true), account('Exchange', false)] }, { amounts: false }).map((row) => row.name), ['Broker'])
+})

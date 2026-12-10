@@ -165,7 +165,7 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     const dismissed = new Set(dismissedRepository.all().map((row) => `${row.account_id}:${row.asset_id}:${row.ex_date}`))
     const record = dividendRecord({
       assetId,
-      transactions: transactionRows().filter((t) => Number(t.asset_id) === assetId),
+      transactions: transactionRows().filter((t) => Number(t.asset_id) === assetId).filter(inScope(null)),
       events: dividendEvents().get(assetId) ?? [],
       earnings: earningsDates().get(assetId) ?? [],
       dismissed,

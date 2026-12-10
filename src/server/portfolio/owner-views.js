@@ -16,7 +16,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
   function ownerView(assetId) {
     const asset = assetRows().map(toAsset).find((row) => row.id === assetId)
     if (!asset) throw httpError('Asset not found', 404)
-    const result = compute({ every: true })
+    const result = compute()
     const figures = companyFigures().get(assetId) ?? null
     const holding = result.holdings.find((entry) => entry.asset.id === assetId) ?? null
     const price = holding?.price ?? quotes().get(assetId)?.price ?? null
@@ -107,7 +107,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
   // The businesses you would like to own, next to your value for them.
   // instruction.md 9.11.
   function watchlist() {
-    const result = compute({ every: true })
+    const result = compute()
     const held = new Map(result.holdings.map((holding) => [holding.asset.id, holding.quantity]))
     const all = companyFigures()
     const events = dividendEvents()
