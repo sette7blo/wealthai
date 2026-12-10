@@ -60,22 +60,26 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     const day = today()
     const yearAgo = new Date(Date.parse(`${day}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10)
     const rows = []
+    // Held but not counted: funds (their own holdings are a fund's matter) and
+    // stocks without figures, named so the total can be read for what it is.
+    const uncounted = []
     let stockValue = 0
     const weighted = { returnOnEquity: [0, 0], debtToEquity: [0, 0] }
     for (const holding of result.holdings) {
+      const left = { assetId: holding.asset.id, symbol: holding.asset.symbol, valueBase: holding.valueBase ?? 0 }
+      if (holding.asset.kind === 'etf' || holding.asset.kind === 'fund') { uncounted.push({ ...left, reason: 'fund' }); continue }
       if (holding.asset.kind !== 'stock') continue
       stockValue += holding.valueBase ?? 0
       const figures = all.get(holding.asset.id)
-      if (!figures) continue
-      const share = shareOfEarnings(holding, figures, fx, result.currency)
-      if (share.earningsBase === null) continue
+      const share = figures ? shareOfEarnings(holding, figures, fx, result.currency) : null
+      if (!share || share.earningsBase === null) { uncounted.push({ ...left, reason: 'noFigures' }); continue }
       const valueBase = holding.valueBase ?? 0
       for (const key of Object.keys(weighted)) {
         if (share.now[key] === null || !Number.isFinite(share.now[key])) continue
         weighted[key][0] += share.now[key] * valueBase
         weighted[key][1] += valueBase
       }
-      rows.push({ assetId: holding.asset.id, symbol: holding.asset.symbol, eps: share.now.eps, currency: figures.currency, earnings: share.earnings, earningsBase: share.earningsBase, valueBase, dividendsBase: dividendsPaid(holding, events, fx, result.currency, yearAgo, day) })
+      rows.push({ assetId: holding.asset.id, symbol: holding.asset.symbol, eps: share.now.eps, currency: figures.currency, earnings: share.earnings, earningsBase: share.earningsBase, valueBase, earningsYield: valueBase > 0 ? share.earningsBase / valueBase : null, dividendsBase: dividendsPaid(holding, events, fx, result.currency, yearAgo, day) })
     }
     rows.sort((a, b) => b.earningsBase - a.earningsBase)
     const sum = (key) => rows.reduce((total, row) => total + (row[key] ?? 0), 0)
@@ -95,7 +99,8 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       debtToEquity: average(weighted.debtToEquity),
       // The share of the stocks' value whose earnings are known.
       covered: stockValue > 0 ? valueBase / stockValue : null,
-      holdings: rows
+      holdings: rows,
+      uncounted: uncounted.sort((a, b) => b.valueBase - a.valueBase)
     }
   }
 

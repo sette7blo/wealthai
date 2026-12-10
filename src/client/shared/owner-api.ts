@@ -56,7 +56,9 @@ export interface LookThrough {
   returnOnEquity: number | null
   debtToEquity: number | null
   covered: number | null
-  holdings: Array<{ assetId: number, symbol: string, eps: number, currency: string, earnings: number, earningsBase: number, valueBase: number, dividendsBase: number | null }>
+  holdings: Array<{ assetId: number, symbol: string, eps: number, currency: string, earnings: number, earningsBase: number, valueBase: number, earningsYield: number | null, dividendsBase: number | null }>
+  // Held but not counted: funds, and stocks without figures; largest first.
+  uncounted: Array<{ assetId: number, symbol: string, valueBase: number, reason: 'fund' | 'noFigures' }>
 }
 
 export const getOwnerView = (assetId: number): Promise<OwnerView> => request(`/api/portfolio/assets/${assetId}/owner`)
