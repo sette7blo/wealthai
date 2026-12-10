@@ -75,10 +75,11 @@
 @media (max-width: 599px) { .results-table .col-wide, .income-table .col-wide { display: none; } }
 .results-table tfoot th { color: var(--color-text); }
 
-.overview-income-line { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; color: var(--color-muted); }
+.overview-income { display: grid; gap: 6px; }
+.overview-income-line { margin: 0; color: var(--color-muted); }
 .overview-income-line strong { color: var(--color-text); }
-.income-suggestions { display: grid; gap: 6px; margin-top: 16px; }
-.income-suggestions h3 { margin: 0; font-size: var(--text-title); }
+.overview-income-todo { justify-self: start; margin-top: 6px; color: var(--color-accent); font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 3px; }
+.income-suggestions { display: grid; gap: 6px; }
 .income-suggestions ul { display: grid; margin: 0; padding: 0; list-style: none; }
 .income-suggestions li + li { border-top: var(--border-subtle); }
 .income-suggestion { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 10px 0; }
