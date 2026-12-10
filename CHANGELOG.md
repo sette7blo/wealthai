@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+
+- One account selector instead of a row of account chips on each page: a button under the title of the Overview, Holdings, Income, Results and Activity opens a list of your accounts with their value and share. The account you choose stays chosen as you move between those pages and after a reload, until you pick All accounts again. Archived accounts are no longer offered on Activity.
+
 ## [v0.4.0] - 2026-12-10
 
 ### Added

@@ -1,13 +1,13 @@
 // Overview: what the portfolio is worth, what it has made and how it is
 // spread. instruction.md 10.1.
 import type { PageContext } from '../app/pages.js'
+import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { el } from '../shared/dom.js'
 import { amount, infoButton, pct, statTile, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
 import { money, percent, privacyOn, shortDate, tone } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { choiceGroup } from '../shared/sheet.js'
 import { getProfile, getSummary, getYears, listAccounts, type Account, type Summary, type Years } from '../shared/wealth-api.js'
 import { businessesPanel } from './businesses.js'
 import { incomePanel } from './income.js'
@@ -67,13 +67,6 @@ function stats(data: Summary): HTMLElement {
       s.costBase > 0 ? `, ${percent(s.feesBase / s.costBase)} of what you hold cost` : '', '.'))
 }
 
-function accountFilter(accounts: Account[], current: number | null, onChange: (id: number | null) => void): HTMLElement | null {
-  const open = accounts.filter((account) => !account.archived)
-  if (open.length < 2) return null
-  return choiceGroup('Accounts', [['all', 'All accounts'], ...open.map((account): [string, string] => [String(account.id), account.name])], current ? String(current) : 'all',
-    (value) => onChange(value === 'all' ? null : Number(value)))
-}
-
 function emptyState(accounts: Account[]): HTMLElement {
   return accounts.length
     ? pageEmpty({ eyebrow: 'Almost there', title: 'Add your first trade', description: 'Record a buy, or import a CSV export from your broker. Prices are fetched on their own.', action: { label: 'Add a transaction', href: '/transactions?add=1' }, secondary: { label: 'Import a CSV', href: '/transactions/import' } })
@@ -83,11 +76,11 @@ function emptyState(accounts: Account[]): HTMLElement {
 export function renderOverview(main: HTMLElement, context: PageContext): void {
   const body = el('div', { class: 'overview' }, loadingRegion('Loading the portfolio', 'overview', skeleton({ height: 120 }), skeleton({ height: 88 }), skeleton({ height: 260 })))
   main.append(pageHeading(context, { title: 'Overview', eyebrow: privacyOn() ? 'Amounts hidden' : 'Portfolio' }), body)
-  let account: number | null = Number(context.query.get('account')) || null
+  let account: number | null = scopedAccount(context)
 
   const load = (): void => {
     Promise.all([getSummary(account), listAccounts(), getProfile(), getYears(account).catch(() => null)]).then(([data, accounts, profile, yearData]) => {
-      const filter = accountFilter(accounts, account, (id) => {
+      const filter = accountSelector(accounts, account, (id) => {
         account = id
         context.navigate(id ? `/?account=${id}` : '/', { replace: true })
       }) ?? ''

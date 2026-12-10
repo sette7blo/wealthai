@@ -158,3 +158,31 @@
 .share-choice:hover { border-color: var(--color-border-strong); }
 .share-choice-text { display: grid; gap: 2px; }
 .share-preview { display: block; width: 100%; max-width: 360px; margin-inline: auto; aspect-ratio: 1080 / 1350; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+
+/* The account the pages show (shared/account-scope.ts): one selector, set
+   apart from the view chips, filled with the accent when one account is on. */
+.scope { display: flex; }
+.scope-button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: var(--touch); max-width: 100%;
+  padding: 0 12px 0 14px; border: var(--border-subtle); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text);
+  font: var(--weight-medium) var(--text-body)/1.2 var(--font-sans); cursor: pointer;
+}
+.scope-button:hover { border-color: var(--color-border-strong); }
+.scope-button svg { flex: none; color: var(--color-muted); }
+.scope-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scope-button--on { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.scope-button--on svg { color: var(--color-accent); }
+.scope-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.scope-list li + li { border-top: var(--border-subtle); }
+.scope-option {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 12px;
+  width: 100%; min-height: 60px; padding: 8px 2px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer;
+}
+.scope-option:hover .scope-name strong { text-decoration: underline; }
+.scope-option svg { color: var(--color-accent); }
+.scope-name, .scope-figures { display: grid; gap: 2px; min-width: 0; }
+.scope-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scope-name small, .scope-figures small { color: var(--color-muted); font-size: var(--text-meta); }
+.scope-figures { justify-items: end; font-weight: var(--weight-medium); }
+.scope-option--empty { color: var(--color-muted); }

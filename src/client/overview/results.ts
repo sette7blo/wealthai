@@ -1,6 +1,7 @@
 // Results by period: what was realized, paid out and paid in fees each year,
 // quarter or month, with each sale's asset on opening a row. instruction.md 10.7.
 import type { PageContext } from '../app/pages.js'
+import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { el } from '../shared/dom.js'
 import { amount, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
@@ -92,7 +93,7 @@ function download(data: Periods): void {
 export function renderResults(main: HTMLElement, context: PageContext): void {
   const state = {
     group: (GROUPS.some(([key]) => key === context.query.get('group')) ? context.query.get('group') : 'year') as PeriodGroup,
-    account: Number(context.query.get('account')) || null,
+    account: scopedAccount(context),
     from: context.query.get('from') ?? '',
     to: context.query.get('to') ?? ''
   }
@@ -112,7 +113,6 @@ export function renderResults(main: HTMLElement, context: PageContext): void {
     return text ? `/results?${text}` : '/results'
   }
   const filters = (accounts: Account[]): HTMLElement => {
-    const open = accounts.filter((account) => !account.archived)
     const dateInput = (name: 'from' | 'to', label: string): HTMLElement => {
       const input = el('input', { class: 'input', type: 'date', value: state[name] })
       input.addEventListener('change', () => {
@@ -122,12 +122,10 @@ export function renderResults(main: HTMLElement, context: PageContext): void {
       return el('label', { class: 'field' }, el('span', { class: 'field-label', text: label }), input)
     }
     return el('div', { class: 'results-filters' },
-      open.length > 1
-        ? choiceGroup('Accounts', [['all', 'All accounts'], ...open.map((account): [string, string] => [String(account.id), account.name])], state.account ? String(state.account) : 'all', (value) => {
-          state.account = value === 'all' ? null : Number(value)
-          context.navigate(url(), { replace: true })
-        })
-        : '',
+      accountSelector(accounts, state.account, (id) => {
+        state.account = id
+        context.navigate(url(), { replace: true })
+      }) ?? '',
       choiceGroup('Group by', GROUPS, state.group, (value) => {
         state.group = value as PeriodGroup
         context.navigate(url(), { replace: true })

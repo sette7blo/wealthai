@@ -508,6 +508,17 @@ page for each one's figures. An asset page belongs to Holdings, Results to the O
 (and the phone top bar) hides amounts and units as dots; percentages and market
 prices stay visible.
 
+One account selector serves the Overview, Holdings, Income, Results and
+Activity, first under each page's title: a button reading "All accounts" or
+the account's name (set in the accent when one is chosen) that opens a sheet
+of All accounts and each open account with its value and share, largest
+first, empty ones last and quieter. The choice holds for the whole app for
+the session and is in the address (`?account=`), so moving between these
+pages, a reload or a link (the Accounts page's) keeps it; an account archived
+since falls back to all of them. Archived accounts are never offered. It is
+hidden with one open account and absent elsewhere (the Watchlist, asset pages
+and Settings). Chips stay for switching a view (range, grouping, calendar).
+
 Every figure tile has a small "i" beside its label that explains, in a pale
 bubble, what it measures and how it is worked out: shown while the mouse rests
 on it, kept open by a click or tap, closed by a tap elsewhere, a scroll or
@@ -515,7 +526,7 @@ Escape.
 
 ### 10.1 Overview (`/`)
 
-Account filter, the total value with the day change and the total return
+The account selector, the total value with the day change and the total return
 (9.2), and, after a year, the yearly return since the start next to the
 benchmark's; the range's returns on one line with what each means on tap (9.5), the
 chart (9.4) with 1M, YTD, 1Y and Max ranges, as Value (with the net invested
@@ -540,7 +551,7 @@ to adding an account, then a first transaction.
 
 ### 10.2 Holdings (`/holdings`)
 
-The holdings table (9.1) with an account filter; sold positions on request.
+The holdings table (9.1) under the account selector; sold positions on request.
 A Yield column gives each paying holding's dividend yield (9.8); on a phone
 it sits under the weight.
 
@@ -577,7 +588,7 @@ it says the fund counts as Not set, and why TMX's is not used.
 
 Recording a sale of an asset with a thesis shows the thesis in the sheet.
 
-All transactions, newest first by month, filtered by kind and account; a sheet
+All transactions, newest first by month, under the account selector and filtered by kind; a sheet
 to add, edit or delete one; and the CSV import page (`/transactions/import`)
 with its preview.
 
@@ -595,8 +606,8 @@ appearance, API keys (read only or full access), backup and restore, about.
 
 ### 10.7 Results (`/results`)
 
-Reached from the Overview's results. The periods (9.6) as a table with an
-account filter, year, quarter or month, and an optional date range; opening a
+Reached from the Overview's results. The periods (9.6) as a table under the
+account selector, by year, quarter or month, and an optional date range; opening a
 period shows each asset's realized result, the dividends and the fees split.
 Export CSV downloads the table as shown.
 
@@ -604,7 +615,7 @@ Export CSV downloads the table as shown.
 
 A main destination, also linked from the Overview's income. Each paying holding's yield, yield on
 cost, next 12 months and next payment, with the total; then the calendar
-(9.8) by month, upcoming or the past year, with an account filter. Watched
+(9.8) by month, upcoming or the past year, under the account selector. Watched
 assets' dates carry a "Watching" mark and show the amount per unit only.
 
 ### 10.9 Watchlist (`/watchlist`)
