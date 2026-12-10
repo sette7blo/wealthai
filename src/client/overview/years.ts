@@ -5,10 +5,7 @@ import { benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
 import { pct } from '../shared/figures.js'
 import { shortDate } from '../shared/money.js'
-import { shareImage } from '../shared/share-image.js'
-import { getHistory, type Years } from '../shared/wealth-api.js'
-import { shareIcon } from './chart-share.js'
-import { recordImage } from './record-image.js'
+import type { Years } from '../shared/wealth-api.js'
 
 const SHOWN = 5
 let showAll = false
@@ -36,31 +33,12 @@ function table(data: Years): HTMLElement {
       data.benchmark ? el('td', {}, pct(since.portfolio !== null && since.benchmark !== null ? since.portfolio - since.benchmark : null, { signed: true, toned: true })) : '')) : '')
 }
 
-// Draws the record and hands it to the share sheet; percentages only. The
-// icon is held while the image is made.
-function shareButton(data: Years, scope: { account: number | null, accountName: string | null }): HTMLElement {
-  const button = shareIcon('Share your record')
-  button.addEventListener('click', async () => {
-    button.disabled = true
-    try {
-      const history = await getHistory('max', scope.account)
-      await shareImage(await recordImage(data, history, scope.accountName))
-    } catch {
-      button.title = 'The image could not be made'
-    }
-    button.disabled = false
-  })
-  return button
-}
-
-export function yearsPanel(data: Years | null, scope: { account: number | null, accountName: string | null } = { account: null, accountName: null }): HTMLElement | '' {
+export function yearsPanel(data: Years | null): HTMLElement | '' {
   if (!data?.years.length) return ''
   const panel = el('section', { class: 'panel overview-years' })
   const note = data.benchmark
     ? `Time-weighted returns in ${data.currency}, ${benchmarkName(data.benchmark)}'s with its dividends reinvested, from ${shortDate(data.since?.from)}. A year the benchmark has no price for at its start shows a dash.`
     : 'Choose a benchmark in Settings, such as an S&P 500 fund, to see each year next to it.'
-  // Made once, so a redraw for more years keeps a share in progress.
-  const share = shareButton(data, scope)
   const draw = (): void => {
     const more = data.years.length > SHOWN
       ? el('button', { type: 'button', class: 'button button--small button--quiet', 'aria-expanded': String(showAll), text: showAll ? 'Last five years' : `All ${data.years.length} years` })
@@ -68,9 +46,7 @@ export function yearsPanel(data: Years | null, scope: { account: number | null, 
     if (more) more.addEventListener('click', () => { showAll = !showAll; draw() })
     panel.replaceChildren(
       el('div', { class: 'panel-head' }, el('h2', { text: 'Year by year' }),
-        el('div', { class: 'row' },
-          data.benchmark ? more : el('a', { class: 'button button--small button--quiet', href: '/settings', text: 'Choose a benchmark' }),
-          share)),
+        data.benchmark ? more : el('a', { class: 'button button--small button--quiet', href: '/settings', text: 'Choose a benchmark' })),
       el('div', { class: 'years-scroll' }, table(data)),
       data.benchmark || !more ? '' : more,
       el('p', { class: 'field-hint', text: note }))
