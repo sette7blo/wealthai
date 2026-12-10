@@ -536,7 +536,8 @@ Escape.
 The account selector, then the total value card in plain lines: the label
 (the account's name when one is chosen) with the prices' date at its right
 (marked when older than four days), the value, the day's change and the total
-return (9.2) as toned text, and, after a year, the yearly return since the
+return (9.2) as toned text, each with its percentage (the total return's over
+the net money put in, value less total return), which privacy mode keeps, and, after a year, the yearly return since the
 start next to the benchmark's (the long view leaves the day's change out and
 the yearly return to Year by year, right below); the chart
 panel (9.4): a Growth or Value switch in its heading, one row of ranges (1M,

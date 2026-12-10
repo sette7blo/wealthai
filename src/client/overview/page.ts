@@ -34,6 +34,9 @@ function pricesDate(asOf: string | null): HTMLElement {
 function hero(data: Summary, years: Years | null, accountName: string | null, longView: boolean): HTMLElement {
   const { summary, currency } = data
   const dayPct = summary.valueBase - summary.dayChangeBase > 0 ? summary.dayChangeBase / (summary.valueBase - summary.dayChangeBase) : null
+  // Value less total return is the net money put in, the chart's net invested.
+  const invested = summary.valueBase - summary.totalReturnBase
+  const returnPct = invested > 0 ? summary.totalReturnBase / invested : null
   const line = (value: number, extra: string, label: string, info?: HTMLElement): HTMLElement =>
     el('p', { class: 'overview-hero-line' },
       el('span', { class: `num overview-hero-delta${tone(value) ? ` tone-${tone(value)}` : ''}` }, money(value, currency, { signed: true }), extra),
@@ -44,8 +47,8 @@ function hero(data: Summary, years: Years | null, accountName: string | null, lo
       pricesDate(data.asOf)),
     el('strong', { class: 'overview-hero-value num', text: money(summary.valueBase, currency) }),
     longView ? '' : line(summary.dayChangeBase, dayPct === null ? '' : ` (${percent(dayPct, { signed: true })})`, 'today'),
-    line(summary.totalReturnBase, '', 'total return',
-      infoButton('Total return', 'Everything your investments have earned: unrealized plus realized gains plus income. Money you added or took out is not counted.')),
+    line(summary.totalReturnBase, returnPct === null ? '' : ` (${percent(returnPct, { signed: true })})`, 'total return',
+      infoButton('Total return', 'Everything your investments have earned: unrealized plus realized gains plus income. Money you added or took out is not counted. The percentage is over the money you put in, net of what you took out.')),
     longView ? '' : record(years))
 }
 
