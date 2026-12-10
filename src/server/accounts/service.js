@@ -17,6 +17,7 @@ export function toAccount(row) {
     trackCash: Boolean(row.track_cash),
     notes: row.notes ?? null,
     archived: Boolean(row.archived),
+    inTotals: row.in_totals === undefined ? true : Boolean(row.in_totals),
     createdAt: row.created_at
   }
 }
@@ -35,7 +36,8 @@ export function createAccountService(db, { countTransactions }) {
       costMethod: oneOf(input.costMethod ?? current?.costMethod ?? 'average', 'costMethod', COST_METHODS),
       trackCash: input.trackCash === undefined ? current?.trackCash ?? false : Boolean(input.trackCash),
       notes: input.notes === undefined ? current?.notes ?? null : text(input.notes, 'notes', { max: 1000 }),
-      archived: input.archived === undefined ? current?.archived ?? false : Boolean(input.archived)
+      archived: input.archived === undefined ? current?.archived ?? false : Boolean(input.archived),
+      inTotals: input.inTotals === undefined ? current?.inTotals ?? true : Boolean(input.inTotals)
     }
   }
 
@@ -47,11 +49,18 @@ export function createAccountService(db, { countTransactions }) {
     return toAccount(row)
   }
 
-  const createAccount = (input = {}) => toAccount(repository.insert(clean(input)))
+  function createAccount(input = {}) {
+    const next = clean(input)
+    if (!next.inTotals && !listAccounts().some((account) => account.inTotals)) throw httpError('At least one account must count in All accounts', 409)
+    return toAccount(repository.insert(next))
+  }
 
   function updateAccount(id, input = {}) {
     const current = getAccount(id)
-    return toAccount(repository.update(id, clean(input, current)))
+    const next = clean(input, current)
+    // The whole portfolio needs at least one account in it.
+    if (!next.inTotals && current.inTotals && !listAccounts().some((account) => account.id !== id && account.inTotals)) throw httpError('At least one account must count in All accounts', 409)
+    return toAccount(repository.update(id, next))
   }
 
   // An account with history is archived instead, so the history stays right.

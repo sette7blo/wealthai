@@ -19,6 +19,7 @@ export function openAccountSheet(baseCurrency: string, existing: Account | null,
   const method = select([['average', 'Average cost'], ['fifo', 'First in, first out']], existing?.costMethod ?? 'average')
   const notes = el('input', { class: 'input', maxlength: 1000, value: existing?.notes ?? '' })
   const archived = el('input', { type: 'checkbox', checked: existing?.archived ?? false })
+  const inTotals = el('input', { type: 'checkbox', checked: existing?.inTotals ?? true })
   const trackCash = el('input', { type: 'checkbox', checked: existing?.trackCash ?? false })
   const message = el('p', { class: 'field-error', role: 'alert' })
   const form = el('form', { class: 'form-grid', id: 'account-form' },
@@ -28,6 +29,9 @@ export function openAccountSheet(baseCurrency: string, existing: Account | null,
       el('label', { class: 'check' }, trackCash, el('span', { text: 'Track cash' })),
       el('span', { class: 'field-hint', text: 'Deposits add cash; buys and fees take from it; sales, dividends and interest add to it. Cash counts in the value and returns. Record a deposit for the cash you start with.' })),
     field('Notes', notes, undefined, true),
+    el('div', { class: 'field field--wide' },
+      el('label', { class: 'check' }, inTotals, el('span', { text: 'Count in All accounts' })),
+      el('span', { class: 'field-hint', text: 'Off: left out of every total and return for all accounts; still shown when you choose it alone.' })),
     existing ? el('label', { class: 'check field--wide' }, archived, el('span', { text: 'Archived: hidden from filters, history kept' })) : null,
     el('div', { class: 'field--wide' }, message))
   const save = el('button', { type: 'submit', class: 'button button--accent', form: 'account-form', text: existing ? 'Save' : 'Add account' })
@@ -51,7 +55,7 @@ export function openAccountSheet(baseCurrency: string, existing: Account | null,
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
     save.disabled = true
-    const input = { name: name.value, kind: kind.value as Account['kind'], currency: currency.value, costMethod: method.value as Account['costMethod'], trackCash: trackCash.checked, notes: notes.value || null }
+    const input = { name: name.value, kind: kind.value as Account['kind'], currency: currency.value, costMethod: method.value as Account['costMethod'], trackCash: trackCash.checked, notes: notes.value || null, inTotals: inTotals.checked }
     try {
       if (existing) await updateAccount(existing.id, { ...input, archived: archived.checked })
       else await createAccount(input)
@@ -71,7 +75,7 @@ function card(account: AccountFigures, base: string, onEdit: () => void): HTMLEl
   return el('article', { class: `panel account-card${account.archived ? ' account-card--archived' : ''}` },
     el('div', { class: 'panel-head' },
       el('div', { class: 'account-title' }, el('h2', { text: account.name }),
-        el('small', { class: 'muted', text: [kind, account.currency, account.costMethod === 'fifo' ? 'FIFO' : 'average cost', account.archived ? 'archived' : ''].filter(Boolean).join(' · ') })),
+        el('small', { class: 'muted', text: [kind, account.currency, account.costMethod === 'fifo' ? 'FIFO' : 'average cost', account.archived ? 'archived' : '', account.inTotals ? '' : 'not in totals'].filter(Boolean).join(' · ') })),
       edit),
     el('div', { class: 'account-value' },
       el('span', { class: 'stat-label', text: 'Value' }),
@@ -80,7 +84,7 @@ function card(account: AccountFigures, base: string, onEdit: () => void): HTMLEl
     el('div', { class: `account-figures${account.trackCash ? ' account-figures--cash' : ''}` },
       account.trackCash ? el('div', {}, el('span', { class: 'stat-label', text: 'Cash' }), el('strong', { class: 'stat-value' }, amount(account.cash, account.currency, { toned: account.cash < 0 }))) : null,
       el('div', {}, el('span', { class: 'stat-label', text: 'Unrealized' }), el('strong', { class: 'stat-value' }, amount(account.unrealized, account.currency, { signed: true, toned: true }))),
-      el('div', {}, el('span', { class: 'stat-label', text: 'Share' }), el('strong', { class: 'stat-value num', text: percent(account.share) }))),
+      el('div', {}, el('span', { class: 'stat-label', text: 'Share' }), el('strong', { class: 'stat-value num', text: account.share === null ? 'Not counted' : percent(account.share) }))),
     el('div', { class: 'row' },
       el('a', { class: 'button button--small', href: `/holdings?account=${account.id}`, text: `${account.holdings} holding${account.holdings === 1 ? '' : 's'}` }),
       el('a', { class: 'button button--small button--quiet', href: `/transactions?account=${account.id}`, text: 'Activity' })),

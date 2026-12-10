@@ -37,6 +37,11 @@ export function scopedAccount(context: PageContext): number | null {
 
 export const openAccounts = (accounts: Account[]): Account[] => accounts.filter((account) => !account.archived)
 
+const allDetail = (accounts: Account[]): string => {
+  const left = accounts.filter((account) => !account.inTotals).length
+  return left ? `${accounts.length - left} of ${accounts.length} accounts counted` : `${accounts.length} accounts together`
+}
+
 function accountList(accounts: Account[], current: number | null, choose: (id: number | null) => void): HTMLElement {
   const rows = new Map<number | null, HTMLElement>()
   const row = (id: number | null, name: string, detail: string): HTMLElement => {
@@ -50,20 +55,20 @@ function accountList(accounts: Account[], current: number | null, choose: (id: n
     return el('li', {}, button)
   }
   const list = el('ul', { class: 'scope-list' },
-    row(null, 'All accounts', `${accounts.length} accounts together`),
+    row(null, 'All accounts', allDetail(accounts)),
     ...accounts.map((account) => row(account.id, account.name, `${KIND_LABELS.get(account.kind) ?? 'Account'} · ${account.currency}`)))
   // Values arrive after the sheet opens: largest first, empty accounts last
   // and quieter.
   getAccountFigures().then(({ baseCurrency, accounts: figures }) => {
     const byId = new Map(figures.map((entry) => [entry.id, entry]))
-    const total = figures.filter((entry) => !entry.archived).reduce((sum, entry) => sum + entry.valueBase, 0)
+    const total = figures.filter((entry) => entry.share !== null).reduce((sum, entry) => sum + entry.valueBase, 0)
     rows.get(null)?.querySelector('.scope-figures')?.append(el('span', { class: 'num', text: money(total, baseCurrency) }))
     const ordered = [...accounts].sort((a, b) => (byId.get(b.id)?.valueBase ?? 0) - (byId.get(a.id)?.valueBase ?? 0))
     for (const account of ordered) {
       const entry = byId.get(account.id)
       const button = rows.get(account.id)
       if (!entry || !button) continue
-      button.querySelector('.scope-figures')?.append(el('span', { class: 'num', text: money(entry.valueBase, baseCurrency) }), el('small', { class: 'num', text: percent(entry.share) }))
+      button.querySelector('.scope-figures')?.append(el('span', { class: 'num', text: money(entry.valueBase, baseCurrency) }), entry.share === null ? el('small', { text: 'Not in totals' }) : el('small', { class: 'num', text: percent(entry.share) }))
       button.classList.toggle('scope-option--empty', entry.valueBase === 0)
       list.append(button.parentElement as HTMLElement)
     }

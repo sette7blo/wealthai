@@ -44,11 +44,17 @@ An account is one place assets are held: a broker, an exchange, a wallet, a
 bank, a pension, or other.
 
 - Fields: name (unique, case ignored), kind, currency, cost method (`average`
-  or `fifo`), track cash (9.7), notes, archived.
+  or `fifo`), track cash (9.7), notes, archived, in totals.
 - The currency is the default for cash moves recorded without one.
 - The cost method decides which cost a sale takes (7.3).
 - An account with transactions cannot be deleted; it can be archived, which
   hides it from filters and keeps its history and figures.
+- In totals (on by default) counts the account in the whole portfolio. One
+  left out drops out of every whole-portfolio figure (value, returns, history,
+  results, income, look-through, the Adviser's), is still reported alone, and
+  has no share of the whole (`share` null); an asset's page and the watchlist
+  still see what it holds, and Activity still lists its transactions. At least
+  one account stays counted (409). Settings ticks each account in its list.
 
 ## 5. Assets
 
