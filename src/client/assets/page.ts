@@ -50,6 +50,14 @@ function chartPanel(asset: Asset): HTMLElement {
     holder)
 }
 
+// Where this asset's other transactions are: in accounts left out of All
+// accounts, each a link to its own Activity. instruction.md 4.
+function leftOutNote(accounts: Array<{ id: number, name: string }>, others: boolean): HTMLElement | null {
+  if (!accounts.length) return null
+  const links = accounts.flatMap((account, i) => [i ? ', ' : '', el('a', { href: `/transactions?account=${account.id}`, text: account.name })])
+  return el('p', { class: 'muted asset-left-out' }, others ? 'Also traded in ' : 'Its transactions are in ', ...links, ', left out of All accounts.')
+}
+
 export function renderAsset(main: HTMLElement, context: PageContext): void {
   const id = Number(context.params.id)
   const body = el('div', { class: 'asset-page' }, loadingRegion('Loading the asset', 'asset-page', skeleton({ height: 96 }), skeleton({ height: 260 })))
@@ -134,7 +142,8 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
               el('td', {}, amount(entry.valueBase !== null && entry.costBase !== null ? entry.valueBase - entry.costBase : null, base, { signed: true, toned: true }))))))) : '',
         el('section', { class: 'stack' },
           el('h2', { class: 'asset-section-title', text: 'Transactions' }),
-          transactions.length ? transactionList(transactions, lookup, (t) => sheet(t)) : el('div', { class: 'row' }, el('p', { class: 'muted', text: 'No transactions for this asset.' }), remove)))
+          transactions.length ? transactionList(transactions, lookup, (t) => sheet(t)) : leftOutNote(position.leftOut, false) ?? el('div', { class: 'row' }, el('p', { class: 'muted', text: 'No transactions for this asset.' }), remove),
+          transactions.length ? leftOutNote(position.leftOut, true) ?? '' : ''))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()

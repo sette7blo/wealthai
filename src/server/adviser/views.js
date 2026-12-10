@@ -62,12 +62,12 @@ export function portfolioView(summary, { amounts }) {
 }
 
 export function accountsView(accounts, { amounts }) {
-  return accounts.accounts.filter((account) => !account.archived).map((account) => ({
+  // The accounts in the whole portfolio; one left out is asked about by name.
+  return accounts.accounts.filter((account) => !account.archived && account.inTotals !== false).map((account) => ({
     name: account.name,
     kind: account.kind,
     currency: account.currency,
     costMethod: account.costMethod,
-    inTotals: account.inTotals,
     share: round(account.share),
     holdings: account.holdings,
     ...(amounts ? { valueBase: money(account.valueBase), costBase: money(account.costBase), cashBase: money(account.cashBase) } : {})

@@ -59,3 +59,6 @@
 .fund-holding-name { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 .split-newer summary { cursor: pointer; color: var(--color-accent); font-size: var(--text-meta); }
 .split-newer[open] summary { margin-bottom: 8px; }
+
+/* Links to the accounts left out of All accounts that hold this asset. */
+.asset-left-out a { color: var(--color-text); font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 3px; }

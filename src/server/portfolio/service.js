@@ -17,7 +17,7 @@ const EPSILON = 1e-9
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 // One account's rows, or for the whole portfolio those of the accounts
-// counted in it; every account's when asked (an asset across all of them).
+// counted in it; every account's when asked (the account list).
 const inScope = (accountId, accounts, every = false) => (row) => accountId !== null
   ? Number(row.account_id) === accountId
   : every || accounts.get(Number(row.account_id))?.in_totals !== 0
@@ -178,10 +178,16 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   // One asset across accounts: the consolidated line and each account's part.
   function assetPosition(assetId) {
-    const result = compute({ every: true })
+    const result = compute()
     const holding = [...result.holdings, ...result.closed].find((entry) => entry.asset.id === assetId) ?? null
-    return { baseCurrency: result.baseCurrency, holding, accounts: holding?.accounts.map((entry) => ({ ...entry, account: toAccount(accountRows().find((row) => Number(row.id) === entry.accountId)) })) ?? [] }
+    // Accounts left out of the totals that have this asset's transactions,
+    // so the page can say where they are rather than that there are none.
+    const rows = accountRows()
+    const traded = new Set(transactionRows().filter((row) => Number(row.asset_id) === assetId).map((row) => Number(row.account_id)))
+    const leftOut = rows.filter((row) => !row.in_totals && traded.has(Number(row.id))).map((row) => ({ id: Number(row.id), name: row.name }))
+    return { baseCurrency: result.baseCurrency, holding, accounts: holding?.accounts.map((entry) => ({ ...entry, account: toAccount(rows.find((row) => Number(row.id) === entry.accountId)) })) ?? [], leftOut }
   }
+
 
   // Each account's value, cost and result in its own currency, plus its value
   // in the base currency for its share of the whole.

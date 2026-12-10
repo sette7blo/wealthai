@@ -89,6 +89,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
   const breakdownService = createBreakdownService(db, { getAsset: (id) => assetService.getAsset(id), marketSplits: () => marketDataService.marketSplits() })
   const accountRows = () => accountService.listAccounts()
   transactionService = createTransactionService(db, {
+    inTotals: (id) => accountRows().find((entry) => entry.id === id)?.inTotals !== false,
     getAccountRow: (id) => {
       const account = accountRows().find((entry) => entry.id === id)
       return account ? { id: account.id, name: account.name, currency: account.currency, cost_method: account.costMethod } : null

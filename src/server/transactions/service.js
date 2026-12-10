@@ -8,12 +8,13 @@ import { replay } from './ledger.js'
 import { cleanTransaction, toTransaction, TRADES } from './validation.js'
 import { previewImport } from './import.js'
 
-export function createTransactionService(db, { getAccountRow, getAssetRow, findAssetsBySymbol, today, onChanged = () => {} }) {
+export function createTransactionService(db, { getAccountRow, getAssetRow, findAssetsBySymbol, today, inTotals = () => true, onChanged = () => {} }) {
   const repository = createTransactionRepository(db)
   const ctx = () => ({ account: getAccountRow, asset: getAssetRow, today: today() })
 
   function list({ accountId = null, assetId = null, type = null } = {}) {
-    const rows = repository.list({ accountId, assetId })
+    // Without an account: the accounts counted in the whole portfolio.
+    const rows = repository.list({ accountId, assetId }).filter((row) => accountId !== null || inTotals(Number(row.account_id)))
     return rows.filter((row) => !type || row.type === type).reverse().map(toTransaction)
   }
 

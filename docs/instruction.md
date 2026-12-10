@@ -50,11 +50,13 @@ bank, a pension, or other.
 - An account with transactions cannot be deleted; it can be archived, which
   hides it from filters and keeps its history and figures.
 - In totals (on by default) counts the account in the whole portfolio. One
-  left out drops out of every whole-portfolio figure (value, returns, history,
-  results, income, look-through, the Adviser's), is still reported alone, and
-  has no share of the whole (`share` null); an asset's page and the watchlist
-  still see what it holds, and Activity still lists its transactions. At least
-  one account stays counted (409). Settings ticks each account in its list.
+  left out drops out of everything shown for all accounts: value, returns,
+  history, results, income, look-through, Activity (`GET /api/transactions`
+  without an account), each asset's page (position, accounts, transactions,
+  dividends), the watchlist and the Adviser. It is still reported in full when
+  chosen alone, and the account list keeps it with no share of the whole
+  (`share` null). At least one account stays counted (409). Settings ticks each
+  account in its list.
 
 ## 5. Assets
 
