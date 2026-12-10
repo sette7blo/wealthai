@@ -2,6 +2,7 @@
 // of ex-dates, payments, earnings and recorded dividends by month.
 // instruction.md 10.8.
 import type { PageContext } from '../app/pages.js'
+import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { el } from '../shared/dom.js'
 import { amount, pct } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
@@ -87,7 +88,7 @@ function calendarList(data: IncomeCalendar): HTMLElement {
 
 export function renderIncome(main: HTMLElement, context: PageContext): void {
   const state = {
-    account: Number(context.query.get('account')) || null,
+    account: scopedAccount(context),
     span: (context.query.get('span') === 'past' ? 'past' : 'upcoming') as Span
   }
   const body = el('div', { class: 'income' }, loadingRegion('Loading income', 'income', skeleton({ height: 160 }), skeleton({ height: 320 })))
@@ -101,14 +102,11 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
     return text ? `/income?${text}` : '/income'
   }
   const filters = (accounts: Account[]): HTMLElement => {
-    const open = accounts.filter((account) => !account.archived)
     return el('div', { class: 'results-filters' },
-      open.length > 1
-        ? choiceGroup('Accounts', [['all', 'All accounts'], ...open.map((account): [string, string] => [String(account.id), account.name])], state.account ? String(state.account) : 'all', (value) => {
-          state.account = value === 'all' ? null : Number(value)
-          context.navigate(url(), { replace: true })
-        })
-        : '',
+      accountSelector(accounts, state.account, (id) => {
+        state.account = id
+        context.navigate(url(), { replace: true })
+      }) ?? '',
       choiceGroup('Calendar', SPANS, state.span, (value) => {
         state.span = value as Span
         context.navigate(url(), { replace: true })

@@ -1,6 +1,7 @@
 // Holdings: every position, all accounts added together, with what it cost,
 // what it is worth and its share. instruction.md 10.2.
 import type { PageContext } from '../app/pages.js'
+import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
 import { amount, pct, warningsNote } from '../shared/figures.js'
@@ -8,7 +9,6 @@ import { ApiError } from '../shared/http.js'
 import { money, percent, quantity } from '../shared/money.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { choiceGroup } from '../shared/sheet.js'
 import { getIncomeSummary } from '../shared/income-api.js'
 import { ASSET_KINDS, getHoldings, listAccounts, type CashHolding, type Holding } from '../shared/wealth-api.js'
 
@@ -79,7 +79,7 @@ function cashPanel(cash: CashHolding[], base: string): HTMLElement {
 }
 
 export function renderHoldings(main: HTMLElement, context: PageContext): void {
-  const account = Number(context.query.get('account')) || null
+  const account = scopedAccount(context)
   const showClosed = context.query.get('closed') === '1'
   const body = el('div', { class: 'holdings' }, loadingRegion('Loading holdings', 'holdings', skeleton({ height: 44 }), skeleton({ height: 360 })))
   const query = (next: { account?: number | null, closed?: boolean }): string => {
@@ -96,10 +96,8 @@ export function renderHoldings(main: HTMLElement, context: PageContext): void {
     const noIncome = { holdings: [] as Array<{ assetId: number, yield: number | null }> }
     Promise.all([getHoldings({ account, closed: showClosed }), listAccounts(), getIncomeSummary(account).catch(() => noIncome)]).then(([data, accounts, income]) => {
       const yields: Yields = new Map(income.holdings.map((entry) => [entry.assetId, entry.yield]))
-      const open = accounts.filter((entry) => !entry.archived)
       const filters = el('div', { class: 'holdings-filters' },
-        open.length > 1 ? choiceGroup('Account', [['all', 'All accounts'], ...open.map((entry): [string, string] => [String(entry.id), entry.name])], account ? String(account) : 'all',
-          (value) => context.navigate(query({ account: value === 'all' ? null : Number(value) }), { replace: true })) : null)
+        accountSelector(accounts, account, (id) => context.navigate(query({ account: id }), { replace: true })))
       if (!data.holdings.length && !data.closed.length && !data.cash.length) {
         body.replaceChildren(filters, pageEmpty({ eyebrow: 'Holdings', title: account ? 'Nothing held in this account' : 'Nothing held yet', description: 'Positions appear here once you record a buy or import your trades.', action: { label: 'Add a transaction', href: '/transactions?add=1' } }))
         return
