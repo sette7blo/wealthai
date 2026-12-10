@@ -323,6 +323,27 @@ export const MIGRATIONS = [
         );
       `)
     }
+  },
+  {
+    version: 14,
+    name: 'market fund splits',
+    up(db) {
+      db.exec(`
+        -- A TSX ETF's split as TMX Money gives it, kept apart from the owner's
+        -- (asset_breakdowns), which always wins. reason is why it is not used
+        -- (negative, other, total), null when it is.
+        CREATE TABLE market_fund_splits (
+          asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+          source TEXT NOT NULL, fetched_at TEXT NOT NULL, reason TEXT
+        );
+        CREATE TABLE market_fund_split_weights (
+          asset_id INTEGER NOT NULL REFERENCES market_fund_splits(asset_id) ON DELETE CASCADE,
+          dimension TEXT NOT NULL CHECK (dimension IN ('sector', 'country')),
+          name TEXT NOT NULL, weight REAL NOT NULL,
+          PRIMARY KEY (asset_id, dimension, name)
+        );
+      `)
+    }
   }
 ]
 

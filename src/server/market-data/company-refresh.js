@@ -11,8 +11,11 @@ const EARNINGS_AHEAD_DAYS = 28
 export const EARNINGS_KEY = 'marketData.earningsSweep'
 // Company figures change quarterly: asked at most once a month per stock.
 const FINANCIAL_DAYS = 30
+// TSX ETFs' splits: one request for all of them, at most once a week.
+const SPLIT_DAYS = 7
+export const SPLITS_KEY = 'marketData.etfSplits'
 
-export function createCompanyRefresh({ providers, listAssets, dividends, financials, settings, today, pause, pauseMs }) {
+export function createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause, pauseMs }) {
   // Followed: held at some point, or on the watchlist.
   async function refreshEvents(assetIds, followed, errors) {
     if (!providers.events) return
@@ -73,5 +76,32 @@ export function createCompanyRefresh({ providers, listAssets, dividends, financi
     }
   }
 
-  return { refreshEvents, refreshUsEarnings, refreshFinancials }
+  // Followed TSX ETFs' splits, weekly. A refresh of named assets (one just
+  // added or traded) asks only for an ETF that has no split yet.
+  async function refreshEtfSplits(assetIds, followed, errors) {
+    if (!providers.etfSplits || !fundSplits) return
+    const tsxEtf = (asset) => asset.kind === 'etf' && eventSource(asset)?.source === 'tmx'
+    const known = fundSplits.all()
+    const wanted = listAssets().filter((asset) => tsxEtf(asset) && (assetIds ? assetIds.includes(Number(asset.id)) && !known.has(Number(asset.id)) : followed.has(Number(asset.id))))
+    if (!wanted.length) return
+    if (!assetIds) {
+      const last = settings.getMany([SPLITS_KEY])[SPLITS_KEY]
+      if (last && Date.parse(today()) - Date.parse(last) < SPLIT_DAYS * 86_400_000) return
+    }
+    let splits
+    try {
+      splits = await providers.etfSplits.all()
+    } catch (error) {
+      errors.push({ assetId: null, symbol: 'ETF splits', message: error.message })
+      return
+    }
+    for (const asset of wanted) {
+      const split = splits.get(eventSource(asset).ticker)
+      if (split) fundSplits.replace(Number(asset.id), split, 'tmx', today())
+      else fundSplits.remove(Number(asset.id))
+    }
+    if (!assetIds) settings.setMany([[SPLITS_KEY, today()]])
+  }
+
+  return { refreshEvents, refreshUsEarnings, refreshFinancials, refreshEtfSplits }
 }

@@ -8,7 +8,7 @@ import { percent, shortDate } from '../shared/money.js'
 import { foldSlices } from '../shared/charts.js'
 import {
   deleteBreakdown, getBreakdown, readFactSheetFile, readFactSheetLink, saveBreakdown,
-  type Breakdown, type BreakdownInput, type Weight
+  type Breakdown, type BreakdownInput, type MarketSplit, type Weight
 } from '../shared/breakdown-api.js'
 import type { Asset } from '../shared/wealth-api.js'
 import { errorText } from './asset-sheets.js'
@@ -19,7 +19,8 @@ const today = (): string => new Date().toISOString().slice(0, 10)
 // A share bar and table, like the Overview's, of weights instead of values.
 function weightsChart(rows: Weight[], label: string): HTMLElement {
   const covered = rows.reduce((sum, row) => sum + row.weight, 0)
-  const slices = [...rows, ...(covered < 99.5 ? [{ name: 'Not set', weight: 100 - covered }] : [])]
+  const scale = covered > 100 ? 100 / covered : 1
+  const slices = [...rows.map((row) => ({ ...row, weight: row.weight * scale })), ...(covered < 99.5 ? [{ name: 'Not set', weight: 100 - covered }] : [])]
     .map((row) => ({ key: row.name, label: row.name, valueBase: row.weight, share: row.weight / 100 }))
   const parts = foldSlices(slices)
   const bar = el('div', { class: 'alloc-bar', role: 'img', 'aria-label': `${label}: ${parts.map((part) => `${part.label} ${percent(part.share)}`).join(', ')}` })
@@ -75,7 +76,7 @@ function rowsEditor(title: string, rows: Weight[], kind: 'sector' | 'country'): 
   }
 }
 
-interface SectionState { assetId: number, adviser: boolean, saved: Breakdown | null, holder: HTMLElement }
+interface SectionState { assetId: number, adviser: boolean, saved: Breakdown | null, market: MarketSplit | null, holder: HTMLElement }
 
 function showEditor(state: SectionState, draft: BreakdownInput, note: string | null): void {
   const asOf = el('input', { class: 'input', type: 'date', value: draft.asOf ?? '', max: today() })
@@ -150,20 +151,53 @@ function reader(state: SectionState): HTMLElement {
     el('p', { class: 'field-hint', text: 'Only the fact sheet\'s text is sent to the Adviser, never your amounts. A PDF can be up to 10 MB.' }))
 }
 
-function showSaved(state: SectionState): void {
-  const { saved } = state
-  const byHand = el('button', { type: 'button', class: 'button button--small', text: saved ? 'Edit' : 'Type it by hand' })
-  byHand.addEventListener('click', () => showEditor(state, saved ?? { asOf: null, source: 'By hand', sectors: [], countries: [] }, null))
-  if (!saved) {
+const UNUSED: Record<string, string> = {
+  negative: 'TMX\'s split for this fund has a negative weight (leverage, short positions or hedges), so it is not used.',
+  other: 'TMX\'s split for this fund leaves more than 20% unnamed (often a fund that holds other funds), so it is not used.',
+  total: 'TMX\'s weights for this fund do not add up to 100%, so they are not used.'
+}
+
+function charts(split: { sectors: Weight[], countries: Weight[] }): HTMLElement {
+  return el('div', { class: 'split-charts' },
+    split.sectors.length ? weightsChart(split.sectors, 'By sector') : el('p', { class: 'muted', text: 'No sector weights.' }),
+    split.countries.length ? weightsChart(split.countries, 'By country') : el('p', { class: 'muted', text: 'No country weights.' }))
+}
+
+// Nothing of the owner's: TMX's split when it is usable, else why not, else
+// an invitation to read or type one.
+function showMarket(state: SectionState): void {
+  const { market } = state
+  const byHand = el('button', { type: 'button', class: 'button button--small', text: market && !market.reason ? 'Edit' : 'Type it by hand' })
+  byHand.addEventListener('click', () => showEditor(state, market && !market.reason
+    ? { asOf: null, source: 'TMX Money', sectors: market.sectors, countries: market.countries }
+    : { asOf: null, source: 'By hand', sectors: [], countries: [] }, null))
+  if (market && !market.reason) {
     state.holder.replaceChildren(
-      el('p', { class: 'muted', text: 'Without a split, this fund\'s value counts as Not set in What you own by sector and by country.' }),
-      state.adviser ? reader(state) : '',
+      el('p', { class: 'split-meta' }, `From TMX Money (Morningstar sectors), fetched ${shortDate(market.fetchedAt)}`),
+      charts(market),
+      state.adviser ? el('details', { class: 'split-newer' }, el('summary', { text: 'Read the issuer\'s fact sheet instead' }), reader(state)) : '',
       el('div', { class: 'row' }, byHand))
     return
   }
+  state.holder.replaceChildren(
+    market?.reason ? el('p', { class: 'split-note', text: `${UNUSED[market.reason] ?? 'TMX\'s split for this fund is not used.'} It counts as Not set until you read its fact sheet or type its split.` })
+      : el('p', { class: 'muted', text: 'Without a split, this fund\'s value counts as Not set in What you own by sector and by country.' }),
+    state.adviser ? reader(state) : '',
+    el('div', { class: 'row' }, byHand))
+}
+
+function showSaved(state: SectionState): void {
+  const { saved } = state
+  if (!saved) {
+    showMarket(state)
+    return
+  }
+  const edit = el('button', { type: 'button', class: 'button button--small', text: 'Edit' })
+  edit.addEventListener('click', () => showEditor(state, saved, null))
+  const usable = Boolean(state.market && !state.market.reason)
   const clear = el('button', { type: 'button', class: 'button button--small button--danger', text: 'Clear' })
   clear.addEventListener('click', async () => {
-    if (!window.confirm('Clear this fund\'s split? Its value goes back to Not set.')) return
+    if (!window.confirm(usable ? 'Clear your split? TMX\'s split for this fund is used again.' : 'Clear this fund\'s split? Its value goes back to Not set.')) return
     try {
       await deleteBreakdown(state.assetId)
       state.saved = null
@@ -179,11 +213,9 @@ function showSaved(state: SectionState): void {
     el('p', { class: `split-meta${stale ? ' tone-loss' : ''}` },
       saved.asOf ? `As of ${shortDate(saved.asOf)}` : 'No date given', from ? ` · ${from}` : '',
       stale ? el('span', { class: 'kind-badge split-stale', text: 'Older than a year' }) : ''),
-    el('div', { class: 'split-charts' },
-      saved.sectors.length ? weightsChart(saved.sectors, 'By sector') : el('p', { class: 'muted', text: 'No sector weights saved.' }),
-      saved.countries.length ? weightsChart(saved.countries, 'By country') : el('p', { class: 'muted', text: 'No country weights saved.' })),
+    charts(saved),
     state.adviser ? newer : '',
-    el('div', { class: 'row' }, byHand, clear))
+    el('div', { class: 'row' }, edit, clear))
 }
 
 // adviser: the Adviser is set up and on, so a fact sheet can be read.
@@ -191,8 +223,8 @@ export function factSheetSection(asset: Asset, options: { adviser: boolean }): H
   const holder = el('div', { class: 'split-body' })
   const section = el('section', { class: 'panel split' },
     el('div', { class: 'panel-head' }, el('h2', { text: 'Sectors and countries' })), holder)
-  getBreakdown(asset.id).then((saved) => {
-    showSaved({ assetId: asset.id, adviser: options.adviser, saved, holder })
+  getBreakdown(asset.id).then(({ breakdown, market }) => {
+    showSaved({ assetId: asset.id, adviser: options.adviser, saved: breakdown, market, holder })
   }, (error) => holder.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
   return section
 }

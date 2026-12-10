@@ -73,7 +73,7 @@ are never stored (ADR 002, ADR 003).
 | `accounts` | accounts | accounts | |
 | `assets` | assets, a fund's sector and country split | assets, breakdowns | |
 | `transactions` | transactions, ledger, CSV import | transactions | |
-| `market-data` | providers, prices, FX rates, dividend events, company figures, refresh | prices, fx-rates, settings, dividends, financials | |
+| `market-data` | providers, prices, FX rates, dividend events, company figures, ETF splits, refresh | prices, fx-rates, settings, dividends, financials, fund-splits | |
 | `portfolio` | holdings, summary, allocation (read only) | none | `transactions` (the pure ledger) |
 | `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
 | `ai` | the AI provider client (streaming, tool calls) | none | |
@@ -97,7 +97,8 @@ Cross-feature needs are passed in by `app.js`:
 - `adviser` gets the AI client (only when configured), the profile, and read
   functions only: the portfolio's and income's answers, transactions, accounts
   and assets. It is given nothing that writes.
-- `portfolio` gets every fund's saved split, to spread it in the allocation.
+- `assets` gets the market's ETF splits from market data; the owner's split wins.
+- `portfolio` gets every fund's split in effect, to spread it in the allocation.
 - `fact-sheets` gets the AI client, the profile, the asset lookup and the
   breakdown's name rules; it returns a proposal and saves nothing.
 

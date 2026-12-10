@@ -7,6 +7,7 @@ import path from 'node:path'
 import { createApp } from '../../src/server/app.js'
 import { loadConfig } from '../../src/server/config/config.js'
 import { openDatabase } from '../../src/server/db/connection.js'
+import { parseTmxEtf } from '../../src/server/market-data/etf-splits.js'
 
 export function quiet(run) {
   const log = console.log
@@ -24,11 +25,14 @@ export function quiet(run) {
 // { AAPL: { dividends: [{ exDate, payDate, amount, currency }], earnings: [date] } };
 // earningsDays: { '2026-12-10': ['AAPL'] }; financials: { AAPL: { source, currency, years, current } }
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52])
-export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, fail = new Set(), calls = [] } = {}) {
+// etfs: TMX's getETFs entries by ticker: { VFV: { sectors: [{ name, percent }], regions } }
+export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, etfs = {}, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
     AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
     'MFC.TO': { name: 'Manulife Financial', kind: 'stock', currency: 'CAD' },
+    'VFV.TO': { name: 'Vanguard S&P 500 Index ETF', kind: 'etf', currency: 'CAD' },
+    'HHIS.TO': { name: 'Harvest Diversified High Income Shares ETF', kind: 'etf', currency: 'CAD' },
     bitcoin: { symbol: 'BTC', name: 'Bitcoin', kind: 'crypto' }
   }
   const history = (name) => async (asset, from) => {
@@ -84,6 +88,13 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividend
       earningsDay: async (date) => {
         calls.push({ source: 'earnings', date })
         return earningsDays[date] ?? []
+      }
+    },
+    etfSplits: {
+      all: async () => {
+        calls.push({ source: 'etf-splits' })
+        if (fail.has('etf-splits')) throw Object.assign(new Error('TMX Money: could not be reached'), { statusCode: 502 })
+        return new Map(Object.entries(etfs).map(([ticker, entry]) => [ticker, parseTmxEtf(entry)]).filter(([, split]) => split))
       }
     },
     fx: {

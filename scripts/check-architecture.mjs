@@ -391,7 +391,7 @@ function checkRepositoryAccess(filePath, imports) {
       accounts: new Set(['accounts']),
       assets: new Set(['assets', 'breakdowns']),
       transactions: new Set(['transactions']),
-      'market-data': new Set(['prices', 'fx-rates', 'settings', 'dividends', 'financials']),
+      'market-data': new Set(['prices', 'fx-rates', 'settings', 'dividends', 'financials', 'fund-splits']),
       income: new Set(['dismissed-dividends']),
       adviser: new Set(['conversations']),
       ai: new Set([]),

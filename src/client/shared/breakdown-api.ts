@@ -12,6 +12,16 @@ export interface Breakdown {
   countries: Weight[]
 }
 
+// A TSX ETF's split from TMX Money. reason: why it is not used (negative,
+// other, total), null when it is. It has no as-of date.
+export interface MarketSplit {
+  source: string
+  fetchedAt: string
+  reason: string | null
+  sectors: Weight[]
+  countries: Weight[]
+}
+
 export interface BreakdownInput {
   asOf: string | null
   source: string | null
@@ -25,8 +35,8 @@ export interface Proposal extends BreakdownInput {
   characters: number
 }
 
-export const getBreakdown = (assetId: number): Promise<Breakdown | null> =>
-  request<{ breakdown: Breakdown | null }>(`/api/assets/${assetId}/breakdown`).then((data) => data.breakdown)
+export const getBreakdown = (assetId: number): Promise<{ breakdown: Breakdown | null, market: MarketSplit | null }> =>
+  request(`/api/assets/${assetId}/breakdown`)
 
 export const saveBreakdown = (assetId: number, input: BreakdownInput): Promise<Breakdown> =>
   request<{ breakdown: Breakdown }>(`/api/assets/${assetId}/breakdown`, { method: 'PUT', body: input }).then((data) => data.breakdown)

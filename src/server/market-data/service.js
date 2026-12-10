@@ -3,6 +3,7 @@
 // is kept in the status for Settings. instruction.md 6.
 import { createDividendRepository } from '../db/repositories/dividends.js'
 import { createFinancialsRepository } from '../db/repositories/financials.js'
+import { createFundSplitRepository } from '../db/repositories/fund-splits.js'
 import { createFxRateRepository } from '../db/repositories/fx-rates.js'
 import { createPriceRepository } from '../db/repositories/prices.js'
 import { createSettingsRepository } from '../db/repositories/settings.js'
@@ -27,7 +28,8 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   const settings = createSettingsRepository(db)
   const dividends = createDividendRepository(db)
   const financials = createFinancialsRepository(db)
-  const { refreshEvents, refreshUsEarnings, refreshFinancials } = createCompanyRefresh({ providers, listAssets, dividends, financials, settings, today, pause: (ms) => pause(ms), pauseMs })
+  const fundSplits = createFundSplitRepository(db)
+  const { refreshEvents, refreshUsEarnings, refreshFinancials, refreshEtfSplits } = createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause: (ms) => pause(ms), pauseMs })
   let running = null
   let fxCache = null
   let fxKey = null
@@ -203,6 +205,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     const followed = new Set([...firstDates.keys(), ...watchedAssetIds()])
     await refreshEvents(assetIds, followed, errors)
     await refreshFinancials(assetIds, followed, errors)
+    await refreshEtfSplits(assetIds, followed, errors)
     if (!assetIds) await refreshUsEarnings(followed, errors)
     const status = { startedAt, finishedAt: new Date().toISOString(), assets: assets.length, updated, errors }
     if (!assetIds) settings.setMany([[STATUS_KEY, status]])
@@ -289,5 +292,8 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     if (!prices.remove(assetId, date)) throw httpError('No price on that day', 404)
   }
 
-  return { refresh, follow, reprice, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures }
+  // asset id -> a TSX ETF's split from the market, with why it is not used.
+  const marketSplits = () => fundSplits.all()
+
+  return { refresh, follow, reprice, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures, marketSplits }
 }
