@@ -580,7 +580,9 @@ the price change on what you hold (with its percentage on what it cost),
 gains from selling less fees, dividends and interest received, the total;
 then the costs: trading and account fees, tax withheld at the source, and the
 funds' MER a year on today's value (9.13, already in their prices, never
-subtracted again; funds without one are named); the year-by-year table (9.9: the last five
+subtracted again; funds without one are named), titled since the start with
+no control in its head, and at its foot a text link to Results, the yearly
+record for the tax return (10.7); the year-by-year table (9.9: the last five
 years and since the start, all years on request), your businesses (9.10, laid
 out as Buffett's look-through table: the earnings owned a year, their yield
 on today's price and the part kept or paid out; one row per company with
@@ -659,9 +661,11 @@ appearance, API keys (read only or full access), backup and restore, about.
 
 ### 10.7 Results (`/results`)
 
-Reached from the Overview's results. The periods (9.6) as a table under the
-account selector, by year, quarter or month, and an optional date range; opening a
-period shows each asset's realized result, the dividends and the fees split.
+Reached from the foot of the Overview's return: the record for the tax return.
+The periods (9.6) by year, as a table under the account selector, and an
+optional date range; opening a year shows each asset's realized result, the
+dividends and the fees split. Quarters and months are not offered: the
+Overview judges results over years.
 Export CSV downloads the table as shown.
 
 ### 10.8 Income (`/income`)

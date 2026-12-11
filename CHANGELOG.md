@@ -31,6 +31,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Income on the Overview reads in plain lines: what was paid to you in the last 12 months first, then what to expect and the next payment. Dividends to record moved to the top of the Income tab; the Overview keeps a line saying how many wait, which opens it. The link to the Income tab is named All income.
 - A calmer Income tab: one panel for the year's cash, Coming or Received, with the figure, a bar per month that opens its month, and each month's payments with its total; then each holding's yield. A dividend without a pay date yet counts on its ex-date. Earnings dates stay on each asset's page and the watchlist.
 - The Overview's results are one short list that adds up to the total return on the value card: the price change on what you hold, gains from selling, and dividends and interest. Under it the costs: fees, tax withheld at the source, and your funds' MER a year. The four tiles are gone.
+- Your return on the Overview has no button in its head: it reads since the start, and a link at its foot opens Results, now named for what it is, gains, dividends and fees each year for your tax return. Results shows years only; quarters and months are gone.
 
 ### Fixed
 

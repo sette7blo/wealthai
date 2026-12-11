@@ -1,5 +1,6 @@
-// Results by period: what was realized, paid out and paid in fees each year,
-// quarter or month, with each sale's asset on opening a row. instruction.md 10.7.
+// Results by year, the record for the tax return: what was realized, paid out
+// and paid in fees each year, with each sale's asset on opening a row.
+// instruction.md 10.7.
 import type { PageContext } from '../app/pages.js'
 import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { el } from '../shared/dom.js'
@@ -8,19 +9,8 @@ import { ApiError } from '../shared/http.js'
 import { privacyOn } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { choiceGroup } from '../shared/sheet.js'
-import { getPeriods, listAccounts, type Account, type PeriodGroup, type Periods } from '../shared/wealth-api.js'
+import { getPeriods, listAccounts, type Account, type Periods } from '../shared/wealth-api.js'
 import { periodsCsv } from './results-csv.js'
-
-const GROUPS: Array<[PeriodGroup, string]> = [['year', 'Year'], ['quarter', 'Quarter'], ['month', 'Month']]
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-function periodLabel(period: string): string {
-  const month = /^(\d{4})-(\d{2})$/.exec(period)
-  if (month) return `${MONTHS[Number(month[2]) - 1]} ${month[1]}`
-  const quarter = /^(\d{4})-Q(\d)$/.exec(period)
-  return quarter ? `Q${quarter[2]} ${quarter[1]}` : period
-}
 
 function detail(period: Periods['periods'][number], currency: string): HTMLElement {
   const line = (label: string, value: number, signed = false): HTMLElement => el('li', {},
@@ -47,7 +37,7 @@ function table(data: Periods): HTMLElement {
   const c = data.currency
   const body = el('tbody', {})
   for (const period of data.periods) {
-    const open = el('button', { type: 'button', class: 'results-toggle', 'aria-expanded': 'false', text: periodLabel(period.period) })
+    const open = el('button', { type: 'button', class: 'results-toggle', 'aria-expanded': 'false', text: period.period })
     const extra = el('tr', { class: 'results-extra', hidden: true }, el('td', { colspan: 5 }, detail(period, c)))
     const row = el('tr', {},
       el('th', { scope: 'row' }, open),
@@ -66,7 +56,7 @@ function table(data: Periods): HTMLElement {
   return el('div', { class: 'panel results-panel' },
     el('table', { class: 'data-table results-table' },
       el('thead', {}, el('tr', {},
-        el('th', { scope: 'col', text: 'Period' }),
+        el('th', { scope: 'col', text: 'Year' }),
         el('th', { scope: 'col', text: 'Realized' }),
         el('th', { scope: 'col', text: 'Dividends' }),
         el('th', { scope: 'col', class: 'col-wide', text: 'Interest and rewards' }),
@@ -78,7 +68,7 @@ function table(data: Periods): HTMLElement {
         el('td', {}, amount(t.dividends, c)),
         el('td', { class: 'col-wide' }, amount(t.income, c)),
         el('td', {}, amount(t.fees, c))))),
-    el('p', { class: 'field-hint', text: `In ${c}, each at its day's rate. Realized is after fees on the sale and standalone fees. Dividends are after withholding. Open a period for its sales, dividends and fees.` }))
+    el('p', { class: 'field-hint', text: `In ${c}, each at its day's rate. Realized is after fees on the sale and standalone fees. Dividends are after withholding. Open a year for its sales, dividends and fees.` }))
 }
 
 function download(data: Periods): void {
@@ -92,7 +82,7 @@ function download(data: Periods): void {
 
 export function renderResults(main: HTMLElement, context: PageContext): void {
   const state = {
-    group: (GROUPS.some(([key]) => key === context.query.get('group')) ? context.query.get('group') : 'year') as PeriodGroup,
+    group: 'year' as const,
     account: scopedAccount(context),
     from: context.query.get('from') ?? '',
     to: context.query.get('to') ?? ''
@@ -101,11 +91,10 @@ export function renderResults(main: HTMLElement, context: PageContext): void {
   const exportButton = el('button', { type: 'button', class: 'button button--small', text: 'Export CSV', disabled: true })
   let current: Periods | null = null
   exportButton.addEventListener('click', () => { if (current) download(current) })
-  main.append(pageHeading(context, { title: 'Results', eyebrow: privacyOn() ? 'Amounts hidden' : 'By period', back: { href: '/', label: 'Overview' }, actions: [exportButton] }), body)
+  main.append(pageHeading(context, { title: 'Results', eyebrow: privacyOn() ? 'Amounts hidden' : 'Each year, for your tax return', back: { href: '/', label: 'Overview' }, actions: [exportButton] }), body)
 
   const url = (): string => {
     const params = new URLSearchParams()
-    if (state.group !== 'year') params.set('group', state.group)
     if (state.account) params.set('account', String(state.account))
     if (state.from) params.set('from', state.from)
     if (state.to) params.set('to', state.to)
@@ -126,10 +115,6 @@ export function renderResults(main: HTMLElement, context: PageContext): void {
         state.account = id
         context.navigate(url(), { replace: true })
       }) ?? '',
-      choiceGroup('Group by', GROUPS, state.group, (value) => {
-        state.group = value as PeriodGroup
-        context.navigate(url(), { replace: true })
-      }),
       el('div', { class: 'results-dates' }, dateInput('from', 'From'), dateInput('to', 'To')))
   }
 
@@ -140,7 +125,7 @@ export function renderResults(main: HTMLElement, context: PageContext): void {
       body.replaceChildren(filters(accounts), warningsNote(data.warnings) ?? '',
         data.periods.length
           ? table(data)
-          : pageEmpty({ compact: true, title: 'Nothing in this range', description: 'Sales, dividends, interest and fees show here by the period they fall in.' }))
+          : pageEmpty({ compact: true, title: 'Nothing in this range', description: 'Sales, dividends, interest and fees show here by the year they fall in.' }))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The results could not be loaded.', load)))
   }
   load()

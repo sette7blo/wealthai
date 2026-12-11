@@ -30,9 +30,7 @@ export function returnPanel(data: Summary): HTMLElement {
   const line = (label: string, value: HTMLElement, note?: string): HTMLElement => el('li', {},
     el('span', { class: 'return-label' }, label, note ? el('small', { text: note }) : ''), value)
   return el('section', { class: 'panel overview-breakdown' },
-    el('div', { class: 'panel-head' },
-      el('h2', {}, 'Your return ', infoButton('Your return', INFO)),
-      el('a', { class: 'button button--small button--quiet', href: '/results', text: 'By period' })),
+    el('h2', {}, 'Your return since the start ', infoButton('Your return', INFO)),
     el('ul', { class: 'return-lines' },
       line('Price change on what you hold', amount(s.unrealizedBase, c, { signed: true, toned: true }),
         s.costBase > 0 ? `${percent(s.unrealizedPct, { signed: true })} on the ${money(s.costBase, c)} it cost` : undefined),
@@ -49,5 +47,6 @@ export function returnPanel(data: Summary): HTMLElement {
             ? 'not known yet'
             : el('span', {}, 'about ', el('strong', { class: 'num', text: money(funds.yearly, c) }), ' a year, already inside the funds\' prices'),
           funds.missing.length ? `. No MER yet for ${funds.missing.join(', ')}; add it on the fund's page.` : '.')
-        : ''))
+        : ''),
+    el('a', { class: 'return-record', href: '/results', text: 'Gains, dividends and fees each year, for your tax return' }))
 }
