@@ -83,6 +83,8 @@
 .return-costs { display: grid; gap: 4px; color: var(--color-muted); font-size: var(--text-meta); }
 .return-costs p { margin: 0; }
 .return-costs strong { color: var(--color-text); }
+.return-record { justify-self: start; color: var(--color-muted); font-size: var(--text-meta); text-decoration: underline; text-underline-offset: 3px; }
+.return-record:hover { color: var(--color-text); }
 .overview-income { display: grid; gap: 6px; }
 .overview-income-line { margin: 0; color: var(--color-muted); }
 .overview-income-line strong { color: var(--color-text); }
