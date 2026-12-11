@@ -1,7 +1,7 @@
-// The owner's view on a stock's page: the business over the years, its
-// figures per share today, the earnings you own, your own value with the
-// margin of safety, and why you own it. Facts and your notes; no score.
-// instruction.md 10.3.
+// The owner's sections of an asset's page: why you own it with your own
+// value and its margin of safety, then for a stock the business over the
+// years, its figures per share today and the earnings you own. Facts and
+// your notes; no score. instruction.md 10.3.
 import { el } from '../shared/dom.js'
 import { amount, pct, statTile } from '../shared/figures.js'
 import { money, percent, shortDate } from '../shared/money.js'
@@ -101,7 +101,7 @@ function thesisTest(asset: Asset, area: HTMLTextAreaElement, status: HTMLElement
 }
 
 function thesisBlock(asset: Asset, onSaved: (asset: Asset) => void, adviser: boolean): HTMLElement {
-  const area = el('textarea', { class: 'textarea', rows: 4, maxlength: 2000, placeholder: 'What the business does, why it will earn more in ten years, what would make you sell.' })
+  const area = el('textarea', { class: 'textarea', rows: 4, maxlength: 2000, placeholder: asset.kind === 'stock' ? 'What the business does, why it will earn more in ten years, what would make you sell.' : 'What it is for in your portfolio, why you expect it to hold its value, what would make you sell.' })
   area.value = asset.thesis ?? ''
   const save = el('button', { type: 'button', class: 'button button--small', text: 'Save' })
   const status = el('span', { class: 'settings-status', role: 'status' })
@@ -114,19 +114,23 @@ function thesisBlock(asset: Asset, onSaved: (asset: Asset) => void, adviser: boo
     }
   })
   return el('div', { class: 'owner-note' },
-    el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'Why I own it' }), area),
+    el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'In your words' }), area),
     el('div', { class: 'row' }, save, adviser && asset.kind === 'stock' ? thesisTest(asset, area, status) : '', status),
     el('p', { class: 'field-hint', text: 'Shown again when you record a sale.' }))
 }
 
+// Two sections from one owner view: why you own it (the reason written,
+// then your value per share against the price) and the business's figures.
+// The business is left out for funds and coins, which have none.
 // adviser: the Adviser is set up and on, so the thesis can be tested.
-export function ownerSection(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean } = {}): HTMLElement {
-  const holder = el('div', { class: 'owner-body' })
-  const section = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'Owner\'s view' })), holder)
+export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean } = {}): { reasons: HTMLElement, business: HTMLElement | '' } {
+  const notes = el('div', { class: 'owner-notes' })
+  const reasons = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'Why you own it' })), notes)
+  const figures = el('div', { class: 'owner-body' })
+  const business = asset.kind === 'stock' ? el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'The business' })), figures) : ''
   getOwnerView(asset.id).then((view) => {
-    holder.replaceChildren(
-      view.figures ? figuresBlock(view) : el('p', { class: 'muted', text: asset.kind === 'stock' ? 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' : 'Funds and coins have no business figures; your value and notes still apply.' }),
-      el('div', { class: 'owner-notes' }, estimateBlock(asset, view, onSaved), thesisBlock(asset, onSaved, options.adviser === true)))
-  }, (error) => holder.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
-  return section
+    notes.replaceChildren(thesisBlock(asset, onSaved, options.adviser === true), estimateBlock(asset, view, onSaved))
+    figures.replaceChildren(view.figures ? figuresBlock(view) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }))
+  }, (error) => notes.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
+  return { reasons, business }
 }
