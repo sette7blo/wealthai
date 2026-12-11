@@ -11,6 +11,8 @@ function group(entries) {
   for (const entry of entries) {
     const current = byKey.get(entry.key) ?? { key: entry.key, label: entry.label, valueBase: 0 }
     current.valueBase += entry.value
+    // Not set names the assets that have none, so each can be filled in.
+    if (entry.asset) current.assets = [...(current.assets ?? []), entry.asset]
     byKey.set(entry.key, current)
   }
   return [...byKey.values()]
@@ -38,9 +40,10 @@ export function allocation(holdings, accountNames, breakdowns = new Map()) {
   // Cash has no country or sector; it is its own slice, not "Not set".
   const split = (field, list) => group(valued.flatMap(({ asset, valueBase }) => {
     if (asset.kind === 'cash') return [{ ...CASH_SLICE, value: valueBase }]
-    const notSet = { key: asset[field] ?? '', label: asset[field] ?? 'Not set' }
     const weights = breakdowns.get(asset.id)?.[list]
-    return weights?.length ? spread(valueBase, weights, { key: '', label: 'Not set' }) : [{ ...notSet, value: valueBase }]
+    if (weights?.length) return spread(valueBase, weights, { key: '', label: 'Not set' })
+    if (asset[field]) return [{ key: asset[field], label: asset[field], value: valueBase }]
+    return [{ key: '', label: 'Not set', value: valueBase, asset: { id: asset.id, symbol: asset.symbol } }]
   }))
   return {
     kind: by(({ asset }) => ({ key: asset.kind, label: KIND_LABELS[asset.kind] ?? asset.kind })),

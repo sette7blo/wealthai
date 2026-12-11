@@ -70,9 +70,9 @@ test('only public http(s) addresses are fetched', () => {
 
 test('allocation spreads a fund over its split; what the split leaves out is Not set', () => {
   const holdings = [
-    { asset: { id: 1, kind: 'etf', currency: 'CAD', country: null, sector: null }, valueBase: 1000, accounts: [] },
-    { asset: { id: 2, kind: 'stock', currency: 'USD', country: 'United States', sector: 'Financials' }, valueBase: 500, accounts: [] },
-    { asset: { id: 3, kind: 'etf', currency: 'CAD', country: 'Canada', sector: null }, valueBase: 500, accounts: [] }
+    { asset: { id: 1, symbol: 'A', kind: 'etf', currency: 'CAD', country: null, sector: null }, valueBase: 1000, accounts: [] },
+    { asset: { id: 2, symbol: 'B', kind: 'stock', currency: 'USD', country: 'United States', sector: 'Financials' }, valueBase: 500, accounts: [] },
+    { asset: { id: 3, symbol: 'C', kind: 'etf', currency: 'CAD', country: 'Canada', sector: null }, valueBase: 500, accounts: [] }
   ]
   const breakdowns = new Map([[1, {
     sectors: [{ name: 'Information Technology', weight: 60 }, { name: 'Financials', weight: 30 }],
@@ -82,6 +82,9 @@ test('allocation spreads a fund over its split; what the split leaves out is Not
   const sector = Object.fromEntries(result.sector.map((slice) => [slice.label, slice.valueBase]))
   // 1000 x 60% IT; 1000 x 30% + 500 Financials; 10% of the fund plus fund 3 unset.
   assert.deepEqual(sector, { 'Information Technology': 600, Financials: 800, 'Not set': 600 })
+  // Not set names the asset that has no sector, not the fund its split leaves short.
+  assert.deepEqual(result.sector.find((slice) => slice.key === '').assets, [{ id: 3, symbol: 'C' }])
+  assert.equal(result.country.find((slice) => slice.key === ''), undefined)
   const country = Object.fromEntries(result.country.map((slice) => [slice.label, Math.round(slice.valueBase * 100) / 100]))
   // 101% is rounding: scaled to 100%, 500 each. Fund 3 keeps its own country.
   assert.deepEqual(country, { 'United States': 1000, Canada: 1000 })

@@ -10,7 +10,8 @@ import { money, percent, quantity } from '../shared/money.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { getIncomeSummary } from '../shared/income-api.js'
-import { ASSET_KINDS, getHoldings, listAccounts, type CashHolding, type Holding } from '../shared/wealth-api.js'
+import { ASSET_KINDS, getHoldings, getSummary, listAccounts, type CashHolding, type Holding } from '../shared/wealth-api.js'
+import { spreadPanel } from './spread.js'
 
 function kindLabel(kind: string): string {
   return ASSET_KINDS.find(([key]) => key === kind)?.[1] ?? kind
@@ -94,7 +95,7 @@ export function renderHoldings(main: HTMLElement, context: PageContext): void {
 
   const load = (): void => {
     const noIncome = { holdings: [] as Array<{ assetId: number, yield: number | null }> }
-    Promise.all([getHoldings({ account, closed: showClosed }), listAccounts(), getIncomeSummary(account).catch(() => noIncome)]).then(([data, accounts, income]) => {
+    Promise.all([getHoldings({ account, closed: showClosed }), listAccounts(), getIncomeSummary(account).catch(() => noIncome), getSummary(account).catch(() => null)]).then(([data, accounts, income, summary]) => {
       const yields: Yields = new Map(income.holdings.map((entry) => [entry.assetId, entry.yield]))
       const filters = el('div', { class: 'holdings-filters' },
         accountSelector(accounts, account, (id) => context.navigate(query({ account: id }), { replace: true })))
@@ -106,6 +107,7 @@ export function renderHoldings(main: HTMLElement, context: PageContext): void {
       body.replaceChildren(filters, warningsNote(data.warnings) ?? '',
         data.holdings.length ? table(data.holdings, data.currency, context.navigate, yields) : el('p', { class: 'muted', text: 'Nothing is held right now.' }),
         data.cash.length ? cashPanel(data.cash, data.currency) : '',
+        summary ? spreadPanel(summary) : '',
         el('div', { class: 'row' }, closedToggle),
         showClosed && data.closed.length ? el('section', { class: 'stack' }, el('h2', { class: 'holdings-closed-title', text: 'Sold positions' }), table(data.closed, data.currency, context.navigate, yields, true)) : '')
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Holdings could not be loaded.', load)))
