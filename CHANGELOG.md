@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Leave an account out of All accounts: untick it in Settings, Accounts (or in its sheet). It drops out of everything shown for all accounts: totals, returns, income, Activity, asset pages, the watchlist and the Adviser; it is marked "Not in totals" in the account selector and still shows its own figures when you choose it. At least one account stays counted.
 - Share the Overview's chart as an image, from the share icon beside Growth and Value. The image is the chart panel as you see it: the same lines, figures and legend. A preview, then Growth or Value, the range, the benchmark's line, and amounts, off by default and kept off when amounts are hidden.
 - The S&P 500 itself as a benchmark, dividends reinvested, as Berkshire's letters measure: one tap in Settings (Yahoo's total return index, converted to your currency each day), named "S&P 500" on the Overview. Choosing the price index (^GSPC or ^SPX) now warns that it leaves dividends out.
+- Record a dividend by what landed in your account: the sheet takes the amount before tax and what you received, and works out the tax withheld (or the other way round), so taxes kept at the source show in your results.
 
 ### Changed
 

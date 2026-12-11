@@ -631,7 +631,9 @@ it says the fund counts as Not set, and why TMX's is not used.
 Recording a sale of an asset with a thesis shows the thesis in the sheet.
 
 All transactions, newest first by month, under the account selector and filtered by kind; a sheet
-to add, edit or delete one; and the CSV import page (`/transactions/import`)
+to add, edit or delete one (a dividend or interest takes the amount before
+tax and what was received, the tax withheld being the difference: typing
+either one fills the other); and the CSV import page (`/transactions/import`)
 with its preview.
 
 ### 10.5 Accounts (`/accounts`)

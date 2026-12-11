@@ -39,7 +39,7 @@ export function toRecordPanel(context: PageContext, suggestions: DividendSuggest
   }
   return el('section', { class: 'panel income-suggestions' },
     el('h2', { text: 'Dividends to record' }),
-    el('p', { class: 'field-hint', text: 'Paid on units you held, by the market data, and not in your activity yet. Check the amount against your broker before saving.' }),
+    el('p', { class: 'field-hint', text: 'Paid on units you held, by the market data, and not in your activity yet. Record fills in the amount before tax: type what you received and the tax withheld is worked out.' }),
     el('ul', {}, ...suggestions.map((entry) => suggestionRow(entry, () => record(entry), () => {
       dismissDividend({ accountId: entry.accountId, assetId: entry.assetId, exDate: entry.exDate }).then(options.onChange, options.onChange)
     }))))

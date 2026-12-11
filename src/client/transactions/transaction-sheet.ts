@@ -1,5 +1,7 @@
 // Add or edit one transaction. The fields follow the type: a trade has units
 // and a price, a dividend an amount and the tax withheld, a split a ratio.
+// A dividend's amount is before tax: typing what was received works out the
+// tax withheld, and the other way round.
 import { openAssetPicker } from '../assets/asset-picker.js'
 import { errorText, field, select } from '../assets/asset-sheets.js'
 import { currencySelect } from '../shared/currency-select.js'
@@ -38,6 +40,7 @@ export function openTransactionSheet(options: SheetOptions): void {
   const price = number({ value: existing?.price || '' })
   const fee = number({ value: existing?.fee || options.preset?.fee || '', placeholder: '0' })
   const amount = number({ value: existing?.amount || options.preset?.amount || '' })
+  const received = number({ placeholder: '0' })
   const currency = currencySelect(existing?.currency ?? options.preset?.currency ?? '', { empty: 'The account\'s currency' })
   const note = el('input', { class: 'input', maxlength: 500, value: existing?.note ?? '' })
   const total = el('p', { class: 'tx-sheet-total num', 'aria-live': 'polite' })
@@ -65,6 +68,7 @@ export function openTransactionSheet(options: SheetOptions): void {
     fee: field('Fee', fee),
     ratio: field('Split ratio', ratio, 'New units for each old one: 2 doubles them, 0.1 is a one-for-ten reverse split.', true),
     amount: field('Amount', amount),
+    received: field('Received', received, 'What landed in your account. The tax withheld is the difference.'),
     withheld: field('Tax withheld', fee),
     currency: field('Currency', currency)
   }
@@ -80,6 +84,8 @@ export function openTransactionSheet(options: SheetOptions): void {
     fields.ratio.hidden = t !== 'split'
     fields.amount.hidden = trade || t === 'split'
     fields.withheld.hidden = !WITHHELD.includes(t)
+    fields.received.hidden = !WITHHELD.includes(t)
+    fields.amount.querySelector('.field-label')!.textContent = WITHHELD.includes(t) ? 'Amount before tax' : 'Amount'
     fields.currency.hidden = trade || t === 'split'
     thesis.hidden = !(t === 'sell' && asset?.thesis)
     thesis.textContent = asset?.thesis ? `Why you own it: ${asset.thesis}` : ''
@@ -95,9 +101,23 @@ export function openTransactionSheet(options: SheetOptions): void {
   }
   for (const input of [type, quantityInput, price, fee]) input.addEventListener('input', update)
 
+  // Before tax = received + withheld: the field you did not type follows.
+  const round = (value: number): string => String(Math.round(value * 100) / 100)
+  const fillReceived = (): void => {
+    if (amount.value === '') return
+    received.value = round(Math.max(0, Number(amount.value) - (Number(fee.value) || 0)))
+  }
+  received.addEventListener('input', () => {
+    if (!WITHHELD.includes(type.value as TransactionType) || amount.value === '' || received.value === '') return
+    fee.value = round(Math.max(0, Number(amount.value) - Number(received.value)))
+  })
+  fee.addEventListener('input', () => { if (WITHHELD.includes(type.value as TransactionType)) fillReceived() })
+  amount.addEventListener('input', fillReceived)
+  fillReceived()
+
   const form = el('form', { class: 'form-grid', id: 'tx-form' },
     field('Type', type), field('Account', account),
-    fields.asset, thesis, field('Date', date), fields.quantity, fields.price, fields.fee, fields.ratio, fields.amount, fields.withheld, fields.currency,
+    fields.asset, thesis, field('Date', date), fields.quantity, fields.price, fields.fee, fields.ratio, fields.amount, fields.received, fields.withheld, fields.currency,
     field('Note', note, undefined, true), el('div', { class: 'field--wide' }, total, message))
   const save = el('button', { type: 'submit', class: 'button button--accent', form: 'tx-form', text: existing ? 'Save' : 'Add' })
   const footer: HTMLElement[] = [save]
@@ -130,7 +150,13 @@ export function openTransactionSheet(options: SheetOptions): void {
     else body.assetId = null
     if (TRADES.includes(t)) Object.assign(body, { quantity: quantityInput.value, price: price.value || 0, fee: fee.value || 0 })
     else if (t === 'split') body.quantity = ratio.value
-    else Object.assign(body, { amount: amount.value, fee: WITHHELD.includes(t) ? fee.value || 0 : 0, currency: currency.value || undefined })
+    else {
+      if (WITHHELD.includes(t) && received.value !== '' && Number(received.value) > Number(amount.value)) {
+        message.textContent = 'Received is more than the amount before tax. Put the larger figure in the amount.'
+        return
+      }
+      Object.assign(body, { amount: amount.value, fee: WITHHELD.includes(t) ? fee.value || 0 : 0, currency: currency.value || undefined })
+    }
     save.disabled = true
     message.textContent = ''
     try {
