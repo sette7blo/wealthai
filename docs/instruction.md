@@ -617,12 +617,21 @@ holdings with none set, each opening its page.
 
 ### 10.3 Asset (`/assets/:id`)
 
-The position across accounts (a Dividend yield tile, with the yield on cost
-and next payment under it, for a holding that pays), the owner's view (9.10: the years, the per-share
-figures, the earnings owned, your value with its margin of safety, and why
-you own it, editable in place), a price chart (1M, 6M, 1Y, 5Y, all) with a hover
-readout, each account's part, the asset's transactions, and sheets to edit its
-details, set a price, or add a transaction.
+In the owner's order. Your position, held or sold: the value with the units,
+the last price and the average cost; then in lines that add up, as the
+Overview's return: the price change on what you hold (with its percentage on
+cost) while units are held, gains from selling less fees and dividends
+received (after tax withheld), each only when not zero, and with two lines
+or more what was made on it so far; quiet lines for the dividend yield with
+the yield on cost (a holding that pays) and a fund's MER with about what it
+costs a year, changed in place (9.13). Then why you own it (9.10): the
+reason in your words, then your value per share with its margin of safety,
+editable in place. Then for a stock the business (9.10: the years, the
+per-share figures, the earnings owned), for an ETF or fund what it holds;
+then dividends and dates; then the price over 1Y, 5Y (the first shown) or
+all with a hover readout, where prices come from and Set a price; each
+account's part; the asset's transactions. The header has Watch, Edit details
+and Add a transaction; its eyebrow is the kind and currency.
 
 Dividends and dates, for an asset with any (held or watched): how often it
 pays, the next ex-date (estimated or announced) and the next results date;
