@@ -18,6 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Share the Overview's chart as an image, from the share icon beside Growth and Value. The image is the chart panel as you see it: the same lines, figures and legend. A preview, then Growth or Value, the range, the benchmark's line, and amounts, off by default and kept off when amounts are hidden.
 - The S&P 500 itself as a benchmark, dividends reinvested, as Berkshire's letters measure: one tap in Settings (Yahoo's total return index, converted to your currency each day), named "S&P 500" on the Overview. Choosing the price index (^GSPC or ^SPX) now warns that it leaves dividends out.
 - Record a dividend by what landed in your account: the sheet takes the amount before tax and what you received, and works out the tax withheld (or the other way round), so taxes kept at the source show in your results.
+- A fund's MER on its page, with about what it costs you a year on today's value. Read from the fact sheet with its split, or typed in. It is already inside the fund's price, so it is shown, never subtracted again.
 
 ### Changed
 

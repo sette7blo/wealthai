@@ -14,13 +14,27 @@ import { choiceGroup } from '../shared/sheet.js'
 import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, updateAsset, type Asset } from '../shared/wealth-api.js'
 import { getIncomeSummary } from '../shared/income-api.js'
 import { listConversations, openAdviser } from '../shared/adviser-api.js'
-import { errorText, openEditAsset, openSetPrice } from './asset-sheets.js'
+import { errorText, openEditAsset, openSetMer, openSetPrice } from './asset-sheets.js'
 import { dividendRecordSection } from './dividend-record.js'
 import { ownerSection } from './owner.js'
 import { factSheetSection } from './fact-sheet.js'
 
 const RANGES: Array<[string, string, number | null]> = [['1m', '1M', 31], ['6m', '6M', 183], ['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]
 const SOURCES: Record<string, string> = { yahoo: 'Yahoo Finance', coingecko: 'CoinGecko', manual: 'Priced by hand' }
+
+// A fund's yearly fee: its MER and about what it takes a year from what you
+// hold, already inside the price; or a way to add it.
+function merTile(asset: Asset, valueBase: number | null, base: string, edit: () => void): HTMLElement {
+  const button = el('button', { type: 'button', class: 'link-button', text: asset.mer === null ? 'Add it from the fact sheet' : 'Change' })
+  button.addEventListener('click', edit)
+  const value = asset.mer === null
+    ? el('span', { class: 'muted', text: 'Not set' })
+    : el('span', { class: 'num', text: `${asset.mer.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%` })
+  const yearly = asset.mer !== null && valueBase !== null ? valueBase * asset.mer / 100 : null
+  return statTile('Fund fee (MER)', value,
+    el('span', { class: 'mer-sub' }, yearly === null ? '' : `about ${money(yearly, base)} a year`, button),
+    'The management expense ratio: what the fund takes from its assets each year to run, management fee included. It is already taken out of the price, so your returns include it; this shows what it costs you, on today\'s value.')
+}
 
 // How often the Adviser was asked about this asset, opening those talks.
 function adviserLine(assetId: number): HTMLElement {
@@ -94,6 +108,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       const yieldLine = paying
         ? `${percent(paying.yieldOnCost)} on your cost${paying.next ? ` · next ${shortDate(paying.next.payDate ?? paying.next.exDate)}${paying.next.estimated ? ' (estimated)' : ''}` : ''}`
         : null
+      const fund = asset.kind === 'etf' || asset.kind === 'fund'
       const details = [asset.name, asset.isin, asset.country, asset.sector, asset.website].filter(Boolean).join(' · ')
       const remove = el('button', { type: 'button', class: 'button button--small button--danger', text: 'Delete asset' })
       remove.addEventListener('click', async () => {
@@ -123,9 +138,10 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
           statTile('Dividends', amount(holding.dividendsBase, base, { toned: true }), 'received, after withholding',
             'Dividends from this asset you recorded, after tax withheld at the source. Paid dividends you have not recorded yet appear on the Overview to record.'),
           statTile('Weight', el('span', { class: 'num', text: percent(holding.weight ?? null) }), 'of the portfolio',
-            'This holding\'s share of the value of everything you hold.')) : '',
+            'This holding\'s share of the value of everything you hold.'),
+          fund ? merTile(asset, open ? holding.valueBase : 0, base, () => openSetMer(asset, load)) : '') : '',
         chartPanel(asset),
-        asset.kind === 'etf' || asset.kind === 'fund' ? factSheetSection(asset, { adviser: context.capabilities.adviser && profile.adviser }) : '',
+        fund ? factSheetSection(asset, { adviser: context.capabilities.adviser && profile.adviser, onMer: load }) : '',
         ownerSection(asset, () => load(), { adviser: context.capabilities.adviser && profile.adviser }),
         dividendRecordSection(asset.id, (due) => openTransactionSheet({
           accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, onSaved: load,

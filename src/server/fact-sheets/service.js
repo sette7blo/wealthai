@@ -58,8 +58,10 @@ export function createFactSheetService({ ai, model, reasoningEffort, profile, ge
         return rows(list)
       }
     }
+    const mer = Number(value.mer)
     return {
       asOf,
+      mer: value.mer !== null && value.mer !== undefined && Number.isFinite(mer) && mer >= 0 && mer <= 10 ? mer : null,
       source: url ? String(url).slice(0, 500) : 'Uploaded PDF',
       sectors: clean(value.sectors, 'sectors'),
       countries: clean(value.countries, 'countries'),

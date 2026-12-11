@@ -494,8 +494,14 @@ of, and a note on anything uncertain. A fact sheet about another fund is refused
   fund's name and symbol are sent, never the owner's amounts or holdings.
 - TMX's split has no holdings: TMX lists the funds a fund holds (VFV holds
   VOO) and can name the wrong company for a ticker.
+- The MER: a fund's management expense ratio in percent a year (0 to 10),
+  read from the fact sheet with its split or typed on the fund's page; no
+  free source gives it (TMX's field is empty). It is already taken out of the
+  price, so returns include it: the fund's page shows it with about what it
+  costs a year on today's value, never subtracted again.
 - Out of scope: fetching fact sheets on a schedule or finding them, a fund's
-  full holdings, following a fund of funds further down, fees.
+  full holdings, following a fund of funds further down, trading costs inside
+  a fund.
 
 ### 9.14 Underlying
 

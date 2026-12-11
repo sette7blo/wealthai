@@ -36,6 +36,8 @@ export interface BreakdownInput {
 
 // What the Adviser read; nothing is saved until the owner saves it.
 export interface Proposal extends BreakdownInput {
+  // The MER the fact sheet prints, in percent; saved on the asset.
+  mer: number | null
   note: string
   characters: number
 }

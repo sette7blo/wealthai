@@ -39,6 +39,11 @@ test('assets from a source take its details; duplicates name the asset that exis
   assert.equal((await ok('PATCH', `/api/assets/${asset.id}`, { sector: 'finance' })).asset.sector, 'Financials')
   assert.equal(edited.asset.isin, 'US0378331005')
   assert.equal(edited.asset.currency, 'USD')
+  assert.equal(edited.asset.mer, null)
+  assert.equal((await ok('PATCH', `/api/assets/${asset.id}`, { mer: '0.09' })).asset.mer, 0.09)
+  assert.equal((await ok('PATCH', `/api/assets/${asset.id}`, { name: 'Apple' })).asset.mer, 0.09)
+  for (const mer of [-1, 11, 'cheap']) assert.equal((await api('PATCH', `/api/assets/${asset.id}`, { mer })).status, 400)
+  assert.equal((await ok('PATCH', `/api/assets/${asset.id}`, { mer: null })).asset.mer, null)
 }))
 
 test('an asset with transactions cannot be deleted', () => withApp(async ({ ok, api }) => {
