@@ -39,6 +39,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 ### Fixed
 
 - A fact sheet with sectors but no countries (or the other way round) no longer drops the countries TMX Money gives for the fund. Each list keeps TMX's until the fact sheet gives its own, and the fund's page says which came from TMX.
+- A watched asset you do not hold no longer asks why you own it: its page asks why you would buy it and what price you would pay, the reason is kept when you buy, and the Adviser's thesis test treats it as a candidate.
 - A dividend the market data listed twice, a day apart, stayed "to record" however many times you recorded it. The two now count as one payment.
 - The Overview's fees line no longer counts tax withheld on dividends as a fee.
 

@@ -100,7 +100,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
 
       const holding = position.holding
       const paying = income?.holdings.find((row) => row.assetId === asset.id) ?? null
-      const owner = ownerSections(asset, () => load(), { adviser: context.capabilities.adviser && profile.adviser })
+      const owner = ownerSections(asset, () => load(), { adviser: context.capabilities.adviser && profile.adviser, held: (holding?.quantity ?? 0) > 0 })
       const fund = asset.kind === 'etf' || asset.kind === 'fund'
       const details = [asset.name, asset.isin, asset.country, asset.sector, asset.website].filter(Boolean).join(' · ')
       const remove = el('button', { type: 'button', class: 'button button--small button--danger', text: 'Delete asset' })
