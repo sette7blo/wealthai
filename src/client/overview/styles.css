@@ -90,16 +90,23 @@
 }
 .income { display: grid; gap: 16px; }
 .income-table td, .income-table tfoot td { text-align: right; }
-.calendar { display: grid; gap: 12px; }
-.calendar-month { scroll-margin-top: 16px; }
-.calendar-month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
-.calendar-month-head h2 { margin: 0; font-size: var(--text-title); }
-.calendar-month-total { font-weight: var(--weight-bold); }
-.month-strip { display: grid; gap: 14px; }
-.month-strip .panel-head { flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
-.month-strip-label { color: var(--color-muted); }
-.month-strip-label strong { color: var(--color-text); }
-.month-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; height: 132px; }
+.income-year { display: grid; gap: 18px; }
+.income-year-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.income-year-figure { margin: 0; font-size: var(--text-headline); font-weight: var(--weight-heavy); font-stretch: var(--font-display-stretch); letter-spacing: -0.01em; line-height: 1.1; }
+.income-year-caption { margin: 4px 0 0; color: var(--color-muted); }
+.income-year-empty { margin: 0; color: var(--color-muted); }
+.calendar-month { display: grid; scroll-margin-top: 16px; padding-top: 14px; border-top: var(--border-subtle); }
+.calendar-month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.calendar-month-head h3 { margin: 0; font-size: var(--text-body); font-weight: var(--weight-bold); }
+.calendar-month-head .num { font-weight: var(--weight-bold); }
+.calendar-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.calendar-row { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; padding: 8px 0; }
+.calendar-date { color: var(--color-muted); }
+.calendar-amount { text-align: right; }
+.calendar-row a { color: inherit; text-decoration: none; }
+.calendar-row a:hover { text-decoration: underline; }
+.month-strip { display: grid; gap: 10px; }
+.month-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; height: 112px; }
 .month-bar { display: grid; grid-template-rows: 1fr auto; gap: 6px; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-muted); font: inherit; font-size: var(--text-caption); cursor: pointer; }
 .month-bar:disabled { cursor: default; }
 .month-bar:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -114,13 +121,6 @@
 .month-swatch { display: inline-block; box-sizing: border-box; width: 12px; height: 12px; border-radius: 3px; }
 .month-swatch--received { background: var(--chart-1); }
 .month-swatch--expected { border: 1.5px dashed var(--chart-1); background: color-mix(in srgb, var(--chart-1) 22%, transparent); }
-.calendar-rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.calendar-rows li + li { border-top: var(--border-subtle); }
-.calendar-row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 8px 0; }
-.calendar-date { color: var(--color-muted); }
-.calendar-figure { justify-items: end; text-align: right; }
-.calendar-row a { color: inherit; text-decoration: none; }
-.calendar-row a:hover { text-decoration: underline; }
 .calendar-row .asset-cell small { white-space: normal; }
 .income-table { width: 100%; }
 .years-table td, .years-table tfoot td { text-align: right; }
