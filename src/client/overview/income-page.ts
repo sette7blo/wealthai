@@ -10,8 +10,9 @@ import { money, privacyOn, shortDate } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { getIncomeCalendar, getIncomeSummary, type CalendarEntry, type IncomeCalendar, type IncomeSummary } from '../shared/income-api.js'
+import { getDividendSuggestions, getIncomeCalendar, getIncomeSummary, type CalendarEntry, type IncomeCalendar, type IncomeSummary } from '../shared/income-api.js'
 import { listAccounts, type Account } from '../shared/wealth-api.js'
+import { toRecordPanel } from './dividends-to-record.js'
 
 type Span = 'upcoming' | 'past'
 const SPANS: Array<[Span, string]> = [['upcoming', 'Upcoming'], ['past', 'Past year']]
@@ -116,9 +117,10 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
   const load = (): void => {
     const today = new Date().toISOString().slice(0, 10)
     const range = state.span === 'past' ? { from: addDays(today, -365), to: today } : { from: addDays(today, -7), to: addDays(today, 365) }
-    Promise.all([getIncomeSummary(state.account), getIncomeCalendar({ ...range, account: state.account }), listAccounts()]).then(([summary, calendar, accounts]) => {
+    Promise.all([getIncomeSummary(state.account), getIncomeCalendar({ ...range, account: state.account }), listAccounts(), getDividendSuggestions(state.account)]).then(([summary, calendar, accounts, suggestions]) => {
       if (state.span === 'past') calendar.entries.reverse()
       body.replaceChildren(filters(accounts),
+        toRecordPanel(context, suggestions, { accounts, baseCurrency: calendar.baseCurrency, onChange: load }),
         summary.holdings.length ? holdingsTable(summary) : '',
         calendar.entries.length
           ? calendarList(calendar)

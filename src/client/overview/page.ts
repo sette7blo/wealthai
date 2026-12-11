@@ -109,15 +109,14 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
       const longView = profile.longView
       const value = valuePanel(account, { longView, accountName: account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? null })
       const years = yearsPanel(yearData)
-      const incomeOptions = { account, accounts, baseCurrency: data.baseCurrency }
       body.replaceChildren(
         filter,
         warningsNote(data.warnings) ?? '',
         hero(data, yearData, account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? 'Account value', longView),
         // The long view: the record first, then the businesses, then results.
         ...(longView
-          ? [years, value, businessesPanel(account), incomePanel(context, incomeOptions), stats(data)]
-          : [value, stats(data), years, businessesPanel(account), incomePanel(context, incomeOptions)]),
+          ? [years, value, businessesPanel(account), incomePanel({ account }), stats(data)]
+          : [value, stats(data), years, businessesPanel(account), incomePanel({ account })]),
         ownedPanel(data))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The portfolio could not be loaded.', load)))
   }

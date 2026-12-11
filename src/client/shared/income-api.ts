@@ -62,6 +62,7 @@ export interface CalendarEntry {
 
 export interface IncomeCalendar {
   currency: string
+  baseCurrency: string
   from: string
   to: string
   entries: CalendarEntry[]

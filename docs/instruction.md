@@ -576,8 +576,10 @@ years and since the start, all years on request), your businesses (9.10, laid
 out as Buffett's look-through table: the earnings owned a year, their yield
 on today's price and the part kept or paid out; one row per company with
 your share of its earnings and its yield, opening its page, and a total;
-then the holdings not counted, by name; hidden without figures), income in a line (9.8: the next 12 months, the yield, the next
-payment) with the dividends to record, and what you own: the largest
+then the holdings not counted, by name; hidden without figures), income in plain lines (9.8: the dividends paid to you in the last 12
+months, then the next 12 months with the yield at today's prices, then the
+next payment; when dividends wait to be recorded, a line with their number
+opens the Income tab), and what you own: the largest
 holdings with their weight, Underlying (9.14, offered when a fund has
 holdings saved: each company with its direct share and its share through each
 fund, the funds' rest, and the part of each fund seen through), or the value by
@@ -653,7 +655,8 @@ Export CSV downloads the table as shown.
 
 ### 10.8 Income (`/income`)
 
-A main destination, also linked from the Overview's income. Each paying holding's yield, yield on
+A main destination, also linked from the Overview's income. First the
+dividends to record (9.8), when there are any; then each paying holding's yield, yield on
 cost, next 12 months and next payment, with the total; then the calendar
 (9.8) by month, upcoming or the past year, under the account selector. Watched
 assets' dates carry a "Watching" mark and show the amount per unit only.
