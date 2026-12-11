@@ -1,14 +1,17 @@
 // An asset's dividend record and coming dates, held or watched: how often it
 // pays, the next ex-date and results, each year's dividends per unit, and
-// each past dividend with whether you recorded it. instruction.md 10.3.
+// the dividends paid while you held units, with whether you recorded them.
+// instruction.md 10.3.
 import { el } from '../shared/dom.js'
-import { statTile } from '../shared/figures.js'
+import { infoButton } from '../shared/figures.js'
+import { factList } from './fact-list.js'
 import { getDividendRecord, type DividendRecord, type OwedDividend } from '../shared/income-api.js'
 import { money, percent, quantity, shortDate } from '../shared/money.js'
 
 const SHOWN = 8
 const RHYTHM: Record<number, string> = { 1: 'Once a year', 2: 'Twice a year', 4: 'Quarterly', 12: 'Monthly' }
-const STATUS: Record<string, string> = { recorded: 'Recorded', dismissed: 'Marked not received', 'not-held': 'Not held', coming: 'Payment coming' }
+const STATUS: Record<string, string> = { recorded: 'Recorded', dismissed: 'Marked not received', coming: 'Payment coming' }
+const INFO = 'How often it pays comes from its last three years of dividends; one that has not paid for one and a half of its usual gaps counts as stopped. Units held the day before the ex-date earn the dividend. Estimated means not announced yet: the date and amount follow the last payments. Results dates come from TMX for Toronto listings and Nasdaq\'s calendar for US ones (about four weeks ahead).'
 
 function yearsTable(record: DividendRecord): HTMLElement {
   const c = record.currency ?? ''
@@ -26,8 +29,10 @@ function yearsTable(record: DividendRecord): HTMLElement {
     })))
 }
 
-function pastTable(record: DividendRecord, onRecord: (due: OwedDividend) => void): HTMLElement {
-  const rows = record.past.map((entry) => {
+// Only the dividends paid while you held units: the others are in the
+// by-year table.
+function pastTable(past: DividendRecord['past'], onRecord: (due: OwedDividend) => void): HTMLElement {
+  const rows = past.map((entry) => {
     const status = entry.status === 'owed'
       ? el('span', { class: 'record-owed' }, ...entry.owed.map((due) => {
         const button = el('button', { type: 'button', class: 'button button--small', text: `Record ${money(due.amount, due.currency)}` })
@@ -60,20 +65,20 @@ export function dividendRecordSection(assetId: number, onRecord: (due: OwedDivid
     if (!record.past.length && !record.coming.length && !record.earnings.length) return
     const next = record.coming[0] ?? null
     const nextResults = record.earnings[0] ?? null
+    const lastFull = record.years.find((year) => !year.partial)
+    const yours = record.past.filter((entry) => entry.status !== 'not-held')
     section.replaceChildren(
-      el('div', { class: 'panel-head' }, el('h2', { text: 'Dividends and dates' })),
-      el('div', { class: 'stat-grid' },
-        statTile('Pays', el('span', { text: record.perYear ? RHYTHM[record.perYear] ?? `${record.perYear} times a year` : 'No regular rhythm' }),
-          record.years.find((year) => !year.partial) ? `${money(record.years.find((year) => !year.partial)!.perUnit, record.currency ?? '', { isPrice: true })} per unit last full year` : null,
-          'How often the company pays, from its last three years of dividends. A company that has not paid for one and a half of its usual gaps counts as stopped.'),
-        statTile('Next ex-date', el('span', { text: next ? shortDate(next.exDate) : 'None expected' }),
-          next ? `${money(next.perUnit, next.currency, { isPrice: true })} per unit${next.estimated ? ', estimated' : ''}` : null,
-          'Units held the day before the ex-date earn the dividend. Estimated means not announced yet: the date and amount follow the last payments.'),
-        statTile('Next results', el('span', { text: nextResults ? shortDate(nextResults) : 'Not yet' }), null,
-          'The next earnings announcement, from TMX for Toronto listings and Nasdaq\'s calendar for US ones (about four weeks ahead).')),
+      el('div', { class: 'panel-head' }, el('h2', {}, 'Dividends and dates ', infoButton('Dividends and dates', INFO))),
+      factList([
+        { label: 'Pays', value: record.perYear ? RHYTHM[record.perYear] ?? `${record.perYear} times a year` : 'No regular rhythm',
+          sub: lastFull ? `${money(lastFull.perUnit, record.currency ?? '', { isPrice: true })} a unit in ${lastFull.year}` : null },
+        { label: 'Next ex-date', value: next ? shortDate(next.exDate) : 'None expected',
+          sub: next ? `${money(next.perUnit, next.currency, { isPrice: true })} a unit${next.payDate ? `, paid ${shortDate(next.payDate)}` : ''}${next.estimated ? ', estimated' : ''}` : null },
+        ...(nextResults ? [{ label: 'Next results', value: shortDate(nextResults) }] : [])
+      ]),
       record.years.length ? el('div', { class: 'owner-scroll' }, yearsTable(record)) : '',
-      record.past.length ? el('h3', { class: 'record-title', text: 'Last five years' }) : '',
-      record.past.length ? pastTable(record, onRecord) : '')
+      yours.length ? el('h3', { class: 'record-title', text: 'Your payments' }) : '',
+      yours.length ? pastTable(yours, onRecord) : '')
     section.hidden = false
   }, () => {})
   return section

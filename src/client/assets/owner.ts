@@ -3,7 +3,8 @@
 // years, its figures per share today and the earnings you own. Facts and
 // your notes; no score. instruction.md 10.3.
 import { el } from '../shared/dom.js'
-import { amount, pct, statTile } from '../shared/figures.js'
+import { amount, pct } from '../shared/figures.js'
+import { factList } from './fact-list.js'
 import { money, percent, shortDate } from '../shared/money.js'
 import { getOwnerView, type BusinessYear, type OwnerView } from '../shared/owner-api.js'
 import { openAdviser } from '../shared/adviser-api.js'
@@ -39,21 +40,24 @@ function figuresBlock(view: OwnerView): HTMLElement {
   const c = f.currency
   return el('div', { class: 'owner-figures' },
     f.years.length ? yearsTable(f.years, c) : '',
-    el('div', { class: 'stat-grid' },
-      statTile('Earnings per share', el('span', { class: 'num', text: money(now.eps, c, { isPrice: true }) }), now.priceEarnings ? `${now.priceEarnings.toFixed(1)} times earnings` : null,
-        'The company\'s yearly profit divided by its shares. "Times earnings" (the P/E) is how many years of today\'s profit the price pays for.'),
-      statTile('Earnings yield', pct(now.earningsYield), 'earnings per share over the price',
-        'What each dollar of price earns in a year: the P/E turned upside down. Compare it with a bond\'s interest rate; a stock earning less than a safe bond needs strong growth to be worth it.'),
-      now.ownerEarningsYield !== null ? statTile('Owner earnings yield', pct(now.ownerEarningsYield), 'owner earnings per share over the price',
-        'Like the earnings yield, but with owner earnings: cash from operations less what the company spends on buildings and equipment. Buffett\'s measure of the cash a business really produces for its owners.') : '',
-      statTile('Return on equity', pct(now.returnOnEquity), f.years.length ? 'last fiscal year' : 'trailing',
-        'Profit over the owners\' money in the business (equity). A company that earns a high return year after year, without much debt, usually has a lasting advantage.'),
-      statTile('Debt to equity', el('span', { class: 'num', text: times(now.debtToEquity) }), null,
-        'What the company owes for each dollar the owners have in it. Low debt lets a business ride out bad years; for banks and insurers, high figures are normal.'),
-      now.priceToBook !== null ? statTile('Price to book', el('span', { class: 'num', text: times(now.priceToBook) }), null,
-        'The price over the accounting value of the owners\' equity per share. A high figure means the market values the business for its earnings more than its assets.') : '',
-      view.lookThrough ? statTile('Earnings you own', amount(view.lookThrough.earningsBase, view.currency), 'units held times earnings per share, paid out or not',
-        'Your share of this company\'s yearly profit, whether it pays it to you or keeps it. What it keeps should grow the business, and your shares with it.') : ''),
+    factList([
+      { label: 'Earnings per share', value: money(now.eps, c, { isPrice: true }), sub: now.priceEarnings ? `the price is ${now.priceEarnings.toFixed(1)} times this` : null,
+        info: 'The company\'s yearly profit divided by its shares. The price over it (the P/E) is how many years of today\'s profit the price pays for.' },
+      { label: 'Earnings yield', value: pct(now.earningsYield),
+        info: 'What each dollar of price earns in a year: the P/E turned upside down. Compare it with a bond\'s interest rate; a stock earning less than a safe bond needs strong growth to be worth it.' },
+      ...(now.ownerEarningsYield !== null ? [{ label: 'Owner earnings yield', value: pct(now.ownerEarningsYield),
+        info: 'Like the earnings yield, but with owner earnings: cash from operations less what the company spends on buildings and equipment. Buffett\'s measure of the cash a business really produces for its owners.' }] : []),
+      // The years table has these each year; without it, today's.
+      ...(f.years.length ? [] : [
+        { label: 'Return on equity', value: pct(now.returnOnEquity), sub: 'trailing',
+          info: 'Profit over the owners\' money in the business (equity). A company that earns a high return year after year, without much debt, usually has a lasting advantage.' },
+        { label: 'Debt to equity', value: times(now.debtToEquity),
+          info: 'What the company owes for each dollar the owners have in it. Low debt lets a business ride out bad years; for banks and insurers, high figures are normal.' }]),
+      ...(now.priceToBook !== null ? [{ label: 'Price to book', value: times(now.priceToBook),
+        info: 'The price over the accounting value of the owners\' equity per share. A high figure means the market values the business for its earnings more than its assets.' }] : []),
+      ...(view.lookThrough ? [{ label: 'Earnings you own', value: amount(view.lookThrough.earningsBase, view.currency), sub: 'a year, paid out or not',
+        info: 'Your share of this company\'s yearly profit, whether it pays it to you or keeps it. What it keeps should grow the business, and your shares with it.' }] : [])
+    ]),
     el('p', { class: 'field-hint', text: f.years.length
       ? `From ${SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. Per-share figures use the share count implied by today's market value.`
       : `From ${SOURCES[f.source]}, current figures in ${c}.` }))

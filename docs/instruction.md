@@ -633,13 +633,17 @@ all with a hover readout, where prices come from and Set a price; each
 account's part; the asset's transactions. The header has Watch, Edit details
 and Add a transaction; its eyebrow is the kind and currency.
 
-Dividends and dates, for an asset with any (held or watched): how often it
-pays, the next ex-date (estimated or announced) and the next results date;
-each year's dividends per unit with the change from the year before; and the
-last five years of dividends (eight shown, all on request), each with the
-units held on its ex-date and whether it was recorded, marked not received,
-not held or still to be paid, or a Record button that opens the transaction
-sheet filled in (`GET /api/income/assets/:id`).
+Dividends and dates, for an asset with any (held or watched), as a short
+list with one explanation: how often it pays with the last full year per
+unit, the next ex-date (estimated or announced) with its amount and pay date,
+and the next results date when one is known; each year's dividends per unit
+with the change from the year before; and your payments: the dividends of the
+last five years paid while you held units (eight shown, all on request), each
+with the units held on its ex-date and whether it was recorded, marked not
+received or still to be paid, or a Record button that opens the transaction
+sheet filled in (`GET /api/income/assets/:id`). The business's figures under
+its years are a short list too; return on equity and debt to equity are in
+the years, and listed only when there are none.
 
 The header's star watches the asset or stops watching it (9.11). An asset
 not held but watched leads back to the Watchlist.
