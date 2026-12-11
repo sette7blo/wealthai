@@ -575,9 +575,12 @@ the benchmark's) gives both time-weighted returns as totals, Value (the value
 with the net invested as a dashed line) the gain in money and the
 money-weighted return; above the chart the main line's value and date, and
 each other line's value beside its name in the legend, following the pointer;
-the
-result tiles (9.2: invested, unrealized, realized, income) with the fees under
-them, the year-by-year table (9.9: the last five
+your return (9.2), in lines that add up to the value card's total return:
+the price change on what you hold (with its percentage on what it cost),
+gains from selling less fees, dividends and interest received, the total;
+then the costs: trading and account fees, tax withheld at the source, and the
+funds' MER a year on today's value (9.13, already in their prices, never
+subtracted again; funds without one are named); the year-by-year table (9.9: the last five
 years and since the start, all years on request), your businesses (9.10, laid
 out as Buffett's look-through table: the earnings owned a year, their yield
 on today's price and the part kept or paid out; one row per company with
