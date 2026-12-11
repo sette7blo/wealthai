@@ -453,7 +453,9 @@ records nothing.
 
 An ETF or fund has no sector or country of its own. A TSX-listed ETF gets its
 split from TMX Money (6); any fund can get it from its issuer's fact sheet or
-by hand, and the owner's split always wins.
+by hand, and the owner's split wins, list by list: where it has no sector (or
+no country) weights, TMX's are used when usable, and the fund's page says so.
+Holdings are only the owner's.
 
 - TMX's sectors are Morningstar's names, kept as their GICS names (Technology
   is Information Technology); a name not known is Other. Its regions are kept

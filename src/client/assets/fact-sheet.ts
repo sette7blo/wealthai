@@ -194,9 +194,28 @@ function showMarket(state: SectionState): void {
   }
   state.holder.replaceChildren(
     market?.reason ? el('p', { class: 'split-note', text: `${UNUSED[market.reason] ?? 'TMX\'s split for this fund is not used.'} It counts as Not set until you read its fact sheet or type its split.` })
-      : el('p', { class: 'muted', text: 'Without a split, this fund\'s value counts as Not set in What you own by sector and by country.' }),
+      : el('p', { class: 'muted', text: 'Without a split, this fund\'s value counts as Not set by sector and by country on Holdings.' }),
     state.adviser ? reader(state) : '',
     el('div', { class: 'row' }, byHand))
+}
+
+// The split in effect, list by list: the owner's, else TMX's (as the server
+// counts it, instruction.md 9.13).
+function inEffect(saved: Breakdown, market: MarketSplit | null): Breakdown {
+  return {
+    ...saved,
+    sectors: saved.sectors.length ? saved.sectors : market?.sectors ?? [],
+    countries: saved.countries.length ? saved.countries : market?.countries ?? []
+  }
+}
+
+function filled(saved: Breakdown, market: MarketSplit | null): HTMLElement | '' {
+  if (!market) return ''
+  const lists = [
+    !saved.sectors.length && market.sectors.length ? 'sectors' : '',
+    !saved.countries.length && market.countries.length ? 'countries' : ''
+  ].filter(Boolean)
+  return lists.length ? el('p', { class: 'split-meta', text: `${lists.join(' and ').replace(/^./, (c) => c.toUpperCase())} from TMX Money, fetched ${shortDate(market.fetchedAt)}: the fact sheet gave none.` }) : ''
 }
 
 function showSaved(state: SectionState): void {
@@ -226,7 +245,8 @@ function showSaved(state: SectionState): void {
     el('p', { class: `split-meta${stale ? ' tone-loss' : ''}` },
       saved.asOf ? `As of ${shortDate(saved.asOf)}` : 'No date given', from ? ` · ${from}` : '',
       stale ? el('span', { class: 'kind-badge split-stale', text: 'Older than a year' }) : ''),
-    charts(saved),
+    filled(saved, usable ? state.market : null),
+    charts(inEffect(saved, usable ? state.market : null)),
     state.adviser ? newer : '',
     el('div', { class: 'row' }, edit, clear))
 }

@@ -68,6 +68,9 @@ test('a held TSX ETF gets its split from TMX; an unreliable one stays Not set an
     await ok('PUT', `/api/assets/${vfv.id}/breakdown`, { sectors: [{ name: 'Information Technology', weight: 100 }] })
     const owned = (await ok('GET', '/api/portfolio/summary')).allocation.sector.find((slice) => slice.label === 'Information Technology')
     assert.equal(Math.round(owned.valueBase), 1000)
+    // Without countries of its own, TMX's countries stay.
+    const kept = Object.fromEntries((await ok('GET', '/api/portfolio/summary')).allocation.country.map((slice) => [slice.label, Math.round(slice.valueBase * 10) / 10]))
+    assert.equal(kept['United States'], 967.3)
     await ok('DELETE', `/api/assets/${vfv.id}/breakdown`)
     const back = (await ok('GET', '/api/portfolio/summary')).allocation.sector.find((slice) => slice.label === 'Information Technology')
     assert.equal(Math.round(back.valueBase * 10) / 10, 456.3)
