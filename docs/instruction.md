@@ -240,7 +240,8 @@ unrealized + realized + dividends + income.
 ### 9.3 Allocation
 
 The value split by asset class, currency, account, country and sector, largest
-first, with each share. Assets without a country or sector count as "Not set".
+first, with each share. Assets without a country or sector count as "Not set",
+and that slice names them (`assets`: id and symbol) so each can be filled in.
 An ETF or fund with a split in effect (9.13: the owner's, else TMX's) is spread over it: each weight takes
 its part of the fund's value, and the part its weights leave out is "Not set".
 A split that adds up to a little over 100% (rounding, at most 101%) is scaled
@@ -590,12 +591,10 @@ your share of its earnings and its yield, opening its page, and a total;
 then the holdings not counted, by name; hidden without figures), income in plain lines (9.8: the dividends paid to you in the last 12
 months, then the next 12 months with the yield at today's prices, then the
 next payment; when dividends wait to be recorded, a line with their number
-opens the Income tab), and what you own: the largest
-holdings with their weight, Underlying (9.14, offered when a fund has
-holdings saved: each company with its direct share and its share through each
-fund, the funds' rest, and the part of each fund seen through), or the value by
-sector, country, currency, account or asset class, each offered when it has two
-groups or more. With a
+opens the Income tab), and what you own: the six largest holdings and the
+cash as one row, by size, each with its share of the value and the value, so
+the shares add up to the whole; the rest in one line with their share
+together, and All holdings. No switch: how it is spread is on Holdings (10.2). With a
 benchmark, the chart also draws the same money in it (Growth: its growth of
 100) and its return sits next to the portfolio's. The long view (3) opens on
 Max and Growth, puts the years right under the total and the businesses
@@ -606,7 +605,13 @@ to adding an account, then a first transaction.
 
 The holdings table (9.1) under the account selector; sold positions on request.
 A Yield column gives each paying holding's dividend yield (9.8); on a phone
-it sits under the weight.
+it sits under the weight. After the cash, how it's spread, behind a small
+switch, for the account chosen: Companies (9.14, offered when a fund has
+holdings saved: each company with its direct share and its share through each
+fund, a fund not read yet opening its page, the funds' rest, and the part of
+each fund seen through), or the value by sector, country or currency (9.3),
+each offered when it has two groups or more. Under sector and country, the
+holdings with none set, each opening its page.
 
 ### 10.3 Asset (`/assets/:id`)
 

@@ -91,6 +91,8 @@ export interface Slice {
   label: string
   valueBase: number
   share: number
+  // On Not set: the assets that have no country or sector.
+  assets?: Array<{ id: number, symbol: string }>
 }
 
 // One line of what is owned with funds seen through their listed holdings:
