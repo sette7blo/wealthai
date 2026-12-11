@@ -18,16 +18,20 @@ test('cash is what was recorded and what is still to be paid on what you hold', 
   const entries = [
     entry('received', '2026-12-05', 10),
     entry('pay', '2026-12-06', 10),
-    entry('pay', '2026-12-25', 11),
+    entry('pay', '2026-12-25', 11, { exDate: '2026-12-18' }),
     entry('pay', '2026-12-29', null, { watched: true }),
     entry('ex', '2026-12-18', 11),
     entry('earnings', '2027-01-20', null),
-    entry('pay', '2027-01-05', null)
+    entry('pay', '2027-01-05', null),
+    entry('ex', '2027-02-10', 4, { exDate: undefined }),
+    entry('ex', '2027-03-10', 5),
+    entry('pay', '2027-03-17', 5, { exDate: '2027-03-10' })
   ]
   const cash = cashEntries(entries, '2026-12-11')
-  assert.deepEqual(cash.map((row) => `${row.type} ${row.date}`), ['received 2026-12-05', 'pay 2026-12-25', 'pay 2027-01-05'])
+  assert.deepEqual(cash.map((row) => `${row.type} ${row.date}`), ['received 2026-12-05', 'pay 2026-12-25', 'pay 2027-01-05', 'ex 2027-02-10', 'pay 2027-03-17'])
   const months = monthCash(cash, monthKeys('upcoming', '2026-12-11'))
   assert.deepEqual(months[0], { key: '2026-12', received: 10, expected: 11, known: true })
   assert.equal(months[1].known, false)
-  assert.ok(months.slice(2).every((month) => month.received === 0 && month.expected === 0 && month.known))
+  assert.deepEqual([months[2].expected, months[3].expected], [4, 5])
+  assert.ok(months.slice(4).every((month) => month.received === 0 && month.expected === 0 && month.known))
 })

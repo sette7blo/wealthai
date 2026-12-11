@@ -27,7 +27,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - A calmer total value card on the Overview: the value, then the total return (and the day's change in the today-first layout) as plain coloured lines, with the prices' date in a corner that turns amber when prices are more than four days old. The long view no longer repeats the yearly return that Year by year shows right below.
 - One account selector instead of a row of account chips on each page: a button under the title of the Overview, Holdings, Income, Results and Activity opens a list of your accounts with their value and share. The account you choose stays chosen as you move between those pages and after a reload, until you pick All accounts again. Archived accounts are no longer offered on Activity.
 - Income on the Overview reads in plain lines: what was paid to you in the last 12 months first, then what to expect and the next payment. Dividends to record moved to the top of the Income tab; the Overview keeps a line saying how many wait, which opens it. The link to the Income tab is named All income.
-- The Income tab's calendar shows the cash: a bar per month for the next 12 months (or the past 12), each opening its month, and one row per payment with its ex-date and each month's total. All dates brings back the ex-dates, earnings dates and the watchlist's dates.
+- A calmer Income tab: one panel for the year's cash, Coming or Received, with the figure, a bar per month that opens its month, and each month's payments with its total; then each holding's yield. A dividend without a pay date yet counts on its ex-date. Earnings dates stay on each asset's page and the watchlist.
 
 ### Fixed
 

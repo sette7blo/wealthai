@@ -15,10 +15,15 @@ export interface MonthCash {
   known: boolean
 }
 
-// Cash rows: dividends you recorded, and payments to come on units you hold.
+// Cash rows: dividends you recorded, and payments to come on units you hold;
+// a coming dividend whose pay date is not known yet counts on its ex-date.
 // A past payment is either recorded or waiting in Dividends to record.
 export function cashEntries(entries: CalendarEntry[], today: string): CalendarEntry[] {
-  return entries.filter((entry) => entry.type === 'received' || (entry.type === 'pay' && !entry.watched && entry.date > today))
+  const coming = (entry: CalendarEntry): boolean => !entry.watched && entry.date > today
+  const paid = new Set(entries.filter((entry) => entry.type === 'pay').map((entry) => `${entry.assetId}|${entry.exDate}`))
+  return entries.filter((entry) => entry.type === 'received' ||
+    (entry.type === 'pay' && coming(entry)) ||
+    (entry.type === 'ex' && coming(entry) && entry.amount !== null && entry.amount !== undefined && !paid.has(`${entry.assetId}|${entry.date}`)))
 }
 
 // The 12 months of a span, as YYYY-MM: this month and the 11 after it, or the
@@ -47,17 +52,9 @@ export function monthCash(cash: CalendarEntry[], keys: string[]): MonthCash[] {
 export const monthName = (key: string, style: 'long' | 'short' = 'long'): string =>
   new Date(`${key}-15T12:00:00Z`).toLocaleDateString(undefined, style === 'long' ? { month: 'long', year: 'numeric', timeZone: 'UTC' } : { month: 'narrow', timeZone: 'UTC' })
 
-const total = (month: MonthCash): number | null => month.known ? month.received + month.expected : null
-
-export function monthStrip(months: MonthCash[], currency: string, span: Span, onPick: (key: string) => void): HTMLElement {
-  const sum = months.every((month) => month.known) ? months.reduce((acc, month) => acc + month.received + month.expected, 0) : null
+// The bars, tallest month full height; received solid, to come dashed.
+export function monthBars(months: MonthCash[], currency: string, onPick: (key: string) => void): HTMLElement {
   const highest = Math.max(...months.map((month) => month.received + month.expected), 0)
-  const caption = span === 'upcoming' ? 'Next 12 months' : 'Past 12 months'
-  const label = el('span', { class: 'month-strip-label' })
-  const show = (text: string, value: number | null): void => {
-    label.replaceChildren(text, ' ', el('strong', { class: 'num', text: money(value, currency) }))
-  }
-  show(caption, sum)
   const bars = months.map((month) => {
     const value = month.received + month.expected
     const part = (kind: 'received' | 'expected', amount: number): HTMLElement | '' => {
@@ -66,25 +63,17 @@ export function monthStrip(months: MonthCash[], currency: string, span: Span, on
       block.style.height = `${(amount / highest) * 100}%`
       return block
     }
-    const describe = `${monthName(month.key)}: ${month.received > 0 ? `${money(month.received, currency)} received` : ''}${month.received > 0 && month.expected > 0 ? ', ' : ''}${month.expected > 0 ? `${money(month.expected, currency)} expected` : ''}${value > 0 ? '' : 'nothing'}`
-    const bar = el('button', { type: 'button', class: 'month-bar', 'aria-label': describe, disabled: value <= 0 },
-      el('span', { class: 'month-bar-track' },
-        part('expected', month.expected), part('received', month.received)),
+    const parts = [month.received > 0 ? `${money(month.received, currency)} received` : '', month.expected > 0 ? `${money(month.expected, currency)} expected` : ''].filter(Boolean)
+    const bar = el('button', { type: 'button', class: 'month-bar', 'aria-label': `${monthName(month.key)}: ${parts.join(', ') || 'nothing'}`, disabled: value <= 0 },
+      el('span', { class: 'month-bar-track' }, part('expected', month.expected), part('received', month.received)),
       el('span', { class: 'month-bar-name', 'aria-hidden': 'true', text: monthName(month.key, 'short') }))
-    const focus = (): void => show(`${monthName(month.key)}:`, total(month))
-    bar.addEventListener('pointerenter', focus)
-    bar.addEventListener('focus', focus)
-    bar.addEventListener('pointerleave', () => show(caption, sum))
-    bar.addEventListener('blur', () => show(caption, sum))
     bar.addEventListener('click', () => onPick(month.key))
     return bar
   })
-  const hasReceived = months.some((month) => month.received > 0)
-  const hasExpected = months.some((month) => month.expected > 0)
-  return el('section', { class: 'panel month-strip' },
-    el('div', { class: 'panel-head' }, el('h2', { text: 'Income by month' }), label),
+  const both = months.some((month) => month.received > 0) && months.some((month) => month.expected > 0)
+  return el('div', { class: 'month-strip' },
     el('div', { class: 'month-bars' }, ...bars),
-    hasReceived && hasExpected
+    both
       ? el('p', { class: 'month-strip-key' },
         el('span', {}, el('span', { class: 'month-swatch month-swatch--received' }), 'Received'),
         el('span', {}, el('span', { class: 'month-swatch month-swatch--expected' }), 'Expected'))
