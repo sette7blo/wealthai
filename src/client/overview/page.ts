@@ -4,7 +4,7 @@ import type { PageContext } from '../app/pages.js'
 import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
-import { amount, infoButton, pct, statTile, warningsNote } from '../shared/figures.js'
+import { infoButton, pct, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
 import { money, percent, privacyOn, shortDate, tone } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
@@ -12,6 +12,7 @@ import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-st
 import { getProfile, getSummary, getYears, listAccounts, type Account, type Summary, type Years } from '../shared/wealth-api.js'
 import { businessesPanel } from './businesses.js'
 import { incomePanel } from './income.js'
+import { returnPanel } from './return-panel.js'
 import { ownedPanel } from './owned.js'
 import { valuePanel } from './value-chart.js'
 import { yearsPanel } from './years.js'
@@ -62,24 +63,6 @@ function record(years: Years | null): HTMLElement | '' {
     years.benchmark && since.benchmark !== null ? el('span', { class: 'overview-hero-bench' }, el('span', { class: 'muted', text: `${benchmarkName(years.benchmark)} ` }), pct(since.benchmark, { signed: true })) : '')
 }
 
-function stats(data: Summary): HTMLElement {
-  const { summary: s, currency: c } = data
-  const income = s.dividendsBase + s.incomeBase
-  return el('section', { class: 'overview-results', 'aria-label': 'Results' },
-    el('div', { class: 'panel-head' }, el('h2', { text: 'Results' }), el('a', { class: 'button button--small button--quiet', href: '/results', text: 'By period' })),
-    el('div', { class: 'stat-grid' },
-    statTile('Invested', amount(s.costBase, c), 'cost of what you hold',
-      'What you paid for the units you still hold, fees included, by each account\'s cost method. Units already sold leave it.'),
-    statTile('Unrealized', amount(s.unrealizedBase, c, { signed: true, toned: true }), pct(s.unrealizedPct, { signed: true, toned: true }),
-      'The gain or loss on what you hold now: today\'s value less what it cost. It becomes realized only when you sell.'),
-    statTile('Realized', amount(s.realizedBase, c, { signed: true, toned: true }), 'from sales, after fees',
-      'Gains and losses locked in by selling: the sale price less the cost of the units sold, after fees.'),
-    statTile('Income', amount(income, c, { toned: true }), s.withheldBase > 0 ? `${money(s.withheldBase, c)} withheld` : 'after withholding tax',
-      'Dividends and other income you recorded, after the tax withheld at the source.')),
-    // Costs stay in view without a tile of their own.
-    el('p', { class: 'overview-fees' }, 'After ', el('span', { class: 'num', text: money(s.feesBase, c) }), ' of trading and account fees',
-      s.costBase > 0 ? `, ${percent(s.feesBase / s.costBase)} of what you hold cost` : '', '.'))
-}
 
 function emptyState(accounts: Account[]): HTMLElement {
   return accounts.length
@@ -115,8 +98,8 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
         hero(data, yearData, account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? 'Account value', longView),
         // The long view: the record first, then the businesses, then results.
         ...(longView
-          ? [years, value, businessesPanel(account), incomePanel({ account }), stats(data)]
-          : [value, stats(data), years, businessesPanel(account), incomePanel({ account })]),
+          ? [years, value, businessesPanel(account), incomePanel({ account }), returnPanel(data)]
+          : [value, returnPanel(data), years, businessesPanel(account), incomePanel({ account })]),
         ownedPanel(data))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The portfolio could not be loaded.', load)))
   }

@@ -45,10 +45,6 @@
 .overview-return { display: inline-flex; align-items: baseline; gap: 5px; font-weight: var(--weight-bold); }
 .overview-return .muted { color: var(--color-muted); font-weight: var(--weight-regular); }
 .overview-returns .stat-info-button { margin: 0; }
-.overview-results { display: grid; gap: 12px; }
-.overview-results .stat-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-.overview-fees { margin: 0; color: var(--color-muted); font-size: var(--text-meta); }
-.overview-fees .num { color: var(--color-text); font-weight: var(--weight-bold); }
 
 .results { display: grid; gap: var(--space-5); }
 .results-filters { display: grid; gap: 4px; }
@@ -75,6 +71,18 @@
 @media (max-width: 599px) { .results-table .col-wide, .income-table .col-wide { display: none; } }
 .results-table tfoot th { color: var(--color-text); }
 
+.overview-breakdown { display: grid; gap: 10px; }
+.overview-breakdown h2 { display: inline-flex; align-items: center; gap: 6px; }
+.overview-breakdown h2 .stat-info-button { margin: 0; }
+.return-lines { display: grid; margin: 0; padding: 0; list-style: none; }
+.return-lines li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0; }
+.return-lines li + li { border-top: var(--border-subtle); }
+.return-label { display: grid; gap: 2px; }
+.return-label small { color: var(--color-muted); font-size: var(--text-caption); }
+.return-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding-top: 10px; border-top: 2px solid var(--color-text); font-weight: var(--weight-bold); }
+.return-costs { display: grid; gap: 4px; color: var(--color-muted); font-size: var(--text-meta); }
+.return-costs p { margin: 0; }
+.return-costs strong { color: var(--color-text); }
 .overview-income { display: grid; gap: 6px; }
 .overview-income-line { margin: 0; color: var(--color-muted); }
 .overview-income-line strong { color: var(--color-text); }
@@ -132,7 +140,6 @@
   .years-table th:first-child { padding-left: 0; }
 }
 @media (max-width: 599px) {
-  .overview-results .stat-grid { grid-template-columns: 1fr 1fr; }
 }
 
 .overview-businesses { display: grid; gap: 14px; }
