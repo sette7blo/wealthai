@@ -310,6 +310,16 @@ export const MIGRATIONS = [
       // left out is still seen alone. instruction.md 4.
       db.exec('ALTER TABLE accounts ADD COLUMN in_totals INTEGER NOT NULL DEFAULT 1 CHECK (in_totals IN (0, 1))')
     }
+  },
+  {
+    version: 17,
+    name: 'fund mer',
+    up(db) {
+      // A fund's management expense ratio, in percent a year, from its fact
+      // sheet or typed by the owner; already taken out of its price.
+      // instruction.md 9.13.
+      db.exec('ALTER TABLE assets ADD COLUMN mer REAL CHECK (mer IS NULL OR (mer >= 0 AND mer <= 10))')
+    }
   }
 ]
 

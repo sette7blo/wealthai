@@ -8,9 +8,9 @@ import { percent, shortDate } from '../shared/money.js'
 import { foldSlices } from '../shared/charts.js'
 import {
   deleteBreakdown, getBreakdown, readFactSheetFile, readFactSheetLink, saveBreakdown,
-  type Breakdown, type BreakdownInput, type MarketSplit, type Weight
+  type Breakdown, type BreakdownInput, type MarketSplit, type Proposal, type Weight
 } from '../shared/breakdown-api.js'
-import type { Asset } from '../shared/wealth-api.js'
+import { updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText } from './asset-sheets.js'
 import { holdingsEditor, holdingsList } from './fund-holdings.js'
 import { MAX_UPLOAD_BYTES, SECTOR_NAMES, cleanRows, isStale, sourceLabel, totalWarning } from './split.js'
@@ -77,10 +77,12 @@ function rowsEditor(title: string, rows: Weight[], kind: 'sector' | 'country'): 
   }
 }
 
-interface SectionState { assetId: number, adviser: boolean, saved: Breakdown | null, market: MarketSplit | null, holder: HTMLElement }
+// mer: the asset's, shown and saved with the split; onMer reloads the page.
+interface SectionState { assetId: number, adviser: boolean, saved: Breakdown | null, market: MarketSplit | null, holder: HTMLElement, mer: number | null, onMer: () => void }
 
-function showEditor(state: SectionState, draft: BreakdownInput, note: string | null): void {
+function showEditor(state: SectionState, draft: BreakdownInput & { mer?: number | null }, note: string | null): void {
   const asOf = el('input', { class: 'input', type: 'date', value: draft.asOf ?? '', max: today() })
+  const mer = el('input', { class: 'input', type: 'number', step: 'any', min: 0, max: 10, inputmode: 'decimal', value: draft.mer ?? state.mer ?? '' })
   const sectors = rowsEditor('By sector', draft.sectors, 'sector')
   const countries = rowsEditor('By country', draft.countries, 'country')
   const holdings = holdingsEditor(draft.holdings)
@@ -90,7 +92,13 @@ function showEditor(state: SectionState, draft: BreakdownInput, note: string | n
   save.addEventListener('click', async () => {
     status.textContent = 'Saving...'
     try {
+      const nextMer = mer.value === '' ? null : Number(mer.value)
       state.saved = await saveBreakdown(state.assetId, { asOf: asOf.value || null, source: draft.source, sectors: cleanRows(sectors.read()), countries: cleanRows(countries.read()), holdings: holdings.read() })
+      if (nextMer !== state.mer) {
+        await updateAsset(state.assetId, { mer: nextMer })
+        state.mer = nextMer
+        state.onMer()
+      }
       showSaved(state)
     } catch (error) {
       status.textContent = errorText(error)
@@ -100,7 +108,9 @@ function showEditor(state: SectionState, draft: BreakdownInput, note: string | n
   state.holder.replaceChildren(
     note ? el('p', { class: 'split-note', text: note }) : '',
     draft.source ? el('p', { class: 'field-hint', text: `Read from ${sourceLabel(draft.source)}. Check each weight against the fact sheet before you save.` }) : '',
-    el('label', { class: 'field split-date' }, el('span', { class: 'field-label', text: 'Weights as of' }), asOf),
+    el('div', { class: 'row' },
+      el('label', { class: 'field split-date' }, el('span', { class: 'field-label', text: 'Weights as of' }), asOf),
+      el('label', { class: 'field split-date' }, el('span', { class: 'field-label', text: 'MER, % a year' }), mer)),
     el('div', { class: 'split-editors' }, sectors.element, countries.element, holdings.element),
     el('div', { class: 'row' }, save, cancel, status))
 }
@@ -117,11 +127,11 @@ function reader(state: SectionState): HTMLElement {
     upload.disabled = on
     status.textContent = on ? 'The Adviser is reading the fact sheet. This takes up to a minute.' : status.textContent
   }
-  const run = async (ask: () => Promise<BreakdownInput & { note: string }>): Promise<void> => {
+  const run = async (ask: () => Promise<Proposal>): Promise<void> => {
     busy(true)
     try {
       const proposal = await ask()
-      if (!proposal.sectors.length && !proposal.countries.length && !proposal.holdings.length) {
+      if (!proposal.sectors.length && !proposal.countries.length && !proposal.holdings.length && proposal.mer === null) {
         status.textContent = `No sector, country or holding weights were found in it.${proposal.note ? ` ${proposal.note}` : ''}`
         busy(false)
         return
@@ -222,12 +232,12 @@ function showSaved(state: SectionState): void {
 }
 
 // adviser: the Adviser is set up and on, so a fact sheet can be read.
-export function factSheetSection(asset: Asset, options: { adviser: boolean }): HTMLElement {
+export function factSheetSection(asset: Asset, options: { adviser: boolean, onMer: () => void }): HTMLElement {
   const holder = el('div', { class: 'split-body' })
   const section = el('section', { class: 'panel split' },
     el('div', { class: 'panel-head' }, el('h2', { text: 'What the fund holds' })), holder)
   getBreakdown(asset.id).then(({ breakdown, market }) => {
-    showSaved({ assetId: asset.id, adviser: options.adviser, saved: breakdown, market, holder })
+    showSaved({ assetId: asset.id, adviser: options.adviser, saved: breakdown, market, holder, mer: asset.mer, onMer: options.onMer })
   }, (error) => holder.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
   return section
 }

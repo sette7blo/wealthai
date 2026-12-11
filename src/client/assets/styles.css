@@ -62,3 +62,6 @@
 
 /* Links to the accounts left out of All accounts that hold this asset. */
 .asset-left-out a { color: var(--color-text); font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 3px; }
+
+.mer-sub { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.link-button { padding: 0; border: 0; background: none; color: var(--color-accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

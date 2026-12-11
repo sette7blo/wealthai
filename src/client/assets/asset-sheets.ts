@@ -93,3 +93,27 @@ export function openSetPrice(asset: Asset, onSaved: () => void): void {
     }
   })
 }
+
+// A fund's MER, from its fact sheet; empty clears it.
+export function openSetMer(asset: Asset, onSaved: () => void): void {
+  const mer = el('input', { class: 'input', type: 'number', step: 'any', min: 0, max: 10, inputmode: 'decimal', value: asset.mer ?? '', placeholder: '0.20' })
+  const message = el('p', { class: 'field-error', role: 'alert' })
+  const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save', form: 'set-mer' })
+  const form = el('form', { class: 'form-grid', id: 'set-mer' },
+    field('MER, percent a year', mer, 'The management expense ratio on the fund\'s fact sheet or its issuer\'s page. Leave it empty to clear it.', true),
+    el('div', { class: 'field--wide' }, message))
+  const dialog = openSheet({ title: `${asset.symbol}'s fee`, content: form, footer: [save] })
+  mer.focus()
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    save.disabled = true
+    try {
+      await updateAsset(asset.id, { mer: mer.value === '' ? null : Number(mer.value) })
+      dialog.close()
+      onSaved()
+    } catch (error) {
+      message.textContent = errorText(error)
+      save.disabled = false
+    }
+  })
+}

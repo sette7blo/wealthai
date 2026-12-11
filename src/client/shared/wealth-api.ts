@@ -37,6 +37,8 @@ export interface Asset {
   valueEstimate: number | null
   valueEstimateDate: string | null
   thesis: string | null
+  // A fund's MER in percent a year, already in its price.
+  mer: number | null
   // On the watchlist since that day.
   watched: boolean
   watchedSince: string | null

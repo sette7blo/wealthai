@@ -97,7 +97,7 @@ function scriptedAi(requests, reply) {
 }
 
 const PROPOSAL = {
-  matches: true, asOf: '2026-10-31', note: '',
+  matches: true, asOf: '2026-10-31', mer: 0.22, note: '',
   sectors: [{ name: 'Technology', weight: 37.4 }, { name: 'Financial Services', weight: 12.2 }, { name: 'Cash', weight: 0.4 }, { name: 'Energy', weight: -1 }],
   countries: [{ name: 'USA', weight: 100 }]
 }
@@ -126,6 +126,7 @@ test('a fact sheet becomes a proposed split; only its text is sent; saving is th
     const { proposal } = await ok('POST', url, { url: 'https://issuer.example/vwce.pdf' })
     assert.deepEqual(fetched, ['https://issuer.example/vwce.pdf'])
     assert.equal(proposal.asOf, '2026-10-31')
+    assert.equal(proposal.mer, 0.22)
     assert.deepEqual(proposal.sectors, [{ name: 'Information Technology', weight: 37.4 }, { name: 'Financials', weight: 12.2 }, { name: 'Other', weight: 0.4 }])
     assert.deepEqual(proposal.countries, [{ name: 'United States', weight: 100 }])
     const sent = JSON.stringify(requests[0])

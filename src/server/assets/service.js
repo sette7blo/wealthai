@@ -27,6 +27,8 @@ export function toAsset(row) {
     valueEstimate: row.value_estimate ?? null,
     valueEstimateDate: row.value_estimate_date ?? null,
     thesis: row.thesis ?? null,
+    // A fund's yearly fee in percent, already in its price. instruction.md 9.13.
+    mer: row.mer ?? null,
     // On the watchlist since that day. instruction.md 9.11.
     watched: Boolean(row.watched_since),
     watchedSince: row.watched_since ?? null,
@@ -74,6 +76,15 @@ function ownerNotes(input, current) {
   }
   const thesis = input.thesis === undefined ? current.thesis : text(input.thesis, 'thesis', { max: 2000 })
   return { valueEstimate, valueEstimateDate, thesis }
+}
+
+// A fund's MER in percent a year: 0 to 10, or cleared.
+export function merPercent(value, current = null) {
+  if (value === undefined) return current
+  if (value === null || value === '') return null
+  const mer = Number(value)
+  if (!Number.isFinite(mer) || mer < 0 || mer > 10) throw httpError('mer must be a percent from 0 to 10', 400)
+  return Math.round(mer * 10000) / 10000
 }
 
 // Watching keeps the day it started; unwatching forgets it.
@@ -148,7 +159,8 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
       currency,
       // Your value per share was in the old currency.
       ...(changed ? { ...notes, valueEstimate: null, valueEstimateDate: null } : notes),
-      watchedSince: watching(input, current)
+      watchedSince: watching(input, current),
+      mer: merPercent(input.mer, current.mer)
     }))
     if (changed) onCurrencyChanged(id)
     // A newly watched asset needs its dates and figures now, not next week.
