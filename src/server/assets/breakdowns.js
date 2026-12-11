@@ -102,12 +102,22 @@ export function createBreakdownService(db, { getAsset, marketSplits = () => new 
     repository.remove(id)
   }
 
-  // asset id -> { sectors, countries, holdings } in effect: the owner's, else
-  // the market's split when usable (it has no holdings).
+  // asset id -> { sectors, countries, holdings } in effect, list by list: the
+  // owner's sectors or countries when they have weights, else the market's
+  // when usable, so a fact sheet without countries keeps TMX's. Holdings are
+  // only ever the owner's.
   function allBreakdowns() {
-    const result = new Map()
-    for (const [id, split] of marketSplits()) if (!split.reason) result.set(id, split)
-    for (const [id, row] of repository.all()) result.set(id, toBreakdown(row))
+    const market = new Map([...marketSplits()].filter(([, split]) => !split.reason))
+    const result = new Map(market)
+    for (const [id, row] of repository.all()) {
+      const owner = toBreakdown(row)
+      const fallback = market.get(id)
+      result.set(id, {
+        ...owner,
+        sectors: owner.sectors.length ? owner.sectors : fallback?.sectors ?? [],
+        countries: owner.countries.length ? owner.countries : fallback?.countries ?? []
+      })
+    }
     return result
   }
 

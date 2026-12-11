@@ -1,5 +1,5 @@
 // A fund's largest holdings on its page, as read from its fact sheet or
-// typed: a list to look at and rows to edit. What you own > Underlying sees
+// typed: a list to look at and rows to edit. Holdings > How it's spread > Companies sees
 // the fund through them. instruction.md 9.13.
 import { el } from '../shared/dom.js'
 import { iconButton } from '../shared/page-chrome.js'
@@ -10,7 +10,7 @@ import { total } from './split.js'
 export const MAX_HOLDINGS = 25
 
 const coveredText = (rows: FundHolding[]): string =>
-  `${rows.length === 1 ? 'This holding is' : `These ${rows.length} holdings are`} ${percent(total(rows) / 100)} of the fund. Underlying in What you own sees the fund through them; the rest stays as the fund.`
+  `${rows.length === 1 ? 'This holding is' : `These ${rows.length} holdings are`} ${percent(total(rows) / 100)} of the fund. Companies, on Holdings, sees the fund through them; the rest stays as the fund.`
 
 export function holdingsList(rows: FundHolding[]): HTMLElement {
   return el('div', { class: 'split-chart fund-holdings' },
