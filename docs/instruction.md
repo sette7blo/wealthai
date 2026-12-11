@@ -657,9 +657,14 @@ Export CSV downloads the table as shown.
 
 A main destination, also linked from the Overview's income. First the
 dividends to record (9.8), when there are any; then each paying holding's yield, yield on
-cost, next 12 months and next payment, with the total; then the calendar
-(9.8) by month, upcoming or the past year, under the account selector. Watched
-assets' dates carry a "Watching" mark and show the amount per unit only.
+cost, next 12 months and next payment, with the total; then income by
+month: a bar per month for the 12 months of the span (this month and the next
+11, or the past 11 and this one), recorded dividends solid and payments still
+to come dashed, each bar opening its month below; then the calendar (9.8) by
+month, upcoming or the past year, under the account selector. Payments shows
+one row per payment, recorded or to come with its ex-date, and each month's
+total; All dates adds ex-dates, earnings dates and the watchlist's dates.
+Watched assets' dates carry a "Watching" mark and show the amount per unit only.
 
 ### 10.9 Watchlist (`/watchlist`)
 

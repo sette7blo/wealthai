@@ -91,7 +91,29 @@
 .income { display: grid; gap: 16px; }
 .income-table td, .income-table tfoot td { text-align: right; }
 .calendar { display: grid; gap: 12px; }
-.calendar-month h2 { margin: 0 0 4px; font-size: var(--text-title); }
+.calendar-month { scroll-margin-top: 16px; }
+.calendar-month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.calendar-month-head h2 { margin: 0; font-size: var(--text-title); }
+.calendar-month-total { font-weight: var(--weight-bold); }
+.month-strip { display: grid; gap: 14px; }
+.month-strip .panel-head { flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; }
+.month-strip-label { color: var(--color-muted); }
+.month-strip-label strong { color: var(--color-text); }
+.month-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; height: 132px; }
+.month-bar { display: grid; grid-template-rows: 1fr auto; gap: 6px; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-muted); font: inherit; font-size: var(--text-caption); cursor: pointer; }
+.month-bar:disabled { cursor: default; }
+.month-bar:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.month-bar-track { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-height: 0; border-bottom: var(--border-subtle); }
+.month-bar-part { box-sizing: border-box; width: min(100%, 24px); min-height: 3px; }
+.month-bar-track > :first-child { border-radius: 4px 4px 0 0; }
+.month-bar-part--received { background: var(--chart-1); }
+.month-bar-part--expected { border: 1.5px dashed var(--chart-1); background: color-mix(in srgb, var(--chart-1) 22%, transparent); }
+.month-bars:hover .month-bar:not(:hover) .month-bar-part { opacity: 0.45; }
+.month-strip-key { display: flex; gap: 16px; margin: 0; color: var(--color-muted); font-size: var(--text-caption); }
+.month-strip-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.month-swatch { display: inline-block; box-sizing: border-box; width: 12px; height: 12px; border-radius: 3px; }
+.month-swatch--received { background: var(--chart-1); }
+.month-swatch--expected { border: 1.5px dashed var(--chart-1); background: color-mix(in srgb, var(--chart-1) 22%, transparent); }
 .calendar-rows { display: grid; margin: 0; padding: 0; list-style: none; }
 .calendar-rows li + li { border-top: var(--border-subtle); }
 .calendar-row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; padding: 8px 0; }
