@@ -87,11 +87,11 @@ function estimateBlock(asset: Asset, view: OwnerView, onSaved: (asset: Asset) =>
 
 // The Adviser questions the saved reason against the business; with none
 // written yet, the button asks for one first.
-function thesisTest(asset: Asset, area: HTMLTextAreaElement, status: HTMLElement): HTMLElement {
+function thesisTest(asset: Asset, area: HTMLTextAreaElement, status: HTMLElement, held: boolean): HTMLElement {
   const button = el('button', { type: 'button', class: 'button button--small', text: 'Test it with the Adviser' })
   button.addEventListener('click', () => {
     if (!asset.thesis?.trim()) {
-      status.textContent = 'Write why you own it and save it first.'
+      status.textContent = `Write why you ${held ? 'own' : 'would buy'} it and save it first.`
       area.focus()
       return
     }
@@ -104,8 +104,13 @@ function thesisTest(asset: Asset, area: HTMLTextAreaElement, status: HTMLElement
   return button
 }
 
-function thesisBlock(asset: Asset, onSaved: (asset: Asset) => void, adviser: boolean): HTMLElement {
-  const area = el('textarea', { class: 'textarea', rows: 4, maxlength: 2000, placeholder: asset.kind === 'stock' ? 'What the business does, why it will earn more in ten years, what would make you sell.' : 'What it is for in your portfolio, why you expect it to hold its value, what would make you sell.' })
+// Held, the reason is why you own it and what would make you sell; watched
+// only, it is the case for buying, written before you buy.
+function thesisBlock(asset: Asset, onSaved: (asset: Asset) => void, adviser: boolean, held: boolean): HTMLElement {
+  const placeholder = asset.kind === 'stock'
+    ? `What the business does, why it will earn more in ten years, ${held ? 'what would make you sell' : 'what price you would pay'}.`
+    : `What it is for in your portfolio, why you expect it to hold its value, ${held ? 'what would make you sell' : 'what price you would pay'}.`
+  const area = el('textarea', { class: 'textarea', rows: 4, maxlength: 2000, placeholder })
   area.value = asset.thesis ?? ''
   const save = el('button', { type: 'button', class: 'button button--small', text: 'Save' })
   const status = el('span', { class: 'settings-status', role: 'status' })
@@ -119,21 +124,23 @@ function thesisBlock(asset: Asset, onSaved: (asset: Asset) => void, adviser: boo
   })
   return el('div', { class: 'owner-note' },
     el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'In your words' }), area),
-    el('div', { class: 'row' }, save, adviser && asset.kind === 'stock' ? thesisTest(asset, area, status) : '', status),
-    el('p', { class: 'field-hint', text: 'Shown again when you record a sale.' }))
+    el('div', { class: 'row' }, save, adviser && asset.kind === 'stock' ? thesisTest(asset, area, status, held) : '', status),
+    el('p', { class: 'field-hint', text: held ? 'Shown again when you record a sale.' : 'Kept when you buy, and shown again when you sell.' }))
 }
 
 // Two sections from one owner view: why you own it (the reason written,
 // then your value per share against the price) and the business's figures.
 // The business is left out for funds and coins, which have none.
 // adviser: the Adviser is set up and on, so the thesis can be tested.
-export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean } = {}): { reasons: HTMLElement, business: HTMLElement | '' } {
+// held: units are held; otherwise the asset is a candidate (watched or sold).
+export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean, held?: boolean } = {}): { reasons: HTMLElement, business: HTMLElement | '' } {
+  const held = options.held !== false
   const notes = el('div', { class: 'owner-notes' })
-  const reasons = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'Why you own it' })), notes)
+  const reasons = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: held ? 'Why you own it' : 'Why you would buy it' })), notes)
   const figures = el('div', { class: 'owner-body' })
   const business = asset.kind === 'stock' ? el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'The business' })), figures) : ''
   getOwnerView(asset.id).then((view) => {
-    notes.replaceChildren(thesisBlock(asset, onSaved, options.adviser === true), estimateBlock(asset, view, onSaved))
+    notes.replaceChildren(thesisBlock(asset, onSaved, options.adviser === true, held), estimateBlock(asset, view, onSaved))
     figures.replaceChildren(view.figures ? figuresBlock(view) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }))
   }, (error) => notes.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
   return { reasons, business }

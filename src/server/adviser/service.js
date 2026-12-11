@@ -97,7 +97,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     let thesis = ''
     if (input.mode === 'thesis') {
       if (focus.kind !== 'asset' || focus.asset.kind !== 'stock') throw httpError('A thesis test is for a stock', 400)
-      if (!focus.asset.thesis?.trim()) throw httpError('Write why you own it first', 400)
+      if (!focus.asset.thesis?.trim()) throw httpError('Write the reason first', 400)
       thesis = `\n\n${THESIS_PROMPT}\n\nBusiness data (JSON): ${tools.run('business', JSON.stringify({ symbol: focus.asset.symbol }), { amounts })}`
     } else if (input.mode !== undefined && input.mode !== null) throw httpError('mode must be thesis', 400)
 

@@ -436,7 +436,8 @@ records nothing.
   amounts (`docs/security.md`, Adviser). "Amounts too" sends values, costs,
   units, cash, money received and paid, and transaction notes.
 - A missing figure is said to be missing, never guessed.
-- Test my thesis: on a stock with a written reason for owning it, the
+- Test my thesis: on a stock with a written reason for owning it (or, not
+  held, for buying it, which the Adviser treats as a candidate), the
   question is sent with `mode: "thesis"`. The Adviser gets the business
   (the `business` view) with the question, and answers in order: the thesis
   in one sentence; the figures for it and against it, each with its year; at
@@ -626,7 +627,9 @@ or more what was made on it so far; quiet lines for the dividend yield with
 the yield on cost (a holding that pays) and a fund's MER with about what it
 costs a year, changed in place (9.13). Then why you own it (9.10): the
 reason in your words, then your value per share with its margin of safety,
-editable in place. Then for a stock the business (9.10: the years, the
+editable in place; for an asset with no units held (watched or sold) the
+same panel is why you would buy it, the case written before buying, kept
+when you buy. Then for a stock the business (9.10: the years, the
 per-share figures, the earnings owned), for an ETF or fund what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
 all with a hover readout, where prices come from and Set a price; each

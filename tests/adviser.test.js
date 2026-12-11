@@ -202,7 +202,7 @@ test('a thesis test reads the stock\'s business with its thesis, and is refused 
     const onEtf = (await ok('POST', '/api/adviser/conversations', { focus: { kind: 'asset', id: vwce.id } })).conversation
     assert.equal((await thesisAsk(onEtf.id)).status, 400)
     const onStock = (await ok('POST', '/api/adviser/conversations', { focus: { kind: 'asset', id: aapl.id } })).conversation
-    assert.match((await thesisAsk(onStock.id)).text, /Write why you own it first/)
+    assert.match((await thesisAsk(onStock.id)).text, /Write the reason first/)
     assert.equal((await thesisAsk(onStock.id, 'verdict')).status, 400)
     assert.equal(requests.length, 0)
 
