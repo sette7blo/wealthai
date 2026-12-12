@@ -59,6 +59,9 @@
 .asset-cell a { color: inherit; font-weight: var(--weight-bold); text-decoration: none; }
 .asset-cell small { overflow: hidden; color: var(--color-muted); text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
 .cell-sub { display: block; color: var(--color-muted); font-size: var(--text-caption); }
+/* The price below your own value: bold in the text colour, no hue (green
+   and red mean gain and loss). Above it stays quiet. */
+.cell-sub.margin-below, .field-hint.margin-below { color: var(--color-text); font-weight: var(--weight-bold); }
 
 .kind-badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--radius-pill); background: var(--color-utility); color: var(--color-muted-strong); font-size: var(--text-caption); font-weight: var(--weight-medium); }
 

@@ -82,7 +82,7 @@ function estimateBlock(asset: Asset, view: OwnerView, onSaved: (asset: Asset) =>
   return el('div', { class: 'owner-note' },
     el('label', { class: 'field' }, el('span', { class: 'field-label', text: `Your value per share, ${asset.currency}` }),
       el('span', { class: 'owner-inline' }, input, save), status),
-    el('p', { class: `field-hint${margin !== null && margin < 0 ? ' tone-loss' : ''}`, text: margin === null ? line : `The price is ${line}` }))
+    el('p', { class: `field-hint${margin !== null && margin >= 0 ? ' margin-below' : ''}`, text: margin === null ? line : `The price is ${line}` }))
 }
 
 // The Adviser questions the saved reason against the business; with none
