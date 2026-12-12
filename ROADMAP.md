@@ -28,9 +28,9 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** `v0.5.0` (2026-12-12).
+**Released:** `v0.5.1` (2026-12-12).
 
-**Next:** `v0.6.0`: #8 (asset news), #9 (reports and share cards), #10 (alerts), all `needs-spec`, plus the UX pass on the remaining pages.
+**Next:** `v0.6.0`: #8 (asset news), #9 (reports and share cards), #10 (alerts), all `needs-spec`, the UX pass on every page being done (v0.5.1).
 
 ## Sequence
 

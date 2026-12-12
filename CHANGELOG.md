@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.5.1] - 2026-12-12
+
 ### Changed
 
 - Recording a sale says how long you have held the asset in that account, next to why you own it, while you can still change your mind. A full sale and a later buy start the count again.
@@ -128,7 +130,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.5.1...HEAD
+[v0.5.1]: https://github.com/sette7blo/wealthai/compare/v0.5.0...v0.5.1
 [v0.5.0]: https://github.com/sette7blo/wealthai/compare/v0.4.0...v0.5.0
 [v0.4.0]: https://github.com/sette7blo/wealthai/compare/v0.3.0...v0.4.0
 [v0.3.0]: https://github.com/sette7blo/wealthai/compare/v0.2.0...v0.3.0
