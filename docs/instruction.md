@@ -562,6 +562,8 @@ bubble, what it measures and how it is worked out: shown while the mouse rests
 on it, kept open by a click or tap, closed by a tap elsewhere, a scroll or
 Escape.
 
+An address no page answers says Not found, with a way back to the overview.
+
 ### 10.1 Overview (`/`)
 
 The account selector, then the total value card in plain lines: the label
