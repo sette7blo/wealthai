@@ -1,5 +1,6 @@
-// The watchlist: businesses you would like to own, with the price next to
-// your own value for them, furthest below it first. instruction.md 10.7.
+// The watchlist: businesses you would like to own, with what each earns for
+// its price, most first, and your own value when you set one. instruction.md
+// 10.7.
 import type { PageContext } from '../app/pages.js'
 import { openAssetPicker } from '../assets/asset-picker.js'
 import { errorText } from '../assets/asset-sheets.js'
@@ -13,26 +14,30 @@ import { getProfile, updateAsset } from '../shared/wealth-api.js'
 
 const times = (value: number | null): string => (value === null ? '' : `${value.toFixed(1)}x earnings`)
 
-// "12% below your value", or "8% above"; nothing set yet says so.
-function marginCell(row: WatchRow): HTMLElement {
+// The price, and under it how far it is from your value when you set one.
+function priceCell(row: WatchRow): HTMLElement {
   const m = row.marginOfSafety
-  if (m === null) return el('td', {}, el('span', { class: 'muted', text: 'No value set' }))
   return el('td', {},
-    el('span', { class: `num ${m >= 0 ? 'tone-gain' : 'tone-loss'}`, text: `${percent(Math.abs(m))} ${m >= 0 ? 'below' : 'above'}` }),
-    el('span', { class: 'cell-sub', text: `your value ${money(row.valueEstimate, row.asset.currency, { isPrice: true })}` }))
+    el('span', { class: 'num', text: money(row.price, row.asset.currency, { isPrice: true }) }),
+    m === null ? '' : el('span', { class: `cell-sub num ${m >= 0 ? 'tone-gain' : 'tone-loss'}`, title: `Your value ${money(row.valueEstimate, row.asset.currency, { isPrice: true })}`, text: `${percent(Math.abs(m))} ${m >= 0 ? 'below' : 'above'}` }))
+}
+
+// What the business earns for its price; a loss is said in one word.
+function earningsCell(row: WatchRow): HTMLElement {
+  const y = row.earningsYield
+  if (y === null) return el('td', { class: 'num', text: percent(null) })
+  if (y < 0) return el('td', { class: 'num', text: 'Loss' })
+  return el('td', { class: 'num' }, percent(y), el('span', { class: 'cell-sub', text: times(row.priceEarnings) }))
 }
 
 function row(entry: WatchRow, navigate: (path: string) => void): HTMLElement {
   const href = `/assets/${entry.asset.id}`
-  const change = entry.dayChange
   const tr = el('tr', {},
     el('td', {}, el('span', { class: 'asset-line' }, assetMark(entry.asset, 'small'), el('span', { class: 'asset-cell' },
       el('span', { class: 'watch-symbol' }, el('a', { href, text: entry.asset.symbol }), entry.held ? el('span', { class: 'kind-badge', text: 'Held' }) : ''),
       el('small', { text: entry.asset.name })))),
-    el('td', {}, el('span', { class: 'num', text: money(entry.price, entry.asset.currency, { isPrice: true }) }),
-      el('span', { class: `cell-sub num${change === null ? '' : change >= 0 ? ' tone-gain' : ' tone-loss'}`, text: percent(change, { signed: true }) })),
-    marginCell(entry),
-    el('td', { class: 'num col-wide' }, percent(entry.earningsYield), el('span', { class: 'cell-sub', text: times(entry.priceEarnings) })),
+    priceCell(entry),
+    earningsCell(entry),
     el('td', { class: 'num col-wide', text: percent(entry.returnOnEquity) }),
     el('td', { class: 'num col-wide', text: entry.dividendYield === null ? '' : percent(entry.dividendYield) }),
     el('td', { class: 'num col-wide', text: entry.nextEarnings ? shortDate(entry.nextEarnings) : '' }))
@@ -62,7 +67,7 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
         body.replaceChildren(pageEmpty({
           eyebrow: 'Watchlist',
           title: 'Businesses you would like to own',
-          description: 'Buffett and Munger kept a list of wonderful businesses and waited for a fair price. Watch one here or with the star on its page, set your value per share in its owner\'s view, and this list shows how far the price is from it.',
+          description: 'Buffett and Munger kept a list of wonderful businesses and waited for a fair price. Watch one here or with the star on its page, and this list shows what each earns for its price.',
           action: { label: 'Watch an asset', onClick: add }
         }))
         return
@@ -73,13 +78,12 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
             el('thead', {}, el('tr', {},
               el('th', { scope: 'col', text: 'Asset' }),
               el('th', { scope: 'col', text: 'Price' }),
-              el('th', { scope: 'col', text: 'Margin', title: 'How far the price is below (or above) your own value per share' }),
-              el('th', { scope: 'col', class: 'col-wide', text: 'Earnings yield', title: 'Earnings per share over the price' }),
+              el('th', { scope: 'col', text: 'Earnings yield', title: 'A year of earnings per share over the price: what the business earns for each dollar you would pay' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Return on equity' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Yield', title: 'Dividend yield: the last 12 months of dividends per unit over the price' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Next results' }))),
             el('tbody', {}, ...rows.map((entry) => row(entry, context.navigate))))),
-        el('p', { class: 'field-hint', text: 'Furthest below your value first. Company figures come from Nasdaq (US) and TMX (Toronto); the earnings date is the next results announcement. Watched stocks\' dates also appear in the Income calendar.' }))
+        el('p', { class: 'field-hint', text: 'Most earned for the price first; anything without earnings figures (funds, coins, listings not covered) last. Company figures come from Nasdaq (US) and TMX (Toronto). Set your own value on an asset\'s page to see, under the price, how far the price is below or above it.' }))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()

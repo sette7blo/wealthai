@@ -19,7 +19,7 @@ export const TOOLS = [
   tool('business', 'One company\'s figures for up to four years (revenue, earnings, return on equity, margins, debt, owner earnings, buybacks), its price, the owner\'s value per share and margin of safety, the written reason for owning it, and the owner\'s position in it.', { symbol }, ['symbol']),
   tool('look_through', 'The owner\'s share of the held companies\' earnings: earnings yield, the part kept, value-weighted return on equity and debt to equity, per company.', { account }),
   tool('income', 'Dividend yield and yield on cost per holding, how often each pays, share of the coming year\'s income, and the coming ex-dates, payments and results dates.', { account }),
-  tool('watchlist', 'Businesses the owner watches: price against their own value, earnings yield, return on equity, P/E, dividend yield, next results.'),
+  tool('watchlist', 'Businesses the owner watches, by earnings yield: price, their own value when set, earnings yield, return on equity, P/E, dividend yield, next results.'),
   tool('transactions', 'Trades and cash moves, newest first, with trades per year and each trade\'s fee rate.', { account, symbol }),
   tool('assets', 'Every asset Wealthai knows, held or watched, with kind, country and sector.')
 ]

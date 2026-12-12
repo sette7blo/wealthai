@@ -409,8 +409,11 @@ asset on it or takes it off; `GET /api/portfolio/watchlist` gives, for each
 watched asset, the price and the day's change, your value estimate and the
 margin of safety (9.10), the earnings yield, P/E and return on equity (9.10),
 the dividend yield (the last 12 months of dividends per unit over the price),
-the next earnings date and whether it is held. Sorted by the margin of
-safety, highest first; assets without an estimate last, by symbol. The
+the next earnings date and whether it is held. Sorted by the earnings
+yield, highest first (what the business earns for each dollar of price, the
+figure Buffett sets against a bond's yield; a loss after every profit);
+assets without company figures last, by symbol. The owner's value needs a
+method most owners lack, so the list does not depend on it. The
 income calendar (9.8) shows a watched asset's coming ex-dates, pay dates and
 earnings dates, marked as watched, without amounts and outside every total,
 when the whole portfolio is shown.
@@ -706,10 +709,12 @@ the total. Earnings dates are on each asset's page and the watchlist.
 
 ### 10.9 Watchlist (`/watchlist`)
 
-The watchlist (9.11): each asset with its price and day change, how far the
-price is below or above your value, and, on wide screens, the earnings yield
-with P/E, return on equity, dividend yield and next results date. Add opens
-the asset picker; a row opens the asset. Empty, it explains the idea.
+The watchlist (9.11): each asset with its price and the earnings yield with
+P/E ("Loss" for a loss-maker), and, on wide screens, return on equity,
+dividend yield and next results date. Your value is optional: when set, the
+price has under it how far it is below or above (your value on hover). No
+day change: a watched price's daily move is noise. Add opens the asset
+picker; a row opens the asset. Empty, it explains the idea.
 
 ### 10.10 Adviser dock
 

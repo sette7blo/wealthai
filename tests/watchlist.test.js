@@ -13,7 +13,10 @@ const providers = (calls) => fakeProviders({
   closes: { AAPL: [{ date: isoDays(-2), close: 200 }, { date: isoDays(-1), close: 210 }], 'MFC.TO': [{ date: isoDays(-1), close: 70 }] },
   events: { AAPL: { dividends: [{ exDate: isoDays(-60), payDate: isoDays(-57), amount: 0.25, currency: 'USD' }, { exDate: isoDays(-150), payDate: isoDays(-147), amount: 0.25, currency: 'USD' }, { exDate: isoDays(-240), payDate: isoDays(-237), amount: 0.25, currency: 'USD' }, { exDate: isoDays(-330), payDate: isoDays(-327), amount: 0.25, currency: 'USD' }], earnings: [] } },
   earningsDays: { [isoDays(3)]: ['AAPL'] },
-  financials: { AAPL: { source: 'nasdaq', currency: 'USD', years: [{ periodEnd: '2025-09-30', figures: { revenue: 1000, netIncome: 250, equity: 500 } }], current: { marketValue: 2100 } } }
+  financials: {
+    AAPL: { source: 'nasdaq', currency: 'USD', years: [{ periodEnd: '2025-09-30', figures: { revenue: 1000, netIncome: 250, equity: 500 } }], current: { marketValue: 2100 } },
+    'MFC.TO': { source: 'tmx', currency: 'CAD', years: [{ periodEnd: '2025-12-31', figures: { revenue: 1000, netIncome: -50, equity: 500 } }], current: { marketValue: 700 } }
+  }
 })
 
 test('watching an asset fetches its dates and figures and lists it against your value', () => {
@@ -61,7 +64,7 @@ test('watching an asset fetches its dates and figures and lists it against your 
   })
 })
 
-test('the watchlist puts the furthest below your value first and marks what you hold', () => {
+test('the watchlist puts what earns most for its price first, a loss after, no figures last, and marks what you hold', () => {
   return withApp({ providers: providers([]) }, async ({ ok, server }) => {
     const account = (await ok('POST', '/api/accounts', { name: 'Broker', currency: 'USD' })).account
     const aapl = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'AAPL' })).asset
@@ -73,9 +76,12 @@ test('the watchlist puts the furthest below your value first and marks what you 
     await ok('PATCH', `/api/assets/${btc.id}`, { watched: true })
     await server.refreshMarketData()
     const rows = (await ok('GET', '/api/portfolio/watchlist')).rows
-    assert.deepEqual(rows.map((row) => row.asset.symbol), ['MFC.TO', 'AAPL', 'GOLD'])
-    assert.deepEqual(rows.map((row) => row.held), [true, false, false])
-    assert.ok(rows[1].marginOfSafety < 0)
+    assert.deepEqual(rows.map((row) => row.asset.symbol), ['AAPL', 'MFC.TO', 'GOLD'])
+    assert.deepEqual(rows.map((row) => row.held), [false, true, false])
+    assert.ok(rows[0].earningsYield > 0)
+    assert.ok(rows[1].earningsYield < 0)
+    assert.equal(rows[2].earningsYield, null)
+    assert.ok(rows[0].marginOfSafety < 0)
     assert.equal(rows[2].marginOfSafety, null)
   })
 })
