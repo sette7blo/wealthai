@@ -19,7 +19,8 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
     return {
       baseCurrency: values[KEYS.baseCurrency] ?? DEFAULT_CURRENCY,
       benchmarkAssetId: benchmark !== null && assetExists(Number(benchmark)) ? Number(benchmark) : null,
-      longView: values[KEYS.longView] === true,
+      // The long view unless the owner chose the chart and today's change first.
+      longView: values[KEYS.longView] !== false,
       adviser: values[KEYS.adviser] === true,
       adviserAmounts: values[KEYS.adviserAmounts] === true
     }

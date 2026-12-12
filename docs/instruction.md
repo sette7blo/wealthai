@@ -34,8 +34,10 @@ Wealthai tracks; it does not advise, trade or connect to a broker account.
 - `benchmarkAssetId` (default none): the asset the portfolio is compared with
   (9.9). Any asset; a benchmark that is not held is priced from the first
   trade, like a holding, and choosing one starts its price refresh.
-- `longView` (default off): the Overview leads with the years and the value
-  since the start, and leaves out the day's change (10.1).
+- `longView` (default on): the Overview leads with the years and the value
+  since the start, and leaves out the day's change (10.1). Off, it shows the
+  chart first, with the day's change and the yearly return on the total value
+  card.
 - Privacy mode and the theme are per device, kept in the browser.
 
 ## 4. Accounts
@@ -693,10 +695,13 @@ edit, archive or delete one.
 
 ### 10.6 Settings (`/settings`)
 
-Base currency, the benchmark (the S&P 500 with dividends in one tap, any
-asset, or one found and added from the search) and the long view, prices and rates (last run, errors, refresh now), the
-Adviser (on or off, ratios only or amounts too, with what each sends), privacy,
-appearance, API keys (read only or full access), backup and restore, about.
+Accounts, base currency, the benchmark (what it is now; the S&P 500 with
+dividends in one tap, another asset from the picker, or none), the Overview's
+layout (long view or chart first), prices and rates (last run, errors,
+refresh now), the Adviser (on or off, ratios only or amounts too, with what
+each sends), on this device (theme and hidden amounts, kept in the browser),
+API keys (read only or full access), backup and restore, about. Choices here
+are chips (10), each with its note right under it.
 
 ### 10.7 Results (`/results`)
 

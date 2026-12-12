@@ -8,7 +8,7 @@ import { privacyOn, setPrivacy } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { getProfile, listAssets, listCurrencies, updateProfile } from '../shared/wealth-api.js'
+import { getProfile, listAssets, listCurrencies, updateProfile, type Profile } from '../shared/wealth-api.js'
 import { getVersion } from './api.js'
 import { accountsSection, accountsSummary } from './accounts.js'
 import { adviserSection, adviserSummary } from './adviser.js'
@@ -41,20 +41,51 @@ function currencyBody(current: string, currencies: string[], onSaved: (code: str
     el('p', { class: 'field-hint', text: 'Every total is converted at the ECB rate: costs at the rate of the day you paid, values at today\'s rate. So results include currency gains and losses.' }))
 }
 
-function appearanceBody(onChange: (preference: ThemePreference) => void): HTMLElement {
-  return el('div', { class: 'settings-fields' },
-    choiceGroup('Theme', APPEARANCE, themePreference(), (value) => {
-      const preference = parsePreference(value)
-      setThemePreference(preference)
-      onChange(preference)
-    }),
-    el('p', { class: 'field-hint', text: 'Saved on this device only, so a phone and a laptop can differ.' }))
+const LAYOUTS: Array<[string, string]> = [['long', 'Long view'], ['chart', 'Chart first']]
+
+export function overviewSummary(profile: Profile): string {
+  return profile.longView ? 'Long view' : 'Chart first, with today\'s change'
 }
 
-function privacyBody(): HTMLElement {
+// How the Overview is laid out, for every device. The long view is the
+// default: years before days.
+function overviewBody(profile: Profile, onSaved: (profile: Profile) => void): HTMLElement {
+  const status = el('span', { class: 'settings-status', role: 'status' })
+  const hint = (longView: boolean): string => longView
+    ? 'The years first, then the chart since the start. No day\'s change.'
+    : 'The value chart first; the total value card adds the day\'s change and your yearly return since the start.'
+  const note = el('p', { class: 'field-hint', text: hint(profile.longView) })
   return el('div', { class: 'settings-fields' },
-    choiceGroup('Amounts', [['shown', 'Shown'], ['hidden', 'Hidden']], privacyOn() ? 'hidden' : 'shown', (value) => setPrivacy(value === 'hidden')),
-    el('p', { class: 'field-hint', text: 'Hidden amounts show as dots, on this device only; percentages and market prices stay visible. The eye button in the menu does the same.' }))
+    choiceGroup('Layout', LAYOUTS, profile.longView ? 'long' : 'chart', async (value) => {
+      note.textContent = hint(value === 'long')
+      status.textContent = 'Saving...'
+      try {
+        const saved = await updateProfile({ longView: value === 'long' })
+        status.textContent = 'Saved'
+        onSaved(saved)
+      } catch (error) {
+        status.textContent = errorText(error)
+      }
+    }),
+    note, status)
+}
+
+export function deviceSummary(preference: ThemePreference): string {
+  return `${appearanceSummary(preference)}${privacyOn() ? ' · amounts hidden' : ''}`
+}
+
+// The theme and hidden amounts: both kept in this browser only.
+function deviceBody(onChange: () => void): HTMLElement {
+  return el('div', { class: 'settings-fields' },
+    choiceGroup('Theme', APPEARANCE, themePreference(), (value) => {
+      setThemePreference(parsePreference(value))
+      onChange()
+    }),
+    choiceGroup('Amounts', [['shown', 'Shown'], ['hidden', 'Hidden']], privacyOn() ? 'hidden' : 'shown', (value) => {
+      setPrivacy(value === 'hidden')
+      onChange()
+    }),
+    el('p', { class: 'field-hint', text: 'Hidden amounts show as dots; percentages and market prices stay visible. The eye button does the same. Both are kept on this device only, so a phone and a laptop can differ.' }))
 }
 
 function aboutBody(onVersion: (version: string) => void): HTMLElement {
@@ -77,10 +108,10 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
     Promise.all([getProfile(), listCurrencies(), listAssets()]).then(([profile, currencies, assets]) => {
       const currency = disclosure('coins', 'Base currency', profile.baseCurrency)
       const benchmark = disclosure('bars', 'Benchmark', benchmarkSummary(profile, assets))
+      const overview = disclosure('overview', 'Overview', overviewSummary(profile))
       const market = disclosure('refresh', 'Prices and rates', context.capabilities.marketData ? 'Loading...' : 'Off: prices are set by hand')
       const adviser = disclosure('sparkle', 'Adviser', adviserSummary(profile, context.capabilities.adviser))
-      const privacy = disclosure(privacyOn() ? 'eyeOff' : 'eye', 'Privacy', privacyOn() ? 'Amounts hidden on this device' : 'Amounts shown')
-      const appearance = disclosure('contrast', 'Appearance', appearanceSummary(themePreference()))
+      const device = disclosure('contrast', 'On this device', deviceSummary(themePreference()))
       const keys = disclosure('key', 'API keys', 'Loading...')
       const backup = disclosure('backup', 'Backup', 'Download or restore all Wealthai data')
       const about = disclosure('info', 'About', 'Wealthai')
@@ -88,8 +119,8 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       benchmark.body.append(benchmarkSection(profile, { marketData: context.capabilities.marketData, onSaved: (saved, list) => benchmark.setSummary(benchmarkSummary(saved, list)) }))
       market.body.append(marketDataSection((status) => market.setSummary(marketSummary(status))))
       adviser.body.append(adviserSection(profile, { available: context.capabilities.adviser, onSaved: (saved) => adviser.setSummary(adviserSummary(saved, context.capabilities.adviser)) }))
-      privacy.body.append(privacyBody())
-      appearance.body.append(appearanceBody((preference) => appearance.setSummary(appearanceSummary(preference))))
+      overview.body.append(overviewBody(profile, (saved) => overview.setSummary(overviewSummary(saved))))
+      device.body.append(deviceBody(() => device.setSummary(deviceSummary(themePreference()))))
       keys.body.append(apiKeysSection((count) => keys.setSummary(count ? `${count} key${count === 1 ? '' : 's'}` : 'No keys yet')))
       backup.body.append(backupSection())
       about.body.append(aboutBody((version) => about.setSummary(`Version ${version}`)))
@@ -98,7 +129,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       accounts.body.append(accountsSection(profile.baseCurrency, (count) => accounts.setSummary(accountsSummary(count))))
       body.replaceChildren(el('div', { class: 'disclosure-list' },
         accounts.element,
-        currency.element, benchmark.element, market.element, adviser.element, privacy.element, appearance.element, keys.element, backup.element, about.element))
+        currency.element, benchmark.element, overview.element, market.element, adviser.element, device.element, keys.element, backup.element, about.element))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()
