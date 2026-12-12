@@ -730,7 +730,10 @@ the total. Earnings dates are on each asset's page and the watchlist.
 The watchlist (9.11): each asset with its price and the earnings yield with
 P/E ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
-price has under it how far it is below or above (your value on hover). No
+price has under it how far it is below or above (your value on hover), below
+in bold and above quiet, with no green or red (they mean gain and loss).
+With a value on any row, a switch sorts by Earnings yield (the default) or
+Your value: the deepest discount first, then above, then without a value. No
 day change: a watched price's daily move is noise. Add opens the asset
 picker; a row opens the asset. Empty, it explains the idea.
 
