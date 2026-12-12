@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.5.0] - 2026-12-12
+
 ### Added
 
 - Cash converts like a broker does: a US share bought in a Canadian-dollar account takes Canadian dollars at that day's ECB rate, instead of leaving the dollars below zero. An account that has a deposit in the trade's currency keeps paying from it.
@@ -115,7 +117,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.5.0...HEAD
+[v0.5.0]: https://github.com/sette7blo/wealthai/compare/v0.4.0...v0.5.0
 [v0.4.0]: https://github.com/sette7blo/wealthai/compare/v0.3.0...v0.4.0
 [v0.3.0]: https://github.com/sette7blo/wealthai/compare/v0.2.0...v0.3.0
 [v0.2.0]: https://github.com/sette7blo/wealthai/compare/v0.1.0...v0.2.0

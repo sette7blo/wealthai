@@ -28,9 +28,9 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** `v0.4.0` (2026-12-10).
+**Released:** `v0.5.0` (2026-12-12).
 
-**Next:** `v0.5.0`. Done so far (see `[Unreleased]` in `CHANGELOG.md`): the Overview's UX pass, the chart share image, the S&P 500 benchmark, accounts left out of All accounts, cash that converts like a broker. Still open on the milestone: #8 (asset news), #9 (reports and share cards), #10 (alerts), all `needs-spec`.
+**Next:** `v0.6.0`: #8 (asset news), #9 (reports and share cards), #10 (alerts), all `needs-spec`, plus the UX pass on the remaining pages.
 
 ## Sequence
 
@@ -40,7 +40,8 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 | `v0.2.0` | Value and return over time (1M, YTD, 1Y, max), time-weighted and money-weighted return, a value chart, per-period realized results and fees, cash per account, five years of prices | released |
 | `v0.3.0` | GICS sector names, suggested dividends and an income calendar with yield and earnings dates, the yearly comparison with the S&P 500 and a long view, the owner's view (business figures, look-through earnings, value estimate, thesis), a watchlist | released |
 | `v0.4.0` | The Adviser: an AI chat over the read-only services that thinks like Buffett, with page focus and kept conversations; test my thesis; ETF sector and country from fact sheets | released |
-| `v0.5.0` | The Overview's UX pass, accounts in totals, cash conversion; asset news, generated reports (PDF or share card), a yearly letter to the owner, price and allocation alerts | in progress |
+| `v0.5.0` | The UX pass in Buffett's spirit (Overview, Holdings, asset page, Income, watchlist by earnings yield), the S&P 500 with dividends as benchmark, accounts in totals, cash conversion, dividends by what was received, a fund's MER, the chart share image | released |
+| `v0.6.0` | Asset news, generated reports (PDF or share card), a yearly letter to the owner, price and allocation alerts | next |
 | later | SEC EDGAR history with an optional contact email | waiting |
 
 ## Product principles
