@@ -86,7 +86,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 - Providers:
   - `yahoo`: stocks, ETFs, funds. Found through Yahoo Finance search; name,
     kind and trading currency come from the source. European listings carry an
-    exchange suffix (`VWCE.DE`).
+    exchange suffix (`VWCE.DE`). A Toronto class share typed as Toronto writes
+    it (`BBD.B`) is also searched as Yahoo writes it (`BBD-B.TO`), and found
+    first.
   - `coingecko`: coins. Found through CoinGecko search; priced in the currency
     chosen when added (default USD).
   - `manual`: described by hand, priced by hand.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { fetchJson } from '../src/server/market-data/fetch-json.js'
-import { createYahooProvider, parseChart, quoteCurrency, yahooKind } from '../src/server/market-data/yahoo.js'
+import { createYahooProvider, parseChart, quoteCurrency, torontoSpelling, yahooKind } from '../src/server/market-data/yahoo.js'
 import { createCoinGeckoProvider, parseMarketChart } from '../src/server/market-data/coingecko.js'
 import { parseSeries } from '../src/server/market-data/frankfurter.js'
 
@@ -51,6 +51,25 @@ test('Yahoo search keeps only Yahoo symbols and sends a browser agent', async ()
   assert.match(seen.url, /q=vanguard%20all/)
   assert.match(seen.options.headers['User-Agent'], /Mozilla/)
   assert.deepEqual(results, [{ provider: 'yahoo', providerId: 'VWCE.DE', symbol: 'VWCE.DE', name: 'Vanguard FTSE All-World', kind: 'etf', exchange: 'XETRA' }])
+})
+
+test('a Toronto class share typed with a dot also finds its Yahoo spelling, first', async () => {
+  assert.equal(torontoSpelling('BBD.B'), 'BBD-B.TO')
+  assert.equal(torontoSpelling('rci.b'), 'RCI-B.TO')
+  assert.equal(torontoSpelling('BBD-B.TO'), null)
+  assert.equal(torontoSpelling('VWCE.DE'), null)
+  const asked = []
+  const provider = createYahooProvider(async (url) => {
+    const q = decodeURIComponent(/q=([^&]*)/.exec(url)[1])
+    asked.push(q)
+    const quotes = q === 'BBD-B.TO'
+      ? [{ symbol: 'BBD-B.TO', longname: 'Bombardier Inc.', quoteType: 'EQUITY', exchDisp: 'Toronto' }]
+      : [{ symbol: 'BBD.BA', longname: 'Banco Bradesco S.A.', quoteType: 'EQUITY', exchDisp: 'Buenos Aires' }, { symbol: 'BBD-B.TO', longname: 'Bombardier Inc.', quoteType: 'EQUITY', exchDisp: 'Toronto' }]
+    return new Response(JSON.stringify({ quotes }))
+  })
+  const results = await provider.search('BBD.B')
+  assert.deepEqual(asked.sort(), ['BBD-B.TO', 'BBD.B'])
+  assert.deepEqual(results.map((result) => result.providerId), ['BBD-B.TO', 'BBD.BA'])
 })
 
 test('CoinGecko keeps the last price of each day and sends the key when set', async () => {

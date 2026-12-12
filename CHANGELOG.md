@@ -15,6 +15,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 - Sort the watchlist by your value, to see what trades furthest below it first; earnings yield stays the default. A price below your value is now in bold on the watchlist and the asset page, and one above it stays quiet. The green and red these lines asked for never showed.
 
+### Fixed
+
+- Searching a Toronto class share as Toronto writes it (BBD.B, RCI.B, CTC.A) found nothing or another company: Yahoo spells it BBD-B.TO. The search now tries both and lists the Toronto share first.
+
 ## [v0.5.1] - 2026-12-12
 
 ### Changed
