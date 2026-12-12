@@ -2,7 +2,7 @@
 // by the asset page.
 import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
-import { money, quantity, shortDate } from '../shared/money.js'
+import { money, quantity } from '../shared/money.js'
 import { TYPE_LABELS, type Account, type Asset, type Transaction } from '../shared/wealth-api.js'
 
 const OUT = new Set(['buy', 'withdrawal', 'fee', 'transfer_out'])
@@ -33,6 +33,11 @@ export function describe(t: Transaction, asset: Asset | undefined): { title: str
   }
 }
 
+// The day alone: the month heading above already gives the month and year.
+function dayLabel(date: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+}
+
 function monthLabel(date: string): string {
   const value = new Date(`${date.slice(0, 7)}-15T12:00:00Z`)
   return value.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -50,7 +55,7 @@ export function transactionList(transactions: Transaction[], lookup: { accounts:
     el('ul', { class: 'tx-list' }, ...rows.map((t) => {
       const asset = t.assetId ? lookup.assets.get(t.assetId) : undefined
       const text = describe(t, asset)
-      const meta = [shortDate(t.date), options.showAccount === false ? '' : lookup.accounts.get(t.accountId)?.name ?? '', t.imported ? 'imported' : ''].filter(Boolean).join(' · ')
+      const meta = [dayLabel(t.date), options.showAccount === false ? '' : lookup.accounts.get(t.accountId)?.name ?? '', t.imported ? 'imported' : ''].filter(Boolean).join(' · ')
       const button = el('button', { type: 'button', class: 'tx-row' },
         asset ? assetMark(asset) : el('span', { class: `tx-type tx-type--${t.type}`, text: TYPE_LABELS[t.type].slice(0, 1) }),
         el('span', { class: 'tx-copy' }, el('strong', { text: text.title }), el('small', { text: [text.detail, meta].filter(Boolean).join(' · ') }), t.note ? el('small', { class: 'tx-note', text: t.note }) : null),

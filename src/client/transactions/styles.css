@@ -1,5 +1,8 @@
 .activity, .import { display: grid; gap: var(--space-4); }
-.activity-filters { display: grid; gap: 10px; }
+.activity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.activity-filters .choice-group { margin: 0; padding: 0; border: 0; }
+/* The chips say what they filter; the legend stays for screen readers. */
+.activity-filters .choice-group legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tx-groups { display: grid; gap: var(--space-5); }
 .tx-group { display: grid; gap: 6px; }
 .tx-month { margin: 0; color: var(--color-muted); font-size: var(--text-meta); font-weight: var(--weight-bold); letter-spacing: 0.02em; text-transform: uppercase; }
@@ -30,3 +33,5 @@
 .import-row--duplicate td { color: var(--color-muted); }
 
 .tx-sheet-thesis { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-radius: var(--radius-md, 10px); background: var(--color-utility); color: var(--color-muted-strong); font-size: var(--text-meta); white-space: pre-wrap; }
+.tx-sheet-thesis p { margin: 0; }
+.tx-sheet-thesis p + p { margin-top: 6px; }

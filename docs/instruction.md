@@ -665,9 +665,14 @@ it says the fund counts as Not set, and why TMX's is not used.
 
 ### 10.4 Activity (`/transactions`)
 
-Recording a sale of an asset with a thesis shows the thesis in the sheet.
+Recording a sale shows, above its date, how long the units have been held in
+that account (since the day the account last went from no units to some,
+before the sale's date) and the asset's thesis when it has one: the decision
+can still change.
 
-All transactions, newest first by month, under the account selector and filtered by kind; a sheet
+All transactions, newest first by month, under the account selector and
+filtered by kind on the same line; each row gives the day (the month is the
+heading) and the account. A sheet
 to add, edit or delete one (a dividend or interest takes the amount before
 tax and what was received, the tax withheld being the difference: typing
 either one fills the other); and the CSV import page (`/transactions/import`)

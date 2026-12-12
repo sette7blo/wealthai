@@ -7,8 +7,10 @@ import { errorText, field, select } from '../assets/asset-sheets.js'
 import { currencySelect } from '../shared/currency-select.js'
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
+import { heldFor, heldSince } from './held-since.js'
+import { shortDate } from '../shared/money.js'
 import { openSheet } from '../shared/sheet.js'
-import { createTransaction, deleteTransaction, TYPE_LABELS, updateTransaction, type Account, type Asset, type Transaction, type TransactionType } from '../shared/wealth-api.js'
+import { createTransaction, deleteTransaction, listTransactions, TYPE_LABELS, updateTransaction, type Account, type Asset, type Transaction, type TransactionType } from '../shared/wealth-api.js'
 
 const TRADES: TransactionType[] = ['buy', 'sell', 'transfer_in', 'transfer_out', 'reward']
 const WITH_ASSET: TransactionType[] = [...TRADES, 'split', 'dividend']
@@ -44,8 +46,10 @@ export function openTransactionSheet(options: SheetOptions): void {
   const currency = currencySelect(existing?.currency ?? options.preset?.currency ?? '', { empty: 'The account\'s currency' })
   const note = el('input', { class: 'input', maxlength: 500, value: existing?.note ?? '' })
   const total = el('p', { class: 'tx-sheet-total num', 'aria-live': 'polite' })
-  // A sale shows why the asset was bought, written on its page.
-  const thesis = el('p', { class: 'tx-sheet-thesis', hidden: true })
+  // A sale shows how long the units were held in that account and why the
+  // asset was bought, written on its page: the decision can still change.
+  const thesis = el('div', { class: 'tx-sheet-thesis', hidden: true })
+  const pastTrades = new Map<number, Transaction[]>()
   const message = el('p', { class: 'field-error', role: 'alert' })
 
   let asset: Asset | null = existing?.assetId ? options.assets.get(existing.assetId) ?? null : options.preset?.assetId ? options.assets.get(options.preset.assetId) ?? null : null
@@ -73,6 +77,25 @@ export function openTransactionSheet(options: SheetOptions): void {
     currency: field('Currency', currency)
   }
 
+  function drawSale(t: TransactionType): void {
+    const selling = t === 'sell' && asset !== null
+    const rows = selling ? pastTrades.get(asset!.id) : undefined
+    if (selling && !rows) {
+      const id = asset!.id
+      listTransactions({ asset: id }).then((list) => {
+        pastTrades.set(id, list)
+        if (asset?.id === id) drawSale(type.value as TransactionType)
+      }, () => pastTrades.set(id, []))
+    }
+    const since = rows && asset ? heldSince(rows, Number(account.value), asset.id, { date: date.value || today, id: existing?.id }) : null
+    const lines = [
+      since ? el('p', { text: `Held since ${shortDate(since)}, ${heldFor(since, date.value || today)}.` }) : '',
+      selling && asset?.thesis ? el('p', { text: `Why you own it: ${asset.thesis}` }) : ''
+    ].filter(Boolean)
+    thesis.replaceChildren(...lines)
+    thesis.hidden = !selling || !lines.length
+  }
+
   function update(): void {
     const t = type.value as TransactionType
     const trade = TRADES.includes(t)
@@ -87,8 +110,7 @@ export function openTransactionSheet(options: SheetOptions): void {
     fields.received.hidden = !WITHHELD.includes(t)
     fields.amount.querySelector('.field-label')!.textContent = WITHHELD.includes(t) ? 'Amount before tax' : 'Amount'
     fields.currency.hidden = trade || t === 'split'
-    thesis.hidden = !(t === 'sell' && asset?.thesis)
-    thesis.textContent = asset?.thesis ? `Why you own it: ${asset.thesis}` : ''
+    drawSale(t)
     // The fee input lives in two fields; put it where this type shows it.
     if (WITHHELD.includes(t)) fields.withheld.insertBefore(fee, fields.withheld.querySelector('.field-hint'))
     else fields.fee.append(fee)
@@ -100,6 +122,7 @@ export function openTransactionSheet(options: SheetOptions): void {
       : ''
   }
   for (const input of [type, quantityInput, price, fee]) input.addEventListener('input', update)
+  for (const input of [account, date]) input.addEventListener('change', () => drawSale(type.value as TransactionType))
 
   // Before tax = received + withheld: the field you did not type follows.
   const round = (value: number): string => String(Math.round(value * 100) / 100)

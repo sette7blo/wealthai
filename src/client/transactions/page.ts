@@ -59,7 +59,6 @@ export function renderActivity(main: HTMLElement, context: PageContext): void {
         return
       }
       body.replaceChildren(filters,
-        el('p', { class: 'result-count', text: `${shown.length} transaction${shown.length === 1 ? '' : 's'}` }),
         shown.length ? transactionList(shown, lookup, (t) => open(t), { showAccount: accounts.length > 1 }) : el('p', { class: 'muted', text: 'Nothing of this kind.' }))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Activity could not be loaded.', load)))
   }
