@@ -26,7 +26,7 @@ export function starterQuestions(page: AdviserPage, label: string, assetKind: st
   if (label) return [`How has ${label} done against the benchmark, year by year?`, `Where is ${label} concentrated?`, `What do I pay in fees in ${label}?`]
   switch (page) {
     case 'income': return ['Which of these payouts are covered by earnings?', 'How much of my income comes from one holding?', 'What is coming in over the next three months?']
-    case 'watchlist': return ['Which of these is furthest below my own value?', 'Which of these businesses earns the most on its equity?', 'What should I find out before owning one of these?']
+    case 'watchlist': return ['Which of these earns the most for its price, and how steadily?', 'Which of these businesses earns the most on its equity?', 'What should I find out before owning one of these?']
     case 'holdings': return ['Which holdings have no value or reason written down?', 'How have my holdings done since I bought them?', 'Which of my businesses carry the most debt?']
     case 'results': return ['What have fees cost me each year?', 'How much of my return came from dividends?', 'How did each year compare with the benchmark?']
     case 'activity': return ['How often do I trade, and what does it cost me?', 'Have my sales been at good moments for the business?', 'What does my trading say about how long I hold?']

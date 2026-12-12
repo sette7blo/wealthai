@@ -104,8 +104,8 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     }
   }
 
-  // The businesses you would like to own, next to your value for them.
-  // instruction.md 9.11.
+  // The businesses you would like to own, with what each earns for its
+  // price and, when set, your value for them. instruction.md 9.11.
   function watchlist() {
     const result = compute()
     const held = new Map(result.holdings.map((holding) => [holding.asset.id, holding.quantity]))
@@ -140,8 +140,9 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         nextEarnings: (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null
       }
     })
-    // Furthest below your value first; without a value, by symbol, last.
-    rows.sort((a, b) => (b.marginOfSafety ?? -Infinity) - (a.marginOfSafety ?? -Infinity) || a.asset.symbol.localeCompare(b.asset.symbol))
+    // What the business earns for its price, most first (a loss after every
+    // profit); without company figures (funds, coins), by symbol, last.
+    rows.sort((a, b) => (b.earningsYield ?? -Infinity) - (a.earningsYield ?? -Infinity) || a.asset.symbol.localeCompare(b.asset.symbol))
     return { rows }
   }
 
