@@ -14,7 +14,7 @@ const tool = (name, description, properties = {}, required = []) => ({
 export const TOOLS = [
   tool('portfolio', 'Holdings with their weights, returns since bought, prices and the owner\'s notes; allocation by kind, currency, country, sector and account; what is owned with funds seen through their listed top holdings (each company once, direct and through funds); cash share; fees and income against the money put in; warnings about missing prices or rates.', { account }),
   tool('accounts', 'The accounts, their kind, currency, cost method and share of the whole.'),
-  tool('performance', 'Time- and money-weighted return over a range, the benchmark\'s return, each calendar year against the benchmark, and the growth of 100 month by month.', { account, range: { type: 'string', enum: ['1m', 'ytd', '1y', 'max'], description: 'Defaults to max.' } }),
+  tool('performance', 'Time- and money-weighted return over a range, the benchmark\'s return, each calendar year against the benchmark, and the growth of 100 month by month.', { account, range: { type: 'string', enum: ['1m', 'ytd', '1y', '5y', 'max'], description: 'Defaults to max.' } }),
   tool('results', 'Each year\'s realized results, dividends, tax withheld, interest and fees.', { account }),
   tool('business', 'One company\'s figures for up to four years (revenue, earnings, return on equity, margins, debt, owner earnings, buybacks), its price, the owner\'s value per share and margin of safety, the written reason for owning it, and the owner\'s position in it.', { symbol }, ['symbol']),
   tool('look_through', 'The owner\'s share of the held companies\' earnings: earnings yield, the part kept, value-weighted return on equity and debt to equity, per company.', { account }),
@@ -46,7 +46,7 @@ export function createTools(readers) {
     portfolio: ({ accountId }, options) => views.portfolioView(readers.summary({ accountId }), options),
     accounts: (_args, options) => views.accountsView(readers.accounts(), options),
     performance: ({ accountId, args }, options) => {
-      const range = ['1m', 'ytd', '1y', 'max'].includes(args.range) ? args.range : 'max'
+      const range = ['1m', 'ytd', '1y', '5y', 'max'].includes(args.range) ? args.range : 'max'
       return views.performanceView(readers.history({ accountId, range }), readers.years({ accountId }), options)
     },
     results: ({ accountId }, options) => views.resultsView(readers.periods({ accountId, group: 'year' }), readers.history({ accountId, range: 'max' }), options),

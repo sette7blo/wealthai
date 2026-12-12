@@ -6,7 +6,7 @@ import { el } from '../shared/dom.js'
 import { ApiError } from '../shared/http.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { choiceGroup } from '../shared/sheet.js'
+import { segmented } from '../shared/sheet.js'
 import { getProfile, listAccounts, listAssets, listTransactions, type Transaction } from '../shared/wealth-api.js'
 import { transactionList } from './transaction-list.js'
 import { openTransactionSheet } from './transaction-sheet.js'
@@ -51,7 +51,7 @@ export function renderActivity(main: HTMLElement, context: PageContext): void {
           if (group !== 'all') params.set('show', group)
           context.navigate(params.size ? `/transactions?${params}` : '/transactions', { replace: true })
         }),
-        choiceGroup('Show', GROUPS.map(([key, label]): [string, string] => [key, label]), group, (value) => { group = value; load() }))
+        segmented('Show', GROUPS.map(([key, label]): [string, string] => [key, label]), group, (value) => { group = value; load() }))
       if (!transactions.length && !account) {
         body.replaceChildren(pageEmpty({ eyebrow: 'Activity', title: 'No transactions yet', description: accounts.length ? 'Add a buy, a deposit or a dividend, or import the CSV export of your broker.' : 'Start with an account: a broker, an exchange or a wallet.',
           action: accounts.length ? { label: 'Add a transaction', onClick: () => open() } : { label: 'Add an account', href: '/accounts?add=1' },

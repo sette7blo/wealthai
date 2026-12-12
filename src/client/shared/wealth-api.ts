@@ -147,7 +147,7 @@ export interface Summary {
   warnings: string[]
 }
 
-export type HistoryRange = '1m' | 'ytd' | '1y' | 'max'
+export type HistoryRange = '1m' | 'ytd' | '1y' | '5y' | 'max'
 
 export interface HistoryPoint {
   date: string
