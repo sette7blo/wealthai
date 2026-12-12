@@ -12,17 +12,13 @@ export interface ShellOptions {
   pages: PageRoute[]
 }
 
-// Shown for primary destinations whose feature is not built yet.
-const COMING: Record<string, string> = {}
-
-function placeholder(main: HTMLElement, path: string): void {
-  const route = primaryRouteFor(path)
+// An address no page answers, mistyped or from an old link.
+function notFound(main: HTMLElement): void {
   main.replaceChildren(
-    el('header', { class: 'page-heading' }, el('h1', { text: route.label })),
+    el('header', { class: 'page-heading' }, el('h1', { text: 'Not found' })),
     pageEmpty({
-      eyebrow: 'Coming soon',
-      title: `${route.label} is on its way`,
-      description: COMING[route.path] ?? 'This section arrives in a later version of Wealthai.',
+      title: 'No page at this address',
+      description: 'Check the address, or go back to the overview.',
       action: { label: 'Go to the overview', href: '/' }
     }))
 }
@@ -83,8 +79,8 @@ export function mountShell(root: HTMLElement, { capabilities, pages }: ShellOpti
     window.scrollTo(0, 0)
     const match = matchPage(pages, path)
     if (!match) {
-      document.title = `${primaryRouteFor(path).label} - Wealthai`
-      placeholder(main, path)
+      document.title = 'Not found - Wealthai'
+      notFound(main)
       return
     }
     const context: PageContext = {

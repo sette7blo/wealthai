@@ -15,7 +15,7 @@ function actionNode(action: StateAction): HTMLElement {
   return button
 }
 
-// An empty or not-yet-built state: eyebrow, title, one line, an action.
+// An empty state: eyebrow, title, one line, an action.
 export function pageEmpty(options: { eyebrow?: string, title: string, description?: string, action?: StateAction, secondary?: StateAction, compact?: boolean }): HTMLElement {
   return el('section', { class: `page-state${options.compact ? ' page-state--compact' : ''}` },
     options.eyebrow ? el('p', { class: 'eyebrow', text: options.eyebrow }) : null,
