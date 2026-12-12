@@ -50,8 +50,25 @@ export function parseChart(answer) {
   }
 }
 
+// Toronto writes a share class with a dot ("BBD.B", "RCI.B"), Yahoo with a
+// dash and the exchange ("BBD-B.TO"). A dot and one letter can also be an
+// exchange (VOD.L, SAP.F), so the Toronto spelling is searched as well, not
+// instead. instruction.md 6.
+export function torontoSpelling(query) {
+  const match = /^([A-Za-z0-9]{1,6})\.([A-Za-z])$/.exec(query.trim())
+  return match ? `${match[1]}-${match[2]}.TO`.toUpperCase() : null
+}
+
 export function createYahooProvider(fetchImpl = fetch) {
   async function search(query) {
+    const toronto = torontoSpelling(query)
+    // The extra search failing leaves the search as typed.
+    const [found, asTyped] = await Promise.all([toronto ? searchYahoo(toronto).catch(() => []) : [], searchYahoo(query)])
+    const seen = new Set()
+    return [...found, ...asTyped].filter((result) => !seen.has(result.providerId) && seen.add(result.providerId))
+  }
+
+  async function searchYahoo(query) {
     const url = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(query)}&quotesCount=10&newsCount=0`
     const answer = await fetchJson(fetchImpl, SOURCE, url)
     return (answer?.quotes ?? [])
