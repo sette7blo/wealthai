@@ -1,4 +1,8 @@
 .settings-fields { display: grid; gap: 16px; }
+/* A note sits right under the choice it explains. */
+.settings-fields .choice-group { margin: 0; }
+.settings-fields .choice-group + .field-hint { margin-top: -8px; }
+.settings-current { display: grid; gap: 4px; }
 .settings-status { color: var(--color-muted); font-size: var(--text-caption); font-weight: var(--weight-medium); }
 .settings-status:empty { display: none; }
 

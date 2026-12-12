@@ -19,7 +19,7 @@ export function marketSummary(status: MarketStatus): string {
 
 export function marketDataSection(onStatus: (status: MarketStatus) => void): HTMLElement {
   const facts = el('div', { class: 'stack' })
-  const refresh = el('button', { type: 'button', class: 'button button--primary' }, icon(ICONS.refresh, 16), 'Refresh now')
+  const refresh = el('button', { type: 'button', class: 'button' }, icon(ICONS.refresh, 16), 'Refresh now')
 
   function draw(status: MarketStatus): void {
     onStatus(status)

@@ -57,6 +57,10 @@ test('a portfolio that only holds its benchmark matches it, a mid-year buy inclu
     await server.refreshMarketData()
     assert.equal((await ok('GET', '/api/portfolio/years')).benchmark, null)
     assert.equal((await api('PATCH', '/api/profile', { benchmarkAssetId: 999 })).status, 400)
+    // The long view is the default; choosing the chart first is kept.
+    assert.equal((await ok('GET', '/api/profile')).profile.longView, true)
+    assert.equal((await ok('PATCH', '/api/profile', { longView: false })).profile.longView, false)
+    assert.equal((await ok('GET', '/api/profile')).profile.longView, false)
     const { profile } = await ok('PATCH', '/api/profile', { benchmarkAssetId: vwce.id, longView: true })
     assert.deepEqual([profile.benchmarkAssetId, profile.longView], [vwce.id, true])
 
