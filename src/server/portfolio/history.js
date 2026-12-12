@@ -20,7 +20,7 @@ import { externalFlow, settler } from './cash.js'
 const EPSILON = 1e-9
 const DAY = 86_400_000
 
-export const RANGES = ['1m', 'ytd', '1y', 'max']
+export const RANGES = ['1m', 'ytd', '1y', '5y', 'max']
 
 export const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10)
 
@@ -37,6 +37,7 @@ export function rangeStart(range, today) {
   if (range === '1m') return minusMonths(today, 1)
   if (range === 'ytd') return `${today.slice(0, 4)}-01-01`
   if (range === '1y') return minusMonths(today, 12)
+  if (range === '5y') return minusMonths(today, 60)
   return '0000-01-01'
 }
 

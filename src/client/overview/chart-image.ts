@@ -17,7 +17,7 @@ const K = 2.7
 const PAD = Math.round(18 * K)
 const X0 = M + PAD
 const X1 = W - M - PAD
-const RANGE_TITLES: Record<HistoryRange, string> = { '1m': 'Past month', ytd: 'This year', '1y': 'Past year', max: 'Since the start' }
+const RANGE_TITLES: Record<HistoryRange, string> = { '1m': 'Past month', ytd: 'This year', '1y': 'Past year', '5y': 'Past five years', max: 'Since the start' }
 const signed = (value: number | null): string => percent(value, { signed: true })
 const monthYear = (date: string): string => new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const shortDay = (date: string): string => new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })

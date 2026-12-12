@@ -14,10 +14,11 @@ let id = 0
 const tx = (fields) => ({ id: ++id, account_id: 1, asset_id: 7, fee: 0, currency: 'USD', amount: null, quantity: null, price: null, ...fields })
 const run = (transactions, closes, options = {}) => valueHistory({ transactions, accounts, assets, closes: new Map(Object.entries(closes).map(([key, rows]) => [Number(key), rows])), fx, currency: 'EUR', from: '0000-01-01', to: '2026-01-06', ...options })
 
-test('ranges start a month, a year, the first of January or the first trade back', () => {
+test('ranges start a month, a year, five years, the first of January or the first trade back', () => {
   assert.equal(rangeStart('1m', '2026-03-31'), '2026-02-28')
   assert.equal(rangeStart('1y', '2024-02-29'), '2023-02-28')
   assert.equal(rangeStart('ytd', '2026-12-08'), '2026-01-01')
+  assert.equal(rangeStart('5y', '2026-02-28'), '2021-02-28')
   assert.equal(rangeStart('max', '2026-12-08'), '0000-01-01')
 })
 

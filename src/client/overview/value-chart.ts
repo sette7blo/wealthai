@@ -8,13 +8,14 @@ import { ApiError } from '../shared/http.js'
 import { infoButton, pct } from '../shared/figures.js'
 import { money, shortDate, tone } from '../shared/money.js'
 import { skeleton } from '../shared/page-states.js'
-import { choiceGroup } from '../shared/sheet.js'
+import { segmented } from '../shared/sheet.js'
 import { getHistory, type History, type HistoryRange } from '../shared/wealth-api.js'
 import { openChartShare, shareIcon } from './chart-share.js'
 
-export const RANGES: Array<[HistoryRange, string]> = [['1m', '1M'], ['ytd', 'YTD'], ['1y', '1Y'], ['max', 'Max']]
-const RANGE_WORDS: Record<HistoryRange, string> = { '1m': 'this month', ytd: 'this year', '1y': 'over a year', max: 'since the start' }
-let lastRange: HistoryRange = '1y'
+// Years before days: the ranges an asset's price also offers.
+export const RANGES: Array<[HistoryRange, string]> = [['1y', '1Y'], ['5y', '5Y'], ['max', 'All']]
+const RANGE_WORDS: Record<HistoryRange, string> = { '1m': 'this month', ytd: 'this year', '1y': 'over a year', '5y': 'over five years', max: 'since the start' }
+let lastRange: HistoryRange = '5y'
 let rangeChosen = false
 
 const EXPLAIN = {
@@ -36,7 +37,7 @@ function returnsLine(history: History, mode: Mode): HTMLElement {
         benchmark ? item(muted(benchmarkName(benchmark.asset)), pct(benchmark.timeWeighted, { signed: true }), late ? muted(`since ${shortDate(benchmark.from)}`) : '') : '']
     : [item(el('span', { class: `num ${tone(history.gain) ? `tone-${tone(history.gain)}` : ''}`, text: money(history.gain, history.currency, { signed: true }) }), muted('gain')),
         item(pct(moneyWeighted, { signed: true, toned: true }), annualised ? muted('a year') : '')]
-  // The range is the chip right above, so the line does not repeat it.
+  // The range is the switch right above, so the line does not repeat it.
   return el('p', { class: 'overview-returns', 'aria-label': `Returns ${RANGE_WORDS[history.range]}` }, ...parts, infoButton(mode === 'growth' ? 'Growth' : 'Value', EXPLAIN[mode]))
 }
 
@@ -71,7 +72,7 @@ function valueChart(history: History): HTMLElement {
 // The chart as the panel draws it, for the share image.
 export const chartFigure = (history: History, mode: Mode): HTMLElement => (mode === 'growth' ? growthChart(history) : valueChart(history))
 
-// The long view opens on Max and Growth until they are chosen.
+// The long view opens on All and Growth until they are chosen.
 export function valuePanel(account: number | null, options: { longView?: boolean, accountName?: string | null } = {}): HTMLElement {
   if (options.longView && !rangeChosen) lastRange = 'max'
   if (!modeChosen) lastMode = options.longView ? 'growth' : 'value'
@@ -108,9 +109,9 @@ export function valuePanel(account: number | null, options: { longView?: boolean
   load(lastRange)
   return el('section', { class: 'panel overview-value' },
     el('div', { class: 'panel-head overview-value-head' }, title, modes, share),
-    choiceGroup('Range', RANGES, lastRange, (value) => {
+    el('div', { class: 'overview-ranges' }, segmented('Range', RANGES, lastRange, (value) => {
       rangeChosen = true
       load(value as HistoryRange)
-    }),
+    })),
     holder)
 }

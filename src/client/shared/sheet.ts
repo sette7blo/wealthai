@@ -34,7 +34,11 @@ export function openSheet(options: SheetOptions): HTMLDialogElement {
   return dialog
 }
 
-// A row of choices where one is on, as in a filter.
+// The standard (instruction.md 10): a choice made inside a sheet or a form
+// is a row of chips; what a page shows (a view, a range, a filter) is a
+// segmented switch, quieter because it is not the content.
+
+// Chips: a choice set in a sheet or form, where one is on.
 export function choiceGroup(legend: string, choices: Array<[string, string]>, value: string, onChange: (value: string) => void): HTMLElement {
   const row = el('div', { class: 'choice-row' })
   const render = (current: string): void => {
@@ -49,4 +53,18 @@ export function choiceGroup(legend: string, choices: Array<[string, string]>, va
   }
   render(value)
   return el('fieldset', { class: 'choice-group' }, el('legend', { text: legend }), row)
+}
+
+// A segmented switch: which view, range or filter a page shows.
+export function segmented(label: string, choices: Array<[string, string]>, value: string, onChange: (value: string) => void): HTMLElement {
+  const group = el('div', { class: 'segmented', role: 'group', 'aria-label': label })
+  for (const [key, text] of choices) {
+    const button = el('button', { type: 'button', 'aria-pressed': String(key === value), text })
+    button.addEventListener('click', () => {
+      for (const other of group.querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === button))
+      onChange(key)
+    })
+    group.append(button)
+  }
+  return group
 }

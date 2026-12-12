@@ -15,6 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 - Recording a sale says how long you have held the asset in that account, next to why you own it, while you can still change your mind. A full sale and a later buy start the count again.
 - Activity starts with the transactions sooner: the filters share a line with the account selector, the count is gone, and each row gives the day without the year the month heading already shows, so the account fits on a phone.
+- The Overview's chart covers 1Y, 5Y or All, as an asset's price does, and opens on 5Y: years before days. 1M and YTD are gone from the app (the API still takes them). Its ranges and Activity's filter are the same quiet switch as the app's other views; chips stay for choices made in a sheet.
 
 ### Fixed
 

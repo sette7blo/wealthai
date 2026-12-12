@@ -9,7 +9,7 @@ import { choiceGroup, openSheet } from '../shared/sheet.js'
 import { getHistory, type History, type HistoryRange } from '../shared/wealth-api.js'
 import { chartImage, type ChartMode } from './chart-image.js'
 
-const RANGES: Array<[HistoryRange, string]> = [['1m', '1M'], ['ytd', 'YTD'], ['1y', '1Y'], ['max', 'Max']]
+const RANGES: Array<[HistoryRange, string]> = [['1y', '1Y'], ['5y', '5Y'], ['max', 'All']]
 
 export function shareIcon(label: string): HTMLButtonElement {
   return el('button', { type: 'button', class: 'icon-button share-button', 'aria-label': label, title: label }, icon(ICONS.share, 18)) as HTMLButtonElement

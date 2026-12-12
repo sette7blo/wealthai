@@ -125,6 +125,10 @@
 .choice-group { min-width: 0; margin: 0 0 20px; padding: 0; border: 0; }
 .choice-group legend { margin-bottom: 10px; padding: 0; color: var(--color-muted-strong); font-weight: var(--weight-medium); }
 .choice-row { display: flex; flex-wrap: wrap; gap: 8px; }
+/* A page's view, range or filter switch (sheet.ts segmented). */
+.segmented { display: inline-flex; flex: none; padding: 3px; border-radius: var(--radius-pill); background: var(--color-utility); }
+.segmented button { min-height: 30px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-muted-strong); font: var(--weight-medium) var(--text-meta)/1 var(--font-sans); cursor: pointer; }
+.segmented button[aria-pressed='true'] { background: var(--color-surface); color: var(--color-text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
 @media (min-width: 720px) {
   .sheet { inset: 0; margin: auto; height: fit-content; border-radius: var(--radius-xl); }
 }

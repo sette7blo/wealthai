@@ -250,7 +250,7 @@ A fund's holdings do not change the allocation; they are seen through in 9.14.
 
 ### 9.4 Value history
 
-`GET /api/portfolio/history?range=1m|ytd|1y|max&account=` replays the
+`GET /api/portfolio/history?range=1m|ytd|1y|5y|max&account=` replays the
 transactions to every calendar day from the first trade and gives one point per
 day of the range: value, cost and net invested, in the reporting currency.
 A day without a close or rate uses the last earlier one; a held asset with no
@@ -555,7 +555,13 @@ the session and is in the address (`?account=`), so moving between these
 pages, a reload or a link (the Accounts page's) keeps it; an account archived
 since falls back to all of them. Archived accounts are never offered. It is
 hidden with one open account and absent elsewhere (the Watchlist, asset pages
-and Settings). Chips stay for switching a view (range, grouping, calendar).
+and Settings).
+
+What a page shows (a view, a range, a filter) is switched with a segmented
+control, a quiet track with the chosen option raised, since it is not the
+content. A choice made inside a sheet or a form is a row of chips, the chosen
+one filled. Ranges over time are 1Y, 5Y and All, on the Overview as on an
+asset's price: years before days.
 
 Every figure tile has a small "i" beside its label that explains, in a pale
 bubble, what it measures and how it is worked out: shown while the mouse rests
@@ -577,8 +583,8 @@ panel (9.4): a Growth or Value switch in its heading, with a share icon
 (a sheet with a preview of the panel as an image 1080 wide, laid out as on
 a phone and drawn from the same chart, light whatever the theme, and its options: Growth or Value, the range, the benchmark's line,
 and amounts, off by default and kept off in privacy mode; without amounts
-Value gives the money-weighted return, no money figure), one row of ranges (1M,
-YTD, 1Y, Max) and one line of the range's figures (9.5) with an info button,
+Value gives the money-weighted return, no money figure), a range switch (1Y,
+5Y, the first shown, or All; the long view opens on All) and one line of the range's figures (9.5) with an info button,
 one kind per mode: Growth (the growth of 100 from the range's start next to
 the benchmark's) gives both time-weighted returns as totals, Value (the value
 with the net invested as a dashed line) the gain in money and the
