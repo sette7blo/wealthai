@@ -95,6 +95,8 @@
 }
 .income { display: grid; gap: 16px; }
 .income-table td, .income-table tfoot td { text-align: right; }
+/* A row head is medium and muted: its ticker would land on 900, in grey. */
+.income-table tbody th { color: var(--color-text); font-weight: var(--weight-regular); }
 .income-year { display: grid; gap: 18px; }
 .income-year-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .income-year-figure { margin: 0; font-size: var(--text-headline); font-weight: var(--weight-heavy); font-stretch: var(--font-display-stretch); letter-spacing: -0.01em; line-height: 1.1; }

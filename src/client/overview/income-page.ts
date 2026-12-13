@@ -51,7 +51,7 @@ function paymentRow(entry: CalendarEntry): HTMLElement {
   return el('li', { class: 'calendar-row' },
     el('span', { class: 'calendar-date num', text: day(entry.date) }),
     el('span', { class: 'asset-cell' },
-      el('a', { href: `/assets/${entry.assetId}` }, el('strong', { text: entry.symbol ?? 'Asset' })),
+      el('a', { href: `/assets/${entry.assetId}`, text: entry.symbol ?? 'Asset' }),
       el('small', { text: note })),
     el('span', { class: 'num calendar-amount', text: money(entry.amount ?? null, entry.currency ?? '') }))
 }
