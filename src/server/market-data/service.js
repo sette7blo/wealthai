@@ -288,9 +288,20 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     return { date, close, source: 'manual' }
   }
 
-  function removePrice(assetId, date) {
-    requireAsset(assetId)
-    if (!prices.remove(assetId, date)) throw httpError('No price on that day', 404)
+  // A close set by hand goes; the source's close for that day, which it
+  // replaced, is fetched again. Failing that, the day stays without one.
+  async function removePrice(assetId, date) {
+    const asset = requireAsset(assetId)
+    if (!prices.removeManual(assetId, date)) throw httpError('No price set by hand on that day', 404)
+    const provider = providers[asset.provider]
+    if (!enabled || !provider) return
+    try {
+      const answer = await provider.history(asset, date)
+      const closes = Array.isArray(answer) ? answer : answer.closes
+      prices.upsert(assetId, closes.filter((row) => row.date === date), asset.provider)
+    } catch (error) {
+      console.warn(`${asset.symbol}: the close of ${date} was not fetched again: ${error.message}`)
+    }
   }
 
   // asset id -> a TSX ETF's split from the market, with why it is not used.

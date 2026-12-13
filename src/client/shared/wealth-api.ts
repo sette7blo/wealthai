@@ -342,6 +342,7 @@ export const getAssetPosition = (id: number): Promise<{ baseCurrency: string, ho
 
 export const getPrices = async (id: number, from?: string): Promise<PricePoint[]> => (await request<{ prices: PricePoint[] }>(`/api/assets/${id}/prices${query({ from })}`)).prices
 export const setPrice = (id: number, input: { date?: string, close: number }): Promise<unknown> => request(`/api/assets/${id}/prices`, { method: 'POST', body: input })
+export const removePrice = (id: number, date: string): Promise<void> => request(`/api/assets/${id}/prices/${date}`, { method: 'DELETE' })
 export const getMarketStatus = (): Promise<MarketStatus> => request('/api/market-data/status')
 export const refreshMarketData = (): Promise<{ run: NonNullable<MarketStatus['lastRun']> }> => request('/api/market-data/refresh', { method: 'POST' })
 export const listCurrencies = async (): Promise<string[]> => (await request<{ currencies: string[] }>('/api/currencies')).currencies

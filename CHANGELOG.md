@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- Remove a price you set by hand from the asset page. The line under the price chart names each one, with its date, and removing it fetches the source's close for that day again.
+
 ## [v0.5.2] - 2026-12-13
 
 ### Added

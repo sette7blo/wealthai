@@ -159,7 +159,8 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
 - A failing source never stops the others. The last full run is kept with its
   errors per asset and shown in Settings.
 - A manual close for a day wins over a fetched one and is never overwritten.
-  Manual closes can be removed.
+  Manual closes can be removed; the source's close for that day is then
+  fetched again.
 - A day without an exchange rate (weekend, holiday) uses the last earlier one.
 - `MARKET_DATA_ENABLED=false` turns fetching and search off; assets are then
   manual only.
@@ -650,7 +651,8 @@ same panel is why you would buy it, the case written before buying, kept
 when you buy. Then for a stock the business (9.10: the years, the
 per-share figures, the earnings owned), for an ETF or fund what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
-all with a hover readout, where prices come from and Set a price; each
+all with a hover readout, where prices come from and Set a price, and for
+an asset with a source each price you set, by day, with Remove; each
 account's part; the asset's transactions. The header has Watch, Edit details
 and Add a transaction; its eyebrow is the kind and currency.
 

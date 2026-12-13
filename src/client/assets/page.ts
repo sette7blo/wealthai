@@ -7,11 +7,11 @@ import { transactionList } from '../transactions/transaction-list.js'
 import { lineChart } from '../shared/charts.js'
 import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
-import { money, quantity } from '../shared/money.js'
+import { money, quantity, shortDate } from '../shared/money.js'
 import { amount } from '../shared/figures.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
-import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, updateAsset, type Asset } from '../shared/wealth-api.js'
+import { ASSET_KINDS, deleteAsset, getAsset, getAssetPosition, getPrices, getProfile, listAccounts, listAssets, listTransactions, removePrice, updateAsset, type Asset } from '../shared/wealth-api.js'
 import { getIncomeSummary } from '../shared/income-api.js'
 import { listConversations, openAdviser } from '../shared/adviser-api.js'
 import { errorText, openEditAsset, openSetMer, openSetPrice } from './asset-sheets.js'
@@ -37,9 +37,35 @@ function adviserLine(assetId: number): HTMLElement {
   return holder
 }
 
-// The price over 1, 5 years or all, opening on 5; where prices come from,
-// and setting one by hand.
-function chartPanel(asset: Asset, setPrice: () => void): HTMLElement {
+// Where prices come from; for an asset with a source, each price set by
+// hand, which wins over the fetched one for its day, with a way to remove it.
+function priceSource(asset: Asset, setPrice: () => void, onRemoved: () => void): HTMLElement {
+  const source = SOURCES[asset.provider] ?? asset.provider
+  const set = el('button', { type: 'button', class: 'link-button', text: 'Set a price' })
+  set.addEventListener('click', setPrice)
+  const line = el('p', { class: 'field-hint asset-price-source' }, `Prices from ${source}. `, set)
+  if (asset.provider === 'manual') return line
+  getPrices(asset.id).then((prices) => {
+    const yours = prices.filter((point) => point.source === 'manual')
+    if (!yours.length) return
+    const parts = yours.flatMap((point, i) => {
+      const remove = el('button', { type: 'button', class: 'link-button', text: 'Remove', 'aria-label': `Remove your price of ${shortDate(point.date)}` })
+      remove.addEventListener('click', () => {
+        remove.disabled = true
+        removePrice(asset.id, point.date).then(onRemoved, (error) => {
+          remove.disabled = false
+          window.alert(errorText(error))
+        })
+      })
+      return [i ? '; ' : '', `${money(point.close, asset.currency, { isPrice: true })} on ${shortDate(point.date)} `, remove]
+    })
+    line.replaceChildren(`Prices from ${source}, except yours: `, ...parts, '. ', set)
+  }, () => {})
+  return line
+}
+
+// The price over 1, 5 years or all, opening on 5, and where it comes from.
+function chartPanel(asset: Asset, source: HTMLElement): HTMLElement {
   const holder = el('div', {}, skeleton({ height: 220 }))
   const draw = (key: string): void => {
     for (const button of ranges.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.range === key))
@@ -55,12 +81,10 @@ function chartPanel(asset: Asset, setPrice: () => void): HTMLElement {
     return button
   }))
   draw('5y')
-  const set = el('button', { type: 'button', class: 'link-button', text: 'Set a price' })
-  set.addEventListener('click', setPrice)
   return el('section', { class: 'panel' },
     el('div', { class: 'panel-head' }, el('h2', { text: 'Price' }), ranges),
     holder,
-    el('p', { class: 'field-hint asset-price-source' }, `Prices from ${SOURCES[asset.provider] ?? asset.provider}. `, set))
+    source)
 }
 
 // Where this asset's other transactions are: in accounts left out of All
@@ -125,7 +149,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
           accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, onSaved: load,
           preset: { accountId: due.accountId, assetId: due.assetId, type: 'dividend', date: due.date, amount: due.amount, fee: due.withheld || undefined, currency: due.currency }
         })),
-        chartPanel(asset, () => openSetPrice(asset, load)),
+        chartPanel(asset, priceSource(asset, () => openSetPrice(asset, load), load)),
         position.accounts.length > 1 ? el('section', { class: 'panel' },
           el('div', { class: 'panel-head' }, el('h2', { text: 'By account' })),
           el('table', { class: 'data-table' },
