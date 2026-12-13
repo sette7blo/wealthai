@@ -1,4 +1,4 @@
-// Hand an image to the device's share sheet, or download it where files
+// Hand an image (and a post's text) to the device's share sheet, or download it where files
 // cannot be shared (most desktops). Nothing goes through the server.
 export type ShareResult = 'shared' | 'downloaded' | 'cancelled'
 
@@ -11,8 +11,9 @@ function download(file: File): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
-export async function shareImage(file: File): Promise<ShareResult> {
-  const payload: ShareData = { files: [file] }
+// With text, the share sheet carries it too, for the post.
+export async function shareImage(file: File, text?: string): Promise<ShareResult> {
+  const payload: ShareData = text ? { files: [file], text } : { files: [file] }
   const canShare = typeof navigator.share === 'function' && (typeof navigator.canShare !== 'function' || navigator.canShare(payload))
   if (canShare) {
     try {

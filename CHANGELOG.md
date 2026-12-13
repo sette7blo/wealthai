@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- Share an asset, watched or owned, as an image card for X: why you would buy it or own it in your words, the price against your value, and a few facts about the business or fund. Your words and your value can be left out, and the post text is ready with the cashtag or your own. Nothing about your money is on it.
+
 ### Changed
 
 - Why you own it reads as you wrote it: the reason as text and your value per share as a figure, changed from one sheet through the edit button in the panel's heading. While either is empty, the panel says what goes there, with a button to write it.
