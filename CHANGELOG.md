@@ -11,14 +11,16 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
-### Changed
-
-- Holdings no longer shows each holding's change since yesterday under its value. The Overview still shows the day's change with Chart first.
-- With amounts hidden, every page now says so above its title, not only the Overview, Income and Results; on a phone the top bar shows only the icon. The Overview and Income lose their filler line above the title.
+## [v0.5.2] - 2026-12-13
 
 ### Added
 
 - Sort the watchlist by your value, to see what trades furthest below it first; earnings yield stays the default. A price below your value is now in bold on the watchlist and the asset page, and one above it stays quiet. The green and red these lines asked for never showed.
+
+### Changed
+
+- Holdings no longer shows each holding's change since yesterday under its value. The Overview still shows the day's change with Chart first.
+- With amounts hidden, every page now says so above its title, not only the Overview, Income and Results; on a phone the top bar shows only the icon. The Overview and Income lose their filler line above the title.
 
 ### Fixed
 
@@ -146,7 +148,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.5.2...HEAD
+[v0.5.2]: https://github.com/sette7blo/wealthai/compare/v0.5.1...v0.5.2
 [v0.5.1]: https://github.com/sette7blo/wealthai/compare/v0.5.0...v0.5.1
 [v0.5.0]: https://github.com/sette7blo/wealthai/compare/v0.4.0...v0.5.0
 [v0.4.0]: https://github.com/sette7blo/wealthai/compare/v0.3.0...v0.4.0
