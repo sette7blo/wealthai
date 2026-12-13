@@ -548,7 +548,9 @@ Settings, expanding in place like the others: each account with its details
 and value, editable in the account sheet, Add, and a link to the Accounts
 page for each one's figures. An asset page belongs to Holdings, Results to the Overview. A privacy switch in the sidebar
 (and the phone top bar) hides amounts and units as dots; percentages and market
-prices stay visible.
+prices stay visible. While it is on, the small line above every page's title
+reads "Amounts hidden"; otherwise only an asset (its kind and currency) and
+Results carry that line.
 
 One account selector serves the Overview, Holdings, Income, Results and
 Activity, first under each page's title: a button reading "All accounts" or

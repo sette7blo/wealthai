@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 ### Changed
 
 - Holdings no longer shows each holding's change since yesterday under its value. The Overview still shows the day's change with Chart first.
+- With amounts hidden, every page now says so above its title, not only the Overview, Income and Results; on a phone the top bar shows only the icon. The Overview and Income lose their filler line above the title.
 
 ### Added
 
