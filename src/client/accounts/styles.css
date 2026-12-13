@@ -4,12 +4,15 @@
 .account-title h2 { margin: 0; font-size: var(--text-title); }
 .account-grid { align-items: start; }
 .account-card { display: grid; gap: var(--space-4); align-content: start; }
-.account-card .panel-head { align-items: flex-start; }
+/* The title wraps; the edit button stays beside it on every card. */
+.account-card .panel-head { flex-wrap: nowrap; align-items: flex-start; }
+.account-card .panel-head .icon-button { flex: none; }
 .account-value { display: grid; gap: 2px; min-width: 0; }
 .account-value-main { font-size: clamp(22px, 2.4vw, 28px); font-weight: var(--weight-heavy); font-stretch: var(--font-display-stretch); letter-spacing: -0.01em; line-height: 1.15; overflow-wrap: anywhere; }
-.account-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: var(--space-3); border-top: var(--border-subtle); }
+/* Amounts never wrap, so a column narrower than its figure moves the last
+   one to a second row instead of letting them run into each other. */
+.account-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px 12px; padding-top: var(--space-3); border-top: var(--border-subtle); }
 .account-figures > div { display: grid; gap: 2px; min-width: 0; }
 .account-figures .stat-value { overflow-wrap: anywhere; }
 .account-base { font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
 .account-card--archived { opacity: 0.7; }
-.account-figures--cash { grid-template-columns: repeat(3, minmax(0, 1fr)); }

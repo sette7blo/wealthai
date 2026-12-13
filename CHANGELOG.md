@@ -23,6 +23,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 ### Fixed
 
 - Results said "Nothing in this range" with no range chosen; it now says there is nothing to report yet.
+- Account cards three across: Cash and Unrealized ran into each other and "Not counted" ran past the card; the figures now take a second row when narrow, and the edit button stays beside the title on every card.
 - Searching a Toronto class share as Toronto writes it (BBD.B, RCI.B, CTC.A) found nothing or another company: Yahoo spells it BBD-B.TO. The search now tries both and lists the Toronto share first.
 
 ## [v0.5.1] - 2026-12-12
