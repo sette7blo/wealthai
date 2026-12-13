@@ -32,6 +32,8 @@
 }
 @media (min-width: 720px) {
   .adviser-fab { right: 28px; bottom: 28px; }
+  /* Room at the foot of the page, so the last lines can scroll clear of it. */
+  body:has(.adviser-fab:not([hidden])) .app-content { padding-bottom: 104px; }
 }
 @media print { .adviser-fab { display: none; } }
 
