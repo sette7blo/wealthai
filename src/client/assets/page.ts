@@ -19,6 +19,7 @@ import { dividendRecordSection } from './dividend-record.js'
 import { ownerSections } from './owner.js'
 import { positionPanel } from './position.js'
 import { factSheetSection } from './fact-sheet.js'
+import { openAssetShare } from './share-card.js'
 
 // Years, not months: the price is the last thing an owner looks at.
 const RANGES: Array<[string, string, number | null]> = [['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]
@@ -117,10 +118,13 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       watch.addEventListener('click', () => {
         updateAsset(asset.id, { watched: !asset.watched }).then(load, (error) => window.alert(errorText(error)))
       })
+      // An image card of why you watch or own it, for a post.
+      const share = iconButton('share', 'Share')
+      share.addEventListener('click', () => openAssetShare(asset, (position.holding?.quantity ?? 0) > 0))
       const add = iconButton('plus', 'Add a transaction', { primary: true })
       add.addEventListener('click', () => sheet())
       const kind = ASSET_KINDS.find(([key]) => key === asset.kind)?.[1] ?? asset.kind
-      heading.replaceChildren(pageHeading(context, { title: asset.symbol, eyebrow: `${kind} · ${asset.currency}`, back: !position.holding && asset.watched ? { href: '/watchlist', label: 'Watchlist' } : { href: '/holdings', label: 'Holdings' }, actions: [watch, edit, add] }))
+      heading.replaceChildren(pageHeading(context, { title: asset.symbol, eyebrow: `${kind} · ${asset.currency}`, back: !position.holding && asset.watched ? { href: '/watchlist', label: 'Watchlist' } : { href: '/holdings', label: 'Holdings' }, actions: [share, watch, edit, add] }))
 
       const holding = position.holding
       const paying = income?.holdings.find((row) => row.assetId === asset.id) ?? null

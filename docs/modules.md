@@ -67,7 +67,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Shared | `src/client/shared/` | `wealth-api.ts`, `income-api.ts`, `owner-api.ts`, `money.ts`, `figures.ts`, `charts.ts`, sheets, page states |
 | Overview | `src/client/overview/` | `/`, `/results`, `/income`; `income.ts` (the Overview panel), `years.ts` (year by year) |
 | Holdings | `src/client/holdings/` | `/holdings`, `/watchlist` (`watchlist.ts`) |
-| Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts`, `owner.ts`, `dividend-record.ts` |
+| Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts`, `owner.ts`, `dividend-record.ts`, `share-card.ts` (with `share-card-image.ts`, `share-post.ts`) |
 | Transactions | `src/client/transactions/` | `/transactions`, `/transactions/import`; `transaction-sheet.ts`, `transaction-list.ts` |
 | Accounts | `src/client/accounts/` | `/accounts` |
 | Settings | `src/client/settings/` | `/settings`; `benchmark.ts` |

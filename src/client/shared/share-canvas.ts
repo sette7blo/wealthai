@@ -4,7 +4,7 @@
 export const W = 1080
 export const H = 1350
 export const M = 60
-export const C = { bg: '#f3f3f0', surface: '#ffffff', border: '#deded8', text: '#15171c', muted: '#63655f', gain: '#1d7444', loss: '#b0342b', you: '#257de0', bench: '#f47230', baseline: '#a3a39b' }
+export const C = { bg: '#f3f3f0', surface: '#ffffff', border: '#deded8', text: '#15171c', muted: '#63655f', accent: '#8a5c0c', gain: '#1d7444', loss: '#b0342b', you: '#257de0', bench: '#f47230', baseline: '#a3a39b' }
 
 export const font = (weight: number, size: number): string => `${weight} ${size}px Archivo, ui-sans-serif, system-ui, sans-serif`
 export const toned = (value: number | null): string => (value === null || Math.abs(value) < 0.0005 ? C.text : value > 0 ? C.gain : C.loss)
@@ -31,6 +31,40 @@ export function text(g: CanvasRenderingContext2D, value: string, x: number, y: n
   g.textAlign = style.align ?? 'left'
   g.fillText(value, x, y)
   return g.measureText(value).width
+}
+
+// Shortens text with an ellipsis instead of squeezing it to fit.
+export function fitText(g: CanvasRenderingContext2D, value: string, maxWidth: number): string {
+  if (g.measureText(value).width <= maxWidth) return value
+  let cut = value
+  while (cut.length > 1 && g.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1)
+  return `${cut.trimEnd()}…`
+}
+
+// Breaks text into at most maxLines lines, keeping its own line breaks; the
+// last line ends with an ellipsis when the text is cut.
+export function wrapText(g: CanvasRenderingContext2D, value: string, style: string, maxWidth: number, maxLines: number): string[] {
+  g.font = style
+  const lines: string[] = []
+  const paragraphs = value.split(/\n+/).map((part) => part.trim()).filter(Boolean)
+  for (const [p, paragraph] of paragraphs.entries()) {
+    const words = paragraph.split(/\s+/)
+    let current = ''
+    for (let i = 0; i < words.length; i++) {
+      const next = current ? `${current} ${words[i]}` : words[i]
+      if (g.measureText(next).width <= maxWidth || !current) {
+        current = next
+        continue
+      }
+      if (lines.length === maxLines - 1) return [...lines, fitText(g, `${current} ${words.slice(i).join(' ')}`, maxWidth)]
+      lines.push(current)
+      current = words[i]
+    }
+    if (lines.length === maxLines - 1 && p < paragraphs.length - 1) return [...lines, fitText(g, `${current} ${paragraphs.slice(p + 1).join(' ')}`, maxWidth)]
+    lines.push(fitText(g, current, maxWidth))
+    if (lines.length === maxLines) break
+  }
+  return lines
 }
 
 export function sheet(height = H): { canvas: HTMLCanvasElement, g: CanvasRenderingContext2D } {
