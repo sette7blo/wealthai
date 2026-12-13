@@ -18,6 +18,9 @@
 .owner-notes { display: grid; gap: var(--space-5); }
 @media (min-width: 900px) { .owner-notes { grid-template-columns: 1fr 1fr; } }
 .owner-note { display: grid; gap: 8px; align-content: start; }
+.owner-label { margin: 0; font-size: var(--text-body); font-weight: var(--weight-bold); }
+.owner-thesis { margin: 0; max-width: 65ch; white-space: pre-line; }
+.owner-value { margin: 0; font-size: var(--text-title); font-weight: var(--weight-bold); }
 .owner-inline { display: flex; gap: 8px; align-items: center; }
 .owner-inline .input { max-width: 200px; }
 .owner-figures { display: grid; gap: var(--space-4); }
