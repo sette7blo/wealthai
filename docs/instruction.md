@@ -646,7 +646,8 @@ or more what was made on it so far; quiet lines for the dividend yield with
 the yield on cost (a holding that pays) and a fund's MER with about what it
 costs a year, changed in place (9.13). Then why you own it (9.10): the
 reason in your words, then your value per share with its margin of safety,
-editable in place; for an asset with no units held (watched or sold) the
+shown as written, with an edit button in the panel's heading that changes
+both in one sheet, and an invitation to write each while it is empty; for an asset with no units held (watched or sold) the
 same panel is why you would buy it, the case written before buying, kept
 when you buy. Then for a stock the business (9.10: the years, the
 per-share figures, the earnings owned), for an ETF or fund what it holds;

@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+
+- Why you own it reads as you wrote it: the reason as text and your value per share as a figure, changed from one sheet through the edit button in the panel's heading. While either is empty, the panel says what goes there, with a button to write it.
+
 ## [v0.5.3] - 2026-12-13
 
 ### Added

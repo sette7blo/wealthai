@@ -9,7 +9,9 @@ import { money, percent, shortDate } from '../shared/money.js'
 import { getOwnerView, type BusinessYear, type OwnerView } from '../shared/owner-api.js'
 import { openAdviser } from '../shared/adviser-api.js'
 import { updateAsset, type Asset } from '../shared/wealth-api.js'
-import { errorText } from './asset-sheets.js'
+import { errorText, field } from './asset-sheets.js'
+import { iconButton } from '../shared/page-chrome.js'
+import { openSheet } from '../shared/sheet.js'
 
 const SOURCES = { nasdaq: 'Nasdaq', tmx: 'TMX Money' }
 
@@ -63,69 +65,78 @@ function figuresBlock(view: OwnerView): HTMLElement {
       : `From ${SOURCES[f.source]}, current figures in ${c}.` }))
 }
 
-function estimateBlock(asset: Asset, view: OwnerView, onSaved: (asset: Asset) => void): HTMLElement {
-  const input = el('input', { class: 'input', type: 'number', step: 'any', min: 0, inputmode: 'decimal', value: asset.valueEstimate ?? '', placeholder: 'Per share' })
-  const save = el('button', { type: 'button', class: 'button button--small', text: 'Save' })
-  const status = el('span', { class: 'settings-status', role: 'status' })
-  save.addEventListener('click', async () => {
-    status.textContent = 'Saving...'
-    try {
-      onSaved(await updateAsset(asset.id, { valueEstimate: input.value === '' ? null : Number(input.value) }))
-    } catch (error) {
-      status.textContent = errorText(error)
-    }
-  })
-  const margin = view.marginOfSafety
-  const line = margin === null
-    ? 'Your own estimate of what one share is worth. Wealthai never makes one.'
-    : `${percent(Math.abs(margin))} ${margin >= 0 ? 'below' : 'above'} your value of ${money(asset.valueEstimate, asset.currency, { isPrice: true })}, set ${shortDate(asset.valueEstimateDate)}.`
-  return el('div', { class: 'owner-note' },
-    el('label', { class: 'field' }, el('span', { class: 'field-label', text: `Your value per share, ${asset.currency}` }),
-      el('span', { class: 'owner-inline' }, input, save), status),
-    el('p', { class: `field-hint${margin !== null && margin >= 0 ? ' margin-below' : ''}`, text: margin === null ? line : `The price is ${line}` }))
-}
+type Focus = 'thesis' | 'value'
 
-// The Adviser questions the saved reason against the business; with none
-// written yet, the button asks for one first.
-function thesisTest(asset: Asset, area: HTMLTextAreaElement, status: HTMLElement, held: boolean): HTMLElement {
-  const button = el('button', { type: 'button', class: 'button button--small', text: 'Test it with the Adviser' })
-  button.addEventListener('click', () => {
-    if (!asset.thesis?.trim()) {
-      status.textContent = `Write why you ${held ? 'own' : 'would buy'} it and save it first.`
-      area.focus()
-      return
-    }
-    if (area.value.trim() !== asset.thesis.trim()) {
-      status.textContent = 'Save your changes first, so the Adviser reads them.'
-      return
-    }
-    openAdviser({ focus: { kind: 'asset', id: asset.id }, thesis: true })
-  })
-  return button
-}
-
-// Held, the reason is why you own it and what would make you sell; watched
-// only, it is the case for buying, written before you buy.
-function thesisBlock(asset: Asset, onSaved: (asset: Asset) => void, adviser: boolean, held: boolean): HTMLElement {
+// Both of your notes in one sheet: the reason in your words and your value
+// per share. Emptying a field clears it.
+function openOwnerSheet(asset: Asset, held: boolean, focus: Focus, onSaved: (asset: Asset) => void): void {
   const placeholder = asset.kind === 'stock'
     ? `What the business does, why it will earn more in ten years, ${held ? 'what would make you sell' : 'what price you would pay'}.`
     : `What it is for in your portfolio, why you expect it to hold its value, ${held ? 'what would make you sell' : 'what price you would pay'}.`
-  const area = el('textarea', { class: 'textarea', rows: 4, maxlength: 2000, placeholder })
+  const area = el('textarea', { class: 'textarea', rows: 6, maxlength: 2000, placeholder })
   area.value = asset.thesis ?? ''
-  const save = el('button', { type: 'button', class: 'button button--small', text: 'Save' })
-  const status = el('span', { class: 'settings-status', role: 'status' })
-  save.addEventListener('click', async () => {
-    status.textContent = 'Saving...'
+  const value = el('input', { class: 'input', type: 'number', step: 'any', min: 0, inputmode: 'decimal', value: asset.valueEstimate ?? '', placeholder: 'Per share' })
+  const message = el('p', { class: 'field-error', role: 'alert' })
+  const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save', form: 'owner-notes' })
+  const form = el('form', { class: 'form-grid', id: 'owner-notes' },
+    field('In your words', area, held ? 'Shown again when you record a sale.' : 'Kept when you buy, and shown again when you sell.', true),
+    field(`Your value per share, ${asset.currency}`, value, 'Your own estimate of what one share is worth. Wealthai never makes one.', true),
+    el('div', { class: 'field--wide' }, message))
+  const dialog = openSheet({ title: held ? `Why you own ${asset.symbol}` : `Why you would buy ${asset.symbol}`, content: form, footer: [save] })
+  ;(focus === 'value' ? value : area).focus()
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault()
+    save.disabled = true
     try {
-      onSaved(await updateAsset(asset.id, { thesis: area.value }))
+      const saved = await updateAsset(asset.id, { thesis: area.value, valueEstimate: value.value === '' ? null : Number(value.value) })
+      dialog.close()
+      onSaved(saved)
     } catch (error) {
-      status.textContent = errorText(error)
+      message.textContent = errorText(error)
+      save.disabled = false
     }
   })
-  return el('div', { class: 'owner-note' },
-    el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'In your words' }), area),
-    el('div', { class: 'row' }, save, adviser && asset.kind === 'stock' ? thesisTest(asset, area, status, held) : '', status),
-    el('p', { class: 'field-hint', text: held ? 'Shown again when you record a sale.' : 'Kept when you buy, and shown again when you sell.' }))
+}
+
+// Your value per share against the price, or an invitation to set one.
+function estimateBlock(asset: Asset, view: OwnerView, edit: (focus: Focus) => void): HTMLElement {
+  const label = el('h3', { class: 'owner-label', text: `Your value per share, ${asset.currency}` })
+  if (asset.valueEstimate === null) {
+    const set = el('button', { type: 'button', class: 'button button--small', text: 'Set your value' })
+    set.addEventListener('click', () => edit('value'))
+    return el('div', { class: 'owner-note' }, label,
+      el('p', { class: 'field-hint', text: 'Your own estimate of what one share is worth, to set the price against. Wealthai never makes one.' }),
+      el('div', { class: 'row' }, set))
+  }
+  const margin = view.marginOfSafety
+  return el('div', { class: 'owner-note' }, label,
+    el('p', { class: 'owner-value' }, money(asset.valueEstimate, asset.currency, { isPrice: true })),
+    el('p', { class: `field-hint${margin !== null && margin >= 0 ? ' margin-below' : ''}`, text: [
+      margin === null ? '' : `The price is ${percent(Math.abs(margin))} ${margin >= 0 ? 'below' : 'above'} it. `,
+      asset.valueEstimateDate ? `Set ${shortDate(asset.valueEstimateDate)}.` : ''
+    ].join('').trim() }))
+}
+
+// Held, the reason is why you own it and what would make you sell; watched
+// only, it is the case for buying, written before you buy. The Adviser
+// questions a written reason against the business.
+function thesisBlock(asset: Asset, edit: (focus: Focus) => void, adviser: boolean, held: boolean): HTMLElement {
+  const label = el('h3', { class: 'owner-label', text: 'In your words' })
+  const thesis = asset.thesis?.trim()
+  if (!thesis) {
+    const write = el('button', { type: 'button', class: 'button button--small', text: held ? 'Write why you own it' : 'Write why you would buy it' })
+    write.addEventListener('click', () => edit('thesis'))
+    return el('div', { class: 'owner-note' }, label,
+      el('p', { class: 'field-hint', text: held
+        ? 'What the business does, why it will be worth more in ten years, and what would make you sell. Shown again when you record a sale.'
+        : 'The case for buying, written before you buy: kept when you buy, and shown again when you sell.' }),
+      el('div', { class: 'row' }, write))
+  }
+  const test = el('button', { type: 'button', class: 'button button--small', text: 'Test it with the Adviser' })
+  test.addEventListener('click', () => openAdviser({ focus: { kind: 'asset', id: asset.id }, thesis: true }))
+  return el('div', { class: 'owner-note' }, label,
+    el('p', { class: 'owner-thesis', text: thesis }),
+    adviser && asset.kind === 'stock' ? el('div', { class: 'row' }, test) : '')
 }
 
 // Two sections from one owner view: why you own it (the reason written,
@@ -139,8 +150,16 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
   const reasons = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: held ? 'Why you own it' : 'Why you would buy it' })), notes)
   const figures = el('div', { class: 'owner-body' })
   const business = asset.kind === 'stock' ? el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'The business' })), figures) : ''
+  const edit = (focus: Focus): void => openOwnerSheet(asset, held, focus, onSaved)
+  const head = reasons.querySelector('.panel-head')!
   getOwnerView(asset.id).then((view) => {
-    notes.replaceChildren(thesisBlock(asset, onSaved, options.adviser === true, held), estimateBlock(asset, view, onSaved))
+    // Once either is written, the pencil changes both.
+    if (asset.thesis?.trim() || asset.valueEstimate !== null) {
+      const pencil = iconButton('edit', held ? 'Edit why you own it' : 'Edit why you would buy it')
+      pencil.addEventListener('click', () => edit('thesis'))
+      head.append(pencil)
+    }
+    notes.replaceChildren(thesisBlock(asset, edit, options.adviser === true, held), estimateBlock(asset, view, edit))
     figures.replaceChildren(view.figures ? figuresBlock(view) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }))
   }, (error) => notes.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
   return { reasons, business }
