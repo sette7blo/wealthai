@@ -53,7 +53,7 @@ export function createMarketDataRoutes(service) {
     match = PRICE.exec(path)
     if (match) {
       if (req.method !== 'DELETE') return methodNotAllowed(res)
-      service.removePrice(Number(match[1]), match[2])
+      await service.removePrice(Number(match[1]), match[2])
       res.writeHead(204)
       res.end()
       return true

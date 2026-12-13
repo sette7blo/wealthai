@@ -35,7 +35,8 @@ export function createPriceRepository(db) {
       db.prepare('DELETE FROM price_history_starts WHERE asset_id = ?').run(assetId)
     })
   }
-  const remove = (assetId, date) => db.prepare('DELETE FROM prices WHERE asset_id = ? AND date = ?').run(assetId, date).changes > 0
+  // Only a close set by hand: a fetched one comes back with the next refresh.
+  const removeManual = (assetId, date) => db.prepare("DELETE FROM prices WHERE asset_id = ? AND date = ? AND source = 'manual'").run(assetId, date).changes > 0
 
-  return { upsert, firstDate, lastDate, latestTwo, history, allUntil, requestedFrom, setRequestedFrom, remove, removeAll }
+  return { upsert, firstDate, lastDate, latestTwo, history, allUntil, requestedFrom, setRequestedFrom, removeManual, removeAll }
 }

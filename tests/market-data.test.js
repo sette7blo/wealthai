@@ -45,6 +45,8 @@ test('a manual price wins over fetched ones and can be removed', () => withApp({
   assert.equal((await api('POST', `/api/assets/${asset.id}/prices`, { date: '2026-12-09', close: 5 })).status, 400)
   assert.equal((await api('POST', `/api/assets/${asset.id}/prices`, { close: -1 })).status, 400)
   assert.equal((await api('DELETE', `/api/assets/${asset.id}/prices/2026-12-08`)).status, 204)
+  // The source's close for that day is back, and it is not one to remove.
+  assert.deepEqual((await ok('GET', `/api/assets/${asset.id}/prices`)).prices, [{ date: '2026-12-08', close: 2, source: 'yahoo' }])
   assert.equal((await api('DELETE', `/api/assets/${asset.id}/prices/2026-12-08`)).status, 404)
 }))
 
