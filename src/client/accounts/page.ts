@@ -81,7 +81,7 @@ function card(account: AccountFigures, base: string, onEdit: () => void): HTMLEl
       el('span', { class: 'stat-label', text: 'Value' }),
       el('strong', { class: 'account-value-main' }, amount(account.value, account.currency)),
       account.currency !== base ? el('small', { class: 'muted account-base' }, amount(account.valueBase, base), ` in ${base}`) : null),
-    el('div', { class: `account-figures${account.trackCash ? ' account-figures--cash' : ''}` },
+    el('div', { class: 'account-figures' },
       account.trackCash ? el('div', {}, el('span', { class: 'stat-label', text: 'Cash' }), el('strong', { class: 'stat-value' }, amount(account.cash, account.currency, { toned: account.cash < 0 }))) : null,
       el('div', {}, el('span', { class: 'stat-label', text: 'Unrealized' }), el('strong', { class: 'stat-value' }, amount(account.unrealized, account.currency, { signed: true, toned: true }))),
       el('div', {}, el('span', { class: 'stat-label', text: 'Share' }), el('strong', { class: 'stat-value num', text: account.share === null ? 'Not counted' : percent(account.share) }))),
