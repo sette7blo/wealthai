@@ -6,7 +6,7 @@ import { benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
 import { infoButton, pct, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
-import { money, percent, privacyOn, shortDate, tone } from '../shared/money.js'
+import { money, percent, shortDate, tone } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { getProfile, getSummary, getYears, listAccounts, type Account, type Summary, type Years } from '../shared/wealth-api.js'
@@ -72,7 +72,7 @@ function emptyState(accounts: Account[]): HTMLElement {
 
 export function renderOverview(main: HTMLElement, context: PageContext): void {
   const body = el('div', { class: 'overview' }, loadingRegion('Loading the portfolio', 'overview', skeleton({ height: 120 }), skeleton({ height: 88 }), skeleton({ height: 260 })))
-  main.append(pageHeading(context, { title: 'Overview', eyebrow: privacyOn() ? 'Amounts hidden' : 'Portfolio' }), body)
+  main.append(pageHeading(context, { title: 'Overview' }), body)
   let account: number | null = scopedAccount(context)
 
   const load = (): void => {

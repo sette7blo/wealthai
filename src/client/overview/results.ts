@@ -6,7 +6,6 @@ import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { el } from '../shared/dom.js'
 import { amount, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
-import { privacyOn } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { getPeriods, listAccounts, type Account, type Periods } from '../shared/wealth-api.js'
@@ -91,7 +90,7 @@ export function renderResults(main: HTMLElement, context: PageContext): void {
   const exportButton = el('button', { type: 'button', class: 'button button--small', text: 'Export CSV', disabled: true })
   let current: Periods | null = null
   exportButton.addEventListener('click', () => { if (current) download(current) })
-  main.append(pageHeading(context, { title: 'Results', eyebrow: privacyOn() ? 'Amounts hidden' : 'Each year, for your tax return', back: { href: '/', label: 'Overview' }, actions: [exportButton] }), body)
+  main.append(pageHeading(context, { title: 'Results', eyebrow: 'Each year, for your tax return', back: { href: '/', label: 'Overview' }, actions: [exportButton] }), body)
 
   const url = (): string => {
     const params = new URLSearchParams()

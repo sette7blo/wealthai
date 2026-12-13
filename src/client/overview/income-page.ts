@@ -6,7 +6,7 @@ import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { el } from '../shared/dom.js'
 import { amount, infoButton, pct } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
-import { money, percent, privacyOn } from '../shared/money.js'
+import { money, percent } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { getDividendSuggestions, getIncomeCalendar, getIncomeSummary, type CalendarEntry, type IncomeSummary } from '../shared/income-api.js'
@@ -79,7 +79,7 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
     span: (context.query.get('span') === 'past' ? 'past' : 'upcoming') as Span
   }
   const body = el('div', { class: 'income' }, loadingRegion('Loading income', 'income', skeleton({ height: 260 }), skeleton({ height: 320 })))
-  main.append(pageHeading(context, { title: 'Income', eyebrow: privacyOn() ? 'Amounts hidden' : 'Dividends' }), body)
+  main.append(pageHeading(context, { title: 'Income' }), body)
 
   const url = (): string => {
     const params = new URLSearchParams()

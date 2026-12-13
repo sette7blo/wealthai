@@ -1,6 +1,7 @@
 import type { PageContext } from '../app/pages.js'
 import { el, icon } from './dom.js'
 import { ICONS, type IconName } from './icons.js'
+import { privacyOn } from './money.js'
 
 export interface PageHeadingOptions {
   title: string
@@ -11,13 +12,15 @@ export interface PageHeadingOptions {
 }
 
 // A page's title block. With `back`, the phone top bar shows the way back
-// and wide screens show it above the title.
+// and wide screens show it above the title. While amounts are hidden the
+// eyebrow says so on every page: on a phone the top bar has only the icon.
 export function pageHeading(context: PageContext, options: PageHeadingOptions): HTMLElement {
   context.setTitle(options.title)
   context.setBack(options.back ?? null)
+  const eyebrow = privacyOn() ? 'Amounts hidden' : options.eyebrow
   const title = el('div', { class: 'page-title-row' },
     el('div', { class: 'page-title' },
-      options.eyebrow ? el('p', { class: 'eyebrow', text: options.eyebrow }) : null,
+      eyebrow ? el('p', { class: 'eyebrow', text: eyebrow }) : null,
       el('h1', { text: options.title })),
     options.actions?.length ? el('div', { class: 'page-actions' }, ...options.actions) : null)
   return el('header', { class: 'page-heading' },
