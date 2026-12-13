@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.5.3] - 2026-12-13
+
 ### Added
 
 - Remove a price you set by hand from the asset page. The line under the price chart names each one, with its date, and removing it fetches the source's close for that day again.
@@ -152,7 +154,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.5.3...HEAD
+[v0.5.3]: https://github.com/sette7blo/wealthai/compare/v0.5.2...v0.5.3
 [v0.5.2]: https://github.com/sette7blo/wealthai/compare/v0.5.1...v0.5.2
 [v0.5.1]: https://github.com/sette7blo/wealthai/compare/v0.5.0...v0.5.1
 [v0.5.0]: https://github.com/sette7blo/wealthai/compare/v0.4.0...v0.5.0
