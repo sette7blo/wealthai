@@ -125,7 +125,7 @@ export function renderResults(main: HTMLElement, context: PageContext): void {
       body.replaceChildren(filters(accounts), warningsNote(data.warnings) ?? '',
         data.periods.length
           ? table(data)
-          : pageEmpty({ compact: true, title: 'Nothing in this range', description: 'Sales, dividends, interest and fees show here by the year they fall in.' }))
+          : pageEmpty({ compact: true, title: state.from || state.to ? 'Nothing in this range' : 'Nothing to report yet', description: 'Sales, dividends, interest and fees show here by the year they fall in.' }))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'The results could not be loaded.', load)))
   }
   load()
