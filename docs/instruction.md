@@ -622,6 +622,7 @@ to adding an account, then a first transaction.
 ### 10.2 Holdings (`/holdings`)
 
 The holdings table (9.1) under the account selector; sold positions on request.
+It leaves the day's change out: a holding's value is judged over years.
 A Yield column gives each paying holding's dividend yield (9.8); on a phone
 it sits under the weight. After the cash, how it's spread, behind a small
 switch, for the account chosen: Companies (9.14, offered when a fund has

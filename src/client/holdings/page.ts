@@ -32,7 +32,8 @@ function row(holding: Holding, base: string, navigate: (path: string) => void, c
     el('td', { class: 'num col-wide', text: money(holding.price, holding.asset.currency, { isPrice: true }) }),
     closed
       ? el('td', {}, amount(holding.realizedBase, base, { signed: true, toned: true }), el('span', { class: 'cell-sub', text: 'realized' }))
-      : el('td', {}, amount(holding.valueBase, base), el('span', { class: 'cell-sub' }, amount(holding.dayChangeBase, base, { signed: true, toned: true }))),
+      // The day's change is left out: years before days (instruction.md 10.2).
+      : el('td', {}, amount(holding.valueBase, base)),
     closed ? el('td', { class: 'num', text: '' }) : el('td', {}, amount(holding.unrealizedBase, base, { signed: true, toned: true }), el('span', { class: 'cell-sub' }, pct(unrealizedPct, { signed: true, toned: true }))),
     el('td', { class: 'num col-wide', text: paying ? percent(yields.get(holding.asset.id) ?? null) : '' }),
     // On a phone the yield column is hidden; the yield moves under the weight.

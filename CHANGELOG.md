@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+
+- Holdings no longer shows each holding's change since yesterday under its value. The Overview still shows the day's change with Chart first.
+
 ### Added
 
 - Sort the watchlist by your value, to see what trades furthest below it first; earnings yield stays the default. A price below your value is now in bold on the watchlist and the asset page, and one above it stays quiet. The green and red these lines asked for never showed.
