@@ -89,7 +89,9 @@ export function suggestions({ transactions, events, dismissed = new Set(), today
       if (amount < 0.01) continue
       found.push({
         accountId, assetId, exDate: event.exDate, payDate: event.payDate, date, units, perUnit,
-        currency: event.currency, amount, withheld: Math.round(amount * withheldShare * 100) / 100
+        currency: event.currency, amount, withheld: Math.round(amount * withheldShare * 100) / 100,
+        // Converted from the home listing's dividend: not what the broker paid.
+        estimated: event.source === 'home'
       })
     }
   }

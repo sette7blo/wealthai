@@ -58,6 +58,13 @@ test('suggestions skip covered, dismissed, unpaid and unheld ex-dates', () => {
   assert.deepEqual(found.map((entry) => [entry.exDate, entry.amount, entry.withheld]), [['2026-08-11', 2.5, 0.5]])
 })
 
+test('a dividend from the home listing is suggested as an estimate', () => {
+  const transactions = [{ account_id: 1, asset_id: 7, type: 'buy', date: '2026-01-05', quantity: 60, amount: 0, fee: 0 }]
+  const events = new Map([[7, [...quarterly(0.78, ['2026-07-31']), ...quarterly(0.23, ['2026-12-09'], 'home')]]])
+  const found = suggestions({ transactions, events, today: '2026-12-14' })
+  assert.deepEqual(found.map((entry) => [entry.exDate, entry.amount, entry.estimated]), [['2026-12-09', 13.8, true], ['2026-07-31', 46.8, false]])
+})
+
 test('source answers are read', () => {
   assert.deepEqual(eventSource({ provider: 'yahoo', kind: 'stock', provider_id: 'BBD-B.TO' }), { source: 'tmx', ticker: 'BBD.B' })
   assert.deepEqual(eventSource({ provider: 'yahoo', kind: 'stock', provider_id: 'AAPL' }), { source: 'nasdaq', ticker: 'AAPL' })

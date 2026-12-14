@@ -350,7 +350,10 @@ Dividends from market data (6), held against the ledger:
   days). Units x amount, in the dividend's currency, dated the pay date; the
   withheld tax is the account's last dividend of that asset's share. Nothing
   is added: recording opens the transaction sheet filled in; "Not received"
-  hides it for good (`dismissed_dividends`).
+  hides it for good (`dismissed_dividends`). A dividend taken from the home
+  listing (6) is marked estimated: "About" before its amount and "estimated
+  from the home listing" under it, as the depositary's fee and conversion
+  change what the broker pays.
 - Cadence: from the last three years of ex-dates, the median gap rounds to
   1, 2, 4 or 12 payments a year; the usual days from ex-date to payment are
   the median of known pay dates. An asset with no ex-date for one and a half

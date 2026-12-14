@@ -29,7 +29,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Fixed
 
-- ADRs such as Toyota (TM) and Lenovo (LNVGY) take what their US listing lacks from the company's home listing: Toyota's dividends since September 2025, missing from Yahoo's US history, and Lenovo's share count, so its earnings yield is known. Estimated amounts give way to the ADR's own once Yahoo has them.
+- ADRs such as Toyota (TM) and Lenovo (LNVGY) take what their US listing lacks from the company's home listing: Toyota's dividends since September 2025, missing from Yahoo's US history, and Lenovo's share count, so its earnings yield is known. Estimated amounts give way to the ADR's own once Yahoo has them. A dividend to record from one of these says it is an estimate, as the depositary's fee and conversion change what is paid.
 
 - Per-share figures of a TSX company with more than one class of shares count all of them: Bombardier's earnings per share were 12% too high from its class B shares alone.
 
