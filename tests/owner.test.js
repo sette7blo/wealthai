@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { createFinancialsProvider, parseNasdaqFinancials, parseNasdaqMarketValue, parseNasdaqShares, parseTmxQuote, parseYahooFinancials, thousands } from '../src/server/market-data/financials.js'
+import { createFinancialsProvider, withOneTimeItems, parseNasdaqFinancials, parseNasdaqMarketValue, parseNasdaqShares, parseTmxQuote, parseYahooFinancials, thousands } from '../src/server/market-data/financials.js'
 import { businessYears, currentFigures, marginOfSafety } from '../src/server/portfolio/owner.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
@@ -223,13 +223,39 @@ test('the provider takes years from Yahoo when Nasdaq or TMX have none, never it
   const lnvgy = await createFinancialsProvider(adr.fetchImpl).lookup({ ...mfc, provider_id: 'LNVGY' })
   assert.deepEqual(lnvgy.current, {})
 
-  // Nasdaq's years stay first: Yahoo is not asked.
+  // Nasdaq's years stay first; Yahoo gives only their one-time items, and
+  // failing, leaves them as they are.
   const nasdaqYears = { data: { incomeStatementTable: { headers: { value1: 'Period Ending:', value2: '12/31/2025' }, rows: [{ value1: 'Net Income', value2: '$100' }] } } }
-  const first = routedFetch([[/financials/, nasdaqYears], [/summary/, { data: { summaryData: { MarketCap: { value: '2,000' } } } }], [/yahoo/, YAHOO_TRZ]])
+  const yahooUsd = { timeseries: { result: [series('annualNetIncomeCommonStockholders', [point('2025-12-31', 2e5, 'USD')]), series('annualNormalizedIncome', [point('2025-12-31', 1.5e5, 'USD')])] } }
+  const first = routedFetch([[/financials/, nasdaqYears], [/summary/, { data: { summaryData: { MarketCap: { value: '2,000' } } } }], [/yahoo/, yahooUsd]])
   const amzn = await createFinancialsProvider(first.fetchImpl).lookup({ ...mfc, provider_id: 'AMZN' })
   assert.equal(amzn.source, 'nasdaq')
   assert.deepEqual(amzn.current, { marketValue: 2000 })
-  assert.ok(!first.asked.some((url) => /yahoo/.test(url)))
+  assert.deepEqual(amzn.years[0].figures, { netIncome: 100000, normalizedIncome: 50000 })
+  const yahooDown = routedFetch([[/financials/, nasdaqYears], [/summary/, { data: { summaryData: { MarketCap: { value: '2,000' } } } }], [/yahoo/, () => new Response('', { status: 429 })]])
+  assert.deepEqual((await createFinancialsProvider(yahooDown.fetchImpl).lookup({ ...mfc, provider_id: 'AMZN' })).years[0].figures, { netIncome: 100000 })
+})
+
+test('one-time items join Nasdaq years by fiscal year, converted by the revenue ratio', () => {
+  // Toyota-like: Nasdaq in USD, Yahoo in yen at 150 to the dollar.
+  const nasdaq = [
+    { periodEnd: '2026-03-31', figures: { revenue: 300, netIncome: 25 } },
+    { periodEnd: '2025-03-31', figures: { revenue: 320, netIncome: 32 } },
+    { periodEnd: '2024-03-31', figures: { netIncome: 30 } }
+  ]
+  const yahoo = { currency: 'JPY', years: [
+    { periodEnd: '2026-03-31', figures: { revenue: 45000, netIncome: 3750, normalizedIncome: 3300 } },
+    { periodEnd: '2025-02-28', figures: { revenue: 48000, netIncome: 4800 } },
+    { periodEnd: '2024-03-31', figures: { revenue: 45000, netIncome: 4500, normalizedIncome: 4400 } }
+  ] }
+  const [latest, before, oldest] = withOneTimeItems(nasdaq, yahoo)
+  assert.ok(close(latest.figures.normalizedIncome, 22))
+  // No normalized income that year, or no revenue to convert by: unchanged.
+  assert.equal(before.figures.normalizedIncome, undefined)
+  assert.equal(oldest.figures.normalizedIncome, undefined)
+  // A fiscal year two months off is another year.
+  assert.equal(withOneTimeItems([{ periodEnd: '2025-12-31', figures: { netIncome: 10 } }], { currency: 'USD', years: [{ periodEnd: '2025-10-31', figures: { netIncome: 9, normalizedIncome: 5 } }] })[0].figures.normalizedIncome, undefined)
+  assert.equal(withOneTimeItems(nasdaq, null), nasdaq)
 })
 
 test('years from Yahoo show with the share count from TMX', () => {

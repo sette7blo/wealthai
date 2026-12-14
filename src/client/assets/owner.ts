@@ -63,7 +63,7 @@ function figuresBlock(view: OwnerView): HTMLElement {
         info: 'Your share of this company\'s yearly profit, whether it pays it to you or keeps it. What it keeps should grow the business, and your shares with it.' }] : [])
     ]),
     el('p', { class: 'field-hint', text: f.years.length
-      ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${now.epsWithoutOneTimeItems ? 'Earnings per share leave out one-time items. ' : ''}${shareCountNote(f.currentSource, now.shares)}`
+      ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${now.epsWithoutOneTimeItems ? `Earnings per share leave out one-time items${f.source === 'yahoo' ? '' : ', as Yahoo Finance counts them'}. ` : ''}${shareCountNote(f.currentSource, now.shares)}`
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
 }
 
