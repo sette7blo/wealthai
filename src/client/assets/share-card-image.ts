@@ -10,6 +10,37 @@ export const CARD_HEIGHT = 608
 const X = 72
 const INNER = W - X * 2
 
+interface Stat { label: string, value: string, sub?: string }
+
+// A row of figures in equal columns under a rule. The value size steps down
+// from `max` until the widest value leaves a gap to the next column.
+function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: number, subColor: string, rule = true): void {
+  if (!stats.length) return
+  const column = INNER / stats.length
+  const room = column - 32
+  let size = max
+  const widest = (): number => {
+    g.font = font(700, size)
+    return Math.max(...stats.map((stat) => g.measureText(stat.value).width))
+  }
+  while (size > 20 && widest() > room) size -= 2
+  if (rule) {
+    g.fillStyle = C.border
+    g.fillRect(X, top - 36, INNER, 2)
+  }
+  stats.forEach((stat, i) => {
+    const x = X + i * column
+    g.font = font(500, 20)
+    text(g, fitText(g, stat.label, room), x, top, { font: font(500, 20), color: C.muted })
+    g.font = font(700, size)
+    text(g, fitText(g, stat.value, room), x, top + size + 10, { font: font(700, size) })
+    if (stat.sub) {
+      g.font = font(600, 20)
+      text(g, fitText(g, stat.sub, room), x, top + size + 42, { font: font(600, 20), color: subColor })
+    }
+  })
+}
+
 async function mark(g: CanvasRenderingContext2D, logo: string | null, symbol: string, x: number, y: number, size: number): Promise<void> {
   g.save()
   g.beginPath()
@@ -66,25 +97,25 @@ export async function assetCardImage(content: CardContent, logo: string | null):
   }
 
   // The price, your value against it, then the facts.
-  const stats: Array<{ label: string, value: string, sub?: string }> = []
-  if (content.price) stats.push({ label: 'Price', value: content.price })
-  if (content.value) stats.push({ label: 'My value', value: content.value, sub: content.margin ? `price ${content.margin.gap} ${content.margin.below ? 'below' : 'above'}` : undefined })
-  stats.push(...content.facts)
-  if (stats.length) {
-    // Without your words, the figures take the middle of the card, larger.
-    const top = content.thesis ? Math.max(y, 400) : 290
-    const size = content.thesis ? 32 : 44
-    const column = INNER / stats.length
-    g.fillStyle = C.border
-    g.fillRect(X, top - 36, INNER, 2)
-    stats.forEach((stat, i) => {
-      const x = X + i * column
-      g.font = font(500, 20)
-      text(g, fitText(g, stat.label, column - 16), x, top, { font: font(500, 20), color: C.muted })
-      g.font = font(700, size)
-      text(g, fitText(g, stat.value, column - 16), x, top + size + 10, { font: font(700, size) })
-      if (stat.sub) text(g, stat.sub, x, top + size + 42, { font: font(600, 20), color: content.margin?.below ? C.text : C.muted })
-    })
+  const own: Stat[] = []
+  if (content.price) own.push({ label: 'Price', value: content.price })
+  if (content.value) own.push({ label: 'My value', value: content.value, sub: content.margin ? `price ${content.margin.gap} ${content.margin.below ? 'below' : 'above'}` : undefined })
+  const subColor = content.margin?.below ? C.text : C.muted
+  if (content.thesis) {
+    // Under your words, one row of every figure.
+    // The last facts give way until "price X% below" fits its column.
+    const top = Math.max(y, 400)
+    const row: Stat[] = [...own, ...content.facts]
+    g.font = font(600, 20)
+    const subWidth = Math.max(0, ...row.map((stat) => (stat.sub ? g.measureText(stat.sub).width : 0)))
+    while (row.length > own.length + 1 && subWidth > INNER / row.length - 32) row.pop()
+    statRow(g, row, top, 32, subColor)
+  } else if (own.length && content.facts.length) {
+    // Without your words, the price and your value lead, the facts below.
+    statRow(g, own, 250, 56, subColor)
+    statRow(g, content.facts, 410, 36, subColor, false)
+  } else {
+    statRow(g, [...own, ...content.facts], 290, 48, subColor)
   }
 
   // When, from where, and what it is not.
