@@ -140,6 +140,23 @@ export function parseNasdaqShares(answer) {
   return marketValue && Number.isFinite(close) && close > 0 ? Math.round(marketValue / close) : null
 }
 
+// Nasdaq does not split out one-time items: each year takes Yahoo's (its net
+// income less its normalized income) for the fiscal year ending within a
+// month, converted by the year's revenue ratio when Yahoo's currency differs
+// (Toyota's are in yen). Nasdaq's other figures are kept as they are.
+const MONTH_MS = 31 * 86_400_000
+export function withOneTimeItems(years, yahoo) {
+  if (!yahoo) return years
+  return years.map((year) => {
+    const twin = yahoo.years.find((other) => Math.abs(Date.parse(other.periodEnd) - Date.parse(year.periodEnd)) <= MONTH_MS)?.figures
+    const { netIncome, revenue } = year.figures
+    if (!twin || !Number.isFinite(netIncome) || !Number.isFinite(twin.netIncome) || !Number.isFinite(twin.normalizedIncome)) return year
+    const rate = yahoo.currency === 'USD' ? 1 : revenue > 0 && twin.revenue > 0 ? revenue / twin.revenue : null
+    if (rate === null) return year
+    return { ...year, figures: { ...year.figures, normalizedIncome: netIncome - (twin.netIncome - twin.normalizedIncome) * rate } }
+  })
+}
+
 export function createFinancialsProvider(fetchImpl = fetch) {
   async function yahooYears(asset) {
     const end = Math.floor(Date.now() / 1000) + 86_400
@@ -172,7 +189,8 @@ export function createFinancialsProvider(fetchImpl = fetch) {
     const summary = () => fetchJson(fetchImpl, NASDAQ, `https://api.nasdaq.com/api/quote/${ticker}/summary?assetclass=stocks`, AGENT)
     if (years.length) {
       const marketValue = parseNasdaqMarketValue(await summary())
-      return { source: 'nasdaq', currency: 'USD', years, current: marketValue ? { marketValue } : {} }
+      const yahoo = await yahooYears(asset).catch(() => null)
+      return { source: 'nasdaq', currency: 'USD', years: withOneTimeItems(years, yahoo), current: marketValue ? { marketValue } : {} }
     }
     const yahoo = await yahooYears(asset)
     if (!yahoo) return null

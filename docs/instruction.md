@@ -403,7 +403,9 @@ score or a verdict:
   count is TMX's, or the market value over the price for US listings;
   earnings per share is TMX's, or the last year's net income over the shares,
   without one-time items (a gain on debt, a write-off) when Yahoo gives that
-  figure. The years table then shows it under net income, and the figures'
+  figure. For Nasdaq's years, Yahoo's one-time items of the fiscal year ending
+  within a month are taken off Nasdaq's net income, converted by the year's
+  revenue ratio when Yahoo reports in another currency (Toyota, in yen). The years table then shows it under net income, and the figures'
   note says per-share earnings leave one-time items out.
   Price to earnings, earnings yield (earnings per share over the price),
   owner earnings yield, price to book (unknown when equity is not above

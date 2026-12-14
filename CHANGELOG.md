@@ -19,6 +19,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 - Earnings per share and earnings yield leave out one-time items for stocks with yearly figures from Yahoo Finance, which shows the year's income without them under net income. Transat's gain on its debt in 2025 no longer shows as a 352% earnings yield on a business that lost money.
 
+- US stocks with figures from Nasdaq leave out one-time items too, as Yahoo Finance counts them, so the watchlist compares every stock on the same basis.
+
 ### Changed
 
 - Why you own it reads as you wrote it: the reason as text and your value per share as a figure, changed from one sheet through the edit button in the panel's heading. While either is empty, the panel says what goes there, with a button to write it.
