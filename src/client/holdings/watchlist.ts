@@ -32,9 +32,9 @@ function checklistCell(row: WatchRow): HTMLElement {
   if (!list) return el('td', { class: 'num', text: '' })
   const unknown = list.tests.filter((test) => test.passed === null).length
   const title = list.tests.map((test) => `${test.passed === true ? 'Yes' : test.passed === false ? 'No' : 'Unknown'}: ${CHECK_LABELS[test.key]}`).join('\n')
-  return el('td', { class: 'num', title },
-    el('span', { text: `${list.passed} of ${list.tests.length}` }),
-    unknown ? el('span', { class: 'cell-sub', text: `${unknown} unknown` }) : '')
+  return el('td', { class: 'num', title, 'aria-label': `${list.passed} of ${list.tests.length} tests passed` },
+    el('span', { text: `${list.passed}/${list.tests.length}` }),
+    unknown ? el('span', { class: 'cell-sub check-sub', text: `${unknown} unknown` }) : '')
 }
 
 // By your value: the deepest discount first, then above it, then no value
@@ -116,7 +116,7 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
             el('thead', {}, el('tr', {},
               el('th', { scope: 'col', text: 'Asset' }),
               el('th', { scope: 'col', text: 'Price' }),
-              el('th', { scope: 'col', text: 'Checklist', title: 'How many of seven tests of the business and its price it passes; hover a row for each test' }),
+              el('th', { scope: 'col', text: 'Passed', title: 'How many of seven tests of the business and its price it passes; hover a row for each test' }),
               el('th', { scope: 'col', text: 'Earnings yield', title: 'A year of earnings per share over the price: what the business earns for each dollar you would pay' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Return on equity' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Yield', title: 'Dividend yield: the last 12 months of dividends per unit over the price' }),

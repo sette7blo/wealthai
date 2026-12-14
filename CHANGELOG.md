@@ -21,7 +21,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 - US stocks with figures from Nasdaq leave out one-time items too, as Yahoo Finance counts them, so the watchlist compares every stock on the same basis.
 
-- The watchlist ranks businesses by a checklist of seven tests: earnings and owner earnings yields above a 10-year Treasury, debt below equity, return on equity of 15% or more, profitable every year, revenue growing, and more shares bought back than issued. It shows "5 of 7" on each row, each result on the asset's page, and sorts by it first; earnings yield and your value remain as sorts.
+- The watchlist ranks businesses by a checklist of seven tests: earnings and owner earnings yields above a 10-year Treasury, debt below equity, return on equity of 15% or more, profitable every year, revenue growing, and more shares bought back than issued. It shows how many pass, such as 5/7, on each row, each result on the asset's page, and sorts by it first; earnings yield and your value remain as sorts.
 
 ### Changed
 

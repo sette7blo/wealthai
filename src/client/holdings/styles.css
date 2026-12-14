@@ -13,5 +13,6 @@
   .holdings-table th, .holdings-table td { padding-left: 4px; padding-right: 4px; }
   .holdings-table th:last-child, .holdings-table td:last-child { padding-right: 0; }
   .holdings-panel { padding: 4px 8px 4px 12px; }
+  .watch-table .check-sub { display: none; }
 }
 .holdings-cash tbody tr { cursor: default; }

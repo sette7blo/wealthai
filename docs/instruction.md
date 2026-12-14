@@ -793,8 +793,8 @@ the total. Earnings dates are on each asset's page and the watchlist.
 
 ### 10.9 Watchlist (`/watchlist`)
 
-The watchlist (9.11): each asset with its price, its checklist ("5 of 7",
-with how many are unknown; each test's result on hover) and the earnings
+The watchlist (9.11): each asset with its price, its checklist (Passed "5/7",
+with how many are unknown on wide screens; each test's result on hover) and the earnings
 yield with P/E ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
 price has under it how far it is below or above (your value on hover), below
