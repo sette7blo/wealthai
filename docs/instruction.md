@@ -138,6 +138,15 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   Nasdaq-listed shares only). Once a week, when a US stock is held or watched, four
   weeks of Nasdaq's daily earnings calendar give US earnings dates. Other
   listings get no pay dates or earnings; their next dividend is estimated.
+  An ADR (a US listing of a company based in another country, such as
+  Toyota's TM) whose Yahoo history lacks dividends gets them from its home
+  listing (7203.T), once a month with the company figures: found through
+  Yahoo's search by the same name on an exchange of that country, with the
+  shares per receipt the ratio of the two prices in dollars, rounded to a
+  whole number within 5%. Each home dividend times that ratio, converted on
+  its ex-date, fills an ex-date with no ADR dividend within 20 days; it is
+  marked `home` and gives way to the ADR's own once Yahoo has it. Amounts are
+  gross, before the depositary's fee.
   An exchange's amount wins over Yahoo's for the same ex-date. Both exchange
   sources are the APIs behind their websites, not published services: asked
   rarely, and their failure leaves only the Yahoo history.
@@ -154,8 +163,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   reporting currency, so Bombardier's are in USD; shares bought back are the
   common stock's; plus net income without one-time items), keyless and unofficial like its prices. Its share count is
   then TMX's, or Nasdaq's market value over its last close, never Yahoo's (an
-  ADR's price is for a bundle of the shares Yahoo counts); without one,
-  per-share figures are left out. Per-share figures then come from the last
+  ADR's price is for a bundle of the shares Yahoo counts); for an ADR with
+  neither, the home listing's ordinary shares over the shares per receipt
+  (Lenovo: 20); without one, per-share figures are left out. Per-share figures then come from the last
   fiscal year, as for US listings. A Yahoo failure leaves TMX's current
   figures. A fetch replaces what was known; a listing with none is not asked
   again for a month.

@@ -29,7 +29,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   const dividends = createDividendRepository(db)
   const financials = createFinancialsRepository(db)
   const fundSplits = createFundSplitRepository(db)
-  const { refreshEvents, refreshUsEarnings, refreshFinancials, refreshEtfSplits } = createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause: (ms) => pause(ms), pauseMs })
+  const { refreshEvents, refreshUsEarnings, refreshFinancials, refreshEtfSplits } = createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause: (ms) => pause(ms), pauseMs, fxTable: () => fxTable() })
   let running = null
   let fxCache = null
   let fxKey = null

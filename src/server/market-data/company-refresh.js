@@ -3,6 +3,7 @@
 // instruction.md 6.
 import { eventSource } from './events.js'
 import { isoDate } from './fetch-json.js'
+import { isForeignReceipt, missingDividends } from './home-listing.js'
 
 // Upcoming dividends and earnings are asked for at most once a week per asset;
 // US earnings dates come from four weeks of Nasdaq's daily calendar.
@@ -15,7 +16,7 @@ const FINANCIAL_DAYS = 30
 const SPLIT_DAYS = 7
 export const SPLITS_KEY = 'marketData.etfSplits'
 
-export function createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause, pauseMs }) {
+export function createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause, pauseMs, fxTable = () => null }) {
   // Followed: held at some point, or on the watchlist.
   async function refreshEvents(assetIds, followed, errors) {
     if (!providers.events) return
@@ -68,12 +69,31 @@ export function createCompanyRefresh({ providers, listAssets, dividends, financi
       if (checked && Date.parse(today()) - Date.parse(checked) < FINANCIAL_DAYS * 86_400_000) continue
       try {
         const found = await providers.financials.lookup(asset)
+        const home = await homeListing(asset)
+        // Without a Nasdaq or TMX share count, an ADR's is its company's shares
+        // over the shares per receipt.
+        if (found && home?.shares && !found.current?.shares && !found.current?.marketValue) {
+          found.current = { ...found.current, shares: home.shares, sharesPerReceipt: home.ratio }
+          found.currentSource = 'yahoo'
+        }
         if (found) financials.replace(asset.id, found, today())
         else financials.setChecked(asset.id, today())
       } catch (error) {
         errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })
       }
     }
+  }
+
+  // An ADR's home listing, with the dividends its own history lacks. A
+  // failure leaves what is known.
+  async function homeListing(asset) {
+    if (!providers.homeListing || !isForeignReceipt(asset)) return null
+    const home = await providers.homeListing.lookup(asset).catch(() => null)
+    const fx = fxTable()
+    if (!home || !fx) return home
+    const own = dividends.allDividends().filter((row) => Number(row.asset_id) === Number(asset.id) && row.source !== 'home').map((row) => row.ex_date)
+    dividends.replaceHome(asset.id, missingDividends(home.dividends.filter((row) => row.exDate <= today()), own, fx.convert, asset.currency))
+    return home
   }
 
   // Followed TSX ETFs' splits, weekly. A refresh of named assets (one just

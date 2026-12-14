@@ -26,10 +26,12 @@ export function quiet(run) {
 // earningsDays: { '2026-12-10': ['AAPL'] }; financials: { AAPL: { source, currency, years, current } }
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52])
 // etfs: TMX's getETFs entries by ticker: { VFV: { sectors: [{ name, percent }], regions } }
-export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, etfs = {}, fail = new Set(), calls = [] } = {}) {
+// homes: an ADR's home listing: { TM: { symbol, ratio, shares, dividends } }
+export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, etfs = {}, homes = {}, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
     AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
+    TM: { name: 'Toyota Motor Corporation', kind: 'stock', currency: 'USD' },
     'MFC.TO': { name: 'Manulife Financial', kind: 'stock', currency: 'CAD' },
     'VFV.TO': { name: 'Vanguard S&P 500 Index ETF', kind: 'etf', currency: 'CAD' },
     'HHIS.TO': { name: 'Harvest Diversified High Income Shares ETF', kind: 'etf', currency: 'CAD' },
@@ -77,6 +79,13 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividend
         calls.push({ source: 'financials', id: asset.provider_id })
         if (fail.has('financials')) throw Object.assign(new Error('Nasdaq: could not be reached'), { statusCode: 502 })
         return financials[asset.provider_id] ?? null
+      }
+    },
+    homeListing: {
+      lookup: async (asset) => {
+        calls.push({ source: 'home', id: asset.provider_id })
+        if (fail.has('home')) throw Object.assign(new Error('Yahoo Finance: too many requests'), { statusCode: 502 })
+        return homes[asset.provider_id] ?? null
       }
     },
     events: {
