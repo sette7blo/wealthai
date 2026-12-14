@@ -146,6 +146,15 @@ const YAHOO_TRZ = { timeseries: { result: [
   { meta: { type: ['annualTotalAssets'] } }
 ] } }
 
+test('a TSX share count covers every class of shares', () => {
+  const quote = (extra) => parseTmxQuote({ data: { getQuoteBySymbol: { shareOutStanding: 88150138, currency: 'USD', ...extra } } }).figures.shares
+  assert.equal(quote({ totalSharesOutStanding: 99175145 }), 99175145)
+  // A total below the class's (an older count) or none leaves the class's.
+  assert.equal(quote({ totalSharesOutStanding: 88000000 }), 88150138)
+  assert.equal(quote({ totalSharesOutStanding: null }), 88150138)
+  assert.equal(quote({}), 88150138)
+})
+
 test('Yahoo yearly figures are read in one currency, and Nasdaq gives a share count', () => {
   const read = parseYahooFinancials(YAHOO_TRZ)
   assert.equal(read.currency, 'CAD')

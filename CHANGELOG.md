@@ -25,6 +25,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Fixed
 
+- Per-share figures of a TSX company with more than one class of shares count all of them: Bombardier's earnings per share were 12% too high from its class B shares alone.
+
 - The owner's figures no longer mislead after a one-time gain or loss: return on equity and net margin leave it out like earnings per share (BCE's 2025 return on equity is about 14%, not 27%). A fiscal year with only a buyback figure is no longer shown, and price to book is unknown for a company whose equity is below zero instead of a negative multiple.
 
 ## [v0.5.3] - 2026-12-13
