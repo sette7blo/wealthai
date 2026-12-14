@@ -54,6 +54,8 @@ export function currentFigures({ source, years = [], current = {} }, price) {
   return {
     source,
     shares,
+    // An ADR's: its company's shares over this many per receipt.
+    sharesPerReceipt: current.sharesPerReceipt ?? null,
     eps,
     epsWithoutOneTimeItems: eps !== null && (current.eps ?? null) === null && latest.normalizedIncome !== null,
     ownerEarningsPerShare,

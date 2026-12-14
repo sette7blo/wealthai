@@ -26,6 +26,7 @@ export const FIGURE_SOURCES: Record<FigureSource, string> = { nasdaq: 'Nasdaq', 
 export interface CurrentFigures {
   source: FigureSource
   shares: number | null
+  sharesPerReceipt: number | null
   eps: number | null
   epsWithoutOneTimeItems: boolean
   ownerEarningsPerShare: number | null

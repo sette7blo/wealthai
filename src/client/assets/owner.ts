@@ -63,12 +63,13 @@ function figuresBlock(view: OwnerView): HTMLElement {
         info: 'Your share of this company\'s yearly profit, whether it pays it to you or keeps it. What it keeps should grow the business, and your shares with it.' }] : [])
     ]),
     el('p', { class: 'field-hint', text: f.years.length
-      ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${now.epsWithoutOneTimeItems ? `Earnings per share leave out one-time items${f.source === 'yahoo' ? '' : ', as Yahoo Finance counts them'}. ` : ''}${shareCountNote(f.currentSource, now.shares)}`
+      ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${now.epsWithoutOneTimeItems ? `Earnings per share leave out one-time items${f.source === 'yahoo' ? '' : ', as Yahoo Finance counts them'}. ` : ''}${shareCountNote(f.currentSource, now.shares, now.sharesPerReceipt)}`
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
 }
 
-function shareCountNote(source: FigureSource, shares: number | null): string {
+function shareCountNote(source: FigureSource, shares: number | null, perReceipt: number | null): string {
   if (shares === null) return 'No share count is known, so per-share figures are left out.'
+  if (perReceipt !== null) return `Per-share figures are per receipt: Yahoo Finance's count of the company's shares, ${perReceipt >= 1 ? `${perReceipt} to a receipt` : `${Math.round(1 / perReceipt)} receipts to a share`}.`
   if (source === 'tmx') return 'Per-share figures use TMX Money\'s share count.'
   return `Per-share figures use the share count implied by ${FIGURE_SOURCES[source]}'s market value today.`
 }

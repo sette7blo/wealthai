@@ -8,13 +8,29 @@ export function createDividendRepository(db) {
     const statement = db.prepare(`
       INSERT INTO dividend_events (asset_id, ex_date, amount, currency, pay_date, source) VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT (asset_id, ex_date) DO UPDATE SET
-        amount = CASE WHEN excluded.source != 'yahoo' OR dividend_events.source = 'yahoo' THEN excluded.amount ELSE dividend_events.amount END,
-        currency = CASE WHEN excluded.source != 'yahoo' OR dividend_events.source = 'yahoo' THEN excluded.currency ELSE dividend_events.currency END,
-        source = CASE WHEN excluded.source != 'yahoo' THEN excluded.source ELSE dividend_events.source END,
+        amount = CASE WHEN excluded.source != 'yahoo' OR dividend_events.source IN ('yahoo', 'home') THEN excluded.amount ELSE dividend_events.amount END,
+        currency = CASE WHEN excluded.source != 'yahoo' OR dividend_events.source IN ('yahoo', 'home') THEN excluded.currency ELSE dividend_events.currency END,
+        source = CASE WHEN excluded.source != 'yahoo' OR dividend_events.source = 'home' THEN excluded.source ELSE dividend_events.source END,
         pay_date = COALESCE(excluded.pay_date, dividend_events.pay_date)
     `)
-    inTransaction(db, () => { for (const row of rows) statement.run(assetId, row.exDate, row.amount, row.currency, row.payDate ?? null, source) })
+    inTransaction(db, () => {
+      for (const row of rows) statement.run(assetId, row.exDate, row.amount, row.currency, row.payDate ?? null, source)
+      // An ADR's dividend estimated from its home listing gives way to the
+      // ADR's own once that is known (instruction.md 6).
+      if (source !== 'home') db.prepare(`
+        DELETE FROM dividend_events WHERE asset_id = ? AND source = 'home' AND EXISTS (
+          SELECT 1 FROM dividend_events own WHERE own.asset_id = dividend_events.asset_id AND own.source != 'home'
+            AND ABS(julianday(own.ex_date) - julianday(dividend_events.ex_date)) <= 20)
+      `).run(assetId)
+    })
   }
+
+  // The estimates from a home listing are replaced as a whole.
+  const replaceHome = (assetId, rows) => inTransaction(db, () => {
+    db.prepare("DELETE FROM dividend_events WHERE asset_id = ? AND source = 'home'").run(assetId)
+    const statement = db.prepare("INSERT OR IGNORE INTO dividend_events (asset_id, ex_date, amount, currency, pay_date, source) VALUES (?, ?, ?, ?, NULL, 'home')")
+    for (const row of rows) statement.run(assetId, row.exDate, row.amount, row.currency)
+  })
 
   // Upcoming earnings dates are replaced on each lookup; past ones stay.
   function setEarnings(assetId, dates, source, today) {
@@ -38,5 +54,5 @@ export function createDividendRepository(db) {
   const allDividends = () => db.prepare('SELECT asset_id, ex_date, amount, currency, pay_date, source FROM dividend_events ORDER BY asset_id, ex_date').all()
   const allEarnings = () => db.prepare('SELECT asset_id, date, source FROM earnings_dates ORDER BY asset_id, date').all()
 
-  return { upsert, setEarnings, checkedAt, setChecked, requestedFrom, setRequestedFrom, allDividends, allEarnings }
+  return { upsert, replaceHome, setEarnings, checkedAt, setChecked, requestedFrom, setRequestedFrom, allDividends, allEarnings }
 }
