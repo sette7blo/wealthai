@@ -50,6 +50,8 @@ export interface OwnerView {
   marginOfSafety: number | null
   thesis: string | null
   lookThrough: { units: number, earnings: number | null, earningsBase: number | null } | null
+  checklist: Checklist | null
+  bondYield: { date: string, value: number } | null
 }
 
 export interface LookThrough {
@@ -86,6 +88,20 @@ export interface WatchRow {
   priceEarnings: number | null
   dividendYield: number | null
   nextEarnings: string | null
+  checklist: Checklist | null
 }
 
 export const getWatchlist = async (): Promise<WatchRow[]> => (await request<{ rows: WatchRow[] }>('/api/portfolio/watchlist')).rows
+
+// Seven tests of a business and its price; passed is null when unknown.
+export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'lowDebt' | 'returnOnEquity' | 'profitable' | 'revenueGrowing' | 'buyback'
+export interface Checklist { passed: number, tests: Array<{ key: CheckKey, passed: boolean | null }> }
+export const CHECK_LABELS: Record<CheckKey, string> = {
+  earningsYield: 'Earns more than a 10-year Treasury pays',
+  ownerEarningsYield: 'Owner earnings beat a 10-year Treasury',
+  lowDebt: 'Debt below equity',
+  returnOnEquity: 'Return on equity of 15% or more',
+  profitable: 'Profitable every year',
+  revenueGrowing: 'Revenue growing',
+  buyback: 'More shares bought back than issued'
+}

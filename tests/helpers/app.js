@@ -27,7 +27,8 @@ export function quiet(run) {
 export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52])
 // etfs: TMX's getETFs entries by ticker: { VFV: { sectors: [{ name, percent }], regions } }
 // homes: an ADR's home listing: { TM: { symbol, ratio, shares, dividends } }
-export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, etfs = {}, homes = {}, fail = new Set(), calls = [] } = {}) {
+// bond: the 10-year Treasury yield { date, value }; without it, no provider.
+export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, etfs = {}, homes = {}, bond = null, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
     AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
@@ -106,6 +107,11 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividend
         return new Map(Object.entries(etfs).map(([ticker, entry]) => [ticker, parseTmxEtf(entry)]).filter(([, split]) => split))
       }
     },
+    ...(bond ? { bondYield: { latest: async () => {
+      calls.push({ source: 'bond' })
+      if (fail.has('bond')) throw Object.assign(new Error('Yahoo Finance: too many requests'), { statusCode: 502 })
+      return bond
+    } } } : {}),
     fx: {
       series: async (from) => {
         calls.push({ source: 'fx', from })

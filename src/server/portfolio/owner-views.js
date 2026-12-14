@@ -1,9 +1,10 @@
 // The owner's view and look-through earnings, over the portfolio's holdings
 // and the company figures from market data. instruction.md 9.10.
 import { httpError } from '../shared/http.js'
+import { checklist } from './checklist.js'
 import { businessYears, currentFigures, marginOfSafety } from './owner.js'
 
-export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), today = () => new Date().toISOString().slice(0, 10) }) {
+export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), bondYield = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
   // A held stock's per-share figures, at today's price in the figures'
   // currency, and the owner's share of its earnings. instruction.md 9.10.
   function shareOfEarnings(holding, figures, fx, currency) {
@@ -26,6 +27,8 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       currency: result.currency,
       asset,
       price,
+      bondYield: bondYield(),
+      checklist: figures ? checklist(businessYears(figures.years), share.now, bondYield()?.value ?? null) : null,
       figures: figures && {
         source: figures.source,
         currentSource: figures.currentSource ?? figures.source,
@@ -115,6 +118,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     const earnings = earningsDates()
     const prices = quotes()
     const fx = fxTable()
+    const bond = bondYield()
     const day = today()
     const yearAgo = new Date(Date.parse(`${day}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10)
     const rows = assetRows().map(toAsset).filter((asset) => asset.watched).map((asset) => {
@@ -138,13 +142,16 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         returnOnEquity: now?.returnOnEquity ?? null,
         priceEarnings: now?.priceEarnings ?? null,
         dividendYield: paid.length && perUnit !== null && price ? perUnit / price : null,
-        nextEarnings: (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null
+        nextEarnings: (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null,
+        checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null) : null
       }
     })
-    // What the business earns for its price, most first (a loss after every
-    // profit); without company figures (funds, coins), by symbol, last.
-    rows.sort((a, b) => (b.earningsYield ?? -Infinity) - (a.earningsYield ?? -Infinity) || a.asset.symbol.localeCompare(b.asset.symbol))
-    return { rows }
+    // Most tests passed first, then what the business earns for its price (a
+    // loss after every profit); without company figures (funds, coins), by
+    // symbol, last.
+    rows.sort((a, b) => (b.checklist?.passed ?? -1) - (a.checklist?.passed ?? -1) ||
+      (b.earningsYield ?? -Infinity) - (a.earningsYield ?? -Infinity) || a.asset.symbol.localeCompare(b.asset.symbol))
+    return { rows, bondYield: bond }
   }
 
   return { ownerView, lookThrough, watchlist }

@@ -6,7 +6,7 @@ import { el } from '../shared/dom.js'
 import { amount, pct } from '../shared/figures.js'
 import { factList } from './fact-list.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { FIGURE_SOURCES, getOwnerView, type BusinessYear, type FigureSource, type OwnerView } from '../shared/owner-api.js'
+import { CHECK_LABELS, FIGURE_SOURCES, getOwnerView, type BusinessYear, type FigureSource, type OwnerView } from '../shared/owner-api.js'
 import { openAdviser } from '../shared/adviser-api.js'
 import { updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
@@ -44,6 +44,7 @@ function figuresBlock(view: OwnerView): HTMLElement {
   const c = f.currency
   return el('div', { class: 'owner-figures' },
     f.years.length ? yearsTable(f.years, c) : '',
+    checklistBlock(view),
     factList([
       { label: 'Earnings per share', value: money(now.eps, c, { isPrice: true }), sub: now.priceEarnings ? `the price is ${now.priceEarnings.toFixed(1)} times this` : now.epsWithoutOneTimeItems ? 'before one-time items' : null,
         info: `The company's yearly profit divided by its shares${now.epsWithoutOneTimeItems ? ', leaving out one-time gains and losses such as a gain on debt' : ''}. The price over it (the P/E) is how many years of today's profit the price pays for.` },
@@ -65,6 +66,22 @@ function figuresBlock(view: OwnerView): HTMLElement {
     el('p', { class: 'field-hint', text: f.years.length
       ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${now.epsWithoutOneTimeItems ? `Earnings per share leave out one-time items${f.source === 'yahoo' ? '' : ', as Yahoo Finance counts them'}. ` : ''}${shareCountNote(f.currentSource, now.shares, now.sharesPerReceipt)}`
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
+}
+
+// The seven tests, each passed, failed or unknown, with the bond yield they
+// were set against. Facts, not a verdict: no colour for good or bad.
+function checklistBlock(view: OwnerView): HTMLElement | string {
+  const list = view.checklist
+  if (!list) return ''
+  const word = (passed: boolean | null): string => (passed === true ? 'Yes' : passed === false ? 'No' : 'Unknown')
+  return el('div', { class: 'owner-checklist' },
+    el('h3', { class: 'owner-label', text: `Checklist: ${list.passed} of ${list.tests.length}` }),
+    el('ul', {}, ...list.tests.map((test) => el('li', {},
+      el('span', { class: `check-result${test.passed === null ? ' check-result--unknown' : ''}`, text: word(test.passed) }),
+      el('span', { text: CHECK_LABELS[test.key] })))),
+    el('p', { class: 'field-hint', text: view.bondYield
+      ? `The 10-year Treasury yields ${percent(view.bondYield.value)} (${shortDate(view.bondYield.date)}). The yearly tests use the years above, without one-time items; an unknown test does not count.`
+      : 'The 10-year Treasury yield is not known yet, so the first two tests are unknown. The yearly tests use the years above, without one-time items.' }))
 }
 
 function shareCountNote(source: FigureSource, shares: number | null, perReceipt: number | null): string {
