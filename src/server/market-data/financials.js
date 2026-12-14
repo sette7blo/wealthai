@@ -81,11 +81,13 @@ export function parseTmxQuote(answer) {
 
 // Yahoo series -> field. Revenue is the total, else the operating revenue.
 // Shares issued less bought is the common stock's, else all capital stock's
-// (Transat's 2025 "repurchase" was not of its common shares).
+// (Transat's 2025 "repurchase" was not of its common shares). Normalized
+// income is net income without unusual items such as a gain on debt.
 const YAHOO_TYPES = {
   annualTotalRevenue: 'totalRevenue',
   annualOperatingRevenue: 'operatingRevenue',
   annualNetIncomeCommonStockholders: 'netIncome',
+  annualNormalizedIncome: 'normalizedIncome',
   annualStockholdersEquity: 'equity',
   annualLongTermDebt: 'longTermDebt',
   annualCurrentDebt: 'shortTermDebt',

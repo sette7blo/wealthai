@@ -8,6 +8,8 @@
 // - Bought back: shares bought less shares issued, from the cash flow.
 // - US figures give no share count: it is the market value over the price,
 //   and earnings per share the last year's net income over it.
+// - Earnings per share leave out one-time items (a gain on debt, a write-off)
+//   when the source gives income without them; only Yahoo does.
 // - Look-through earnings (1990-91 letters): units held times earnings per
 //   share, paid out or not.
 
@@ -22,6 +24,7 @@ export function businessYears(years = []) {
       periodEnd,
       revenue: f.revenue ?? null,
       netIncome: f.netIncome ?? null,
+      normalizedIncome: f.normalizedIncome ?? null,
       equity: f.equity ?? null,
       debt: f.longTermDebt === undefined && f.shortTermDebt === undefined ? null : debt,
       operatingCashFlow: f.operatingCashFlow ?? null,
@@ -39,12 +42,14 @@ export function businessYears(years = []) {
 export function currentFigures({ source, years = [], current = {} }, price) {
   const latest = businessYears(years)[0] ?? null
   const shares = current.shares ?? (current.marketValue && price ? current.marketValue / price : null)
-  const eps = current.eps ?? (latest?.netIncome !== null && latest && shares ? latest.netIncome / shares : null)
+  const earnings = latest?.normalizedIncome ?? latest?.netIncome ?? null
+  const eps = current.eps ?? (earnings !== null && shares ? earnings / shares : null)
   const ownerEarningsPerShare = latest?.ownerEarnings !== null && latest && shares ? latest.ownerEarnings / shares : null
   return {
     source,
     shares,
     eps,
+    epsWithoutOneTimeItems: eps !== null && (current.eps ?? null) === null && latest.normalizedIncome !== null,
     ownerEarningsPerShare,
     priceEarnings: current.priceEarnings ?? (eps && eps > 0 && price ? price / eps : null),
     earningsYield: eps !== null && price ? eps / price : null,

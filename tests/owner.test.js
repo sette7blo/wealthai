@@ -48,6 +48,7 @@ test('ratios, owner earnings and per-share figures are hand-checked', () => {
   const now = currentFigures(US, 20)
   assert.ok(close(now.shares, 100) && close(now.eps, 1) && close(now.ownerEarningsPerShare, 1))
   assert.ok(close(now.priceEarnings, 20) && close(now.earningsYield, 0.05) && close(now.priceToBook, 4))
+  assert.equal(now.epsWithoutOneTimeItems, false)
   assert.ok(close(marginOfSafety(25, 20), 0.2))
   assert.ok(close(marginOfSafety(16, 20), -0.25))
   assert.equal(marginOfSafety(null, 20), null)
@@ -135,6 +136,7 @@ const series = (type, points) => ({ meta: { type: [type] }, timestamp: points.ma
 const YAHOO_TRZ = { timeseries: { result: [
   series('annualOperatingRevenue', [point('2024-10-31', 3.28e9), point('2025-10-31', 3.40e9)]),
   series('annualNetIncomeCommonStockholders', [point('2024-10-31', -1.2e8), point('2025-10-31', 2.42e8)]),
+  series('annualNormalizedIncome', [point('2025-10-31', -9.6e7)]),
   series('annualStockholdersEquity', [point('2024-10-31', -8.89e8), point('2025-10-31', -6.45055e8), null]),
   series('annualLongTermDebt', [point('2025-10-31', 1.37e9)]),
   series('annualCapitalExpenditure', [point('2025-10-31', -7e7)]),
@@ -148,7 +150,7 @@ test('Yahoo yearly figures are read in one currency, and Nasdaq gives a share co
   const read = parseYahooFinancials(YAHOO_TRZ)
   assert.equal(read.currency, 'CAD')
   assert.deepEqual(read.years.map((year) => year.periodEnd), ['2024-10-31', '2025-10-31'])
-  assert.deepEqual(read.years[1].figures, { netIncome: 2.42e8, equity: -6.45055e8, longTermDebt: 1.37e9, capitalExpenditures: -7e7, revenue: 3.40e9, stockIssuedOrBought: -3e6 })
+  assert.deepEqual(read.years[1].figures, { netIncome: 2.42e8, normalizedIncome: -9.6e7, equity: -6.45055e8, longTermDebt: 1.37e9, capitalExpenditures: -7e7, revenue: 3.40e9, stockIssuedOrBought: -3e6 })
   // The total revenue wins over the operating one when both are given.
   const both = parseYahooFinancials({ timeseries: { result: [series('annualOperatingRevenue', [point('2025-12-31', 5)]), series('annualTotalRevenue', [point('2025-12-31', 7)])] } })
   assert.equal(both.years[0].figures.revenue, 7)
@@ -235,4 +237,28 @@ test('years from Yahoo show with the share count from TMX', () => {
     assert.equal(view.figures.current.shares, 100)
     assert.ok(close(view.figures.current.eps, 1))
   })
+})
+
+test('earnings per share leave out one-time items when the year gives income without them', () => {
+  // Transat-like: 242 reported with a one-time gain, -96 without it, 100 shares at 2.
+  const years = [
+    { periodEnd: '2024-10-31', figures: { netIncome: -120, normalizedIncome: -110 } },
+    { periodEnd: '2025-10-31', figures: { netIncome: 242, normalizedIncome: -96, equity: -645 } }
+  ]
+  const [latest] = businessYears(years)
+  assert.equal(latest.netIncome, 242)
+  assert.equal(latest.normalizedIncome, -96)
+  const now = currentFigures({ source: 'yahoo', years, current: { shares: 100 } }, 2)
+  assert.ok(close(now.eps, -0.96) && close(now.earningsYield, -0.48))
+  assert.equal(now.priceEarnings, null)
+  assert.equal(now.epsWithoutOneTimeItems, true)
+  // Without it, reported net income as before; a source's own figure wins.
+  const reported = currentFigures({ source: 'yahoo', years: [{ periodEnd: '2025-10-31', figures: { netIncome: 242 } }], current: { shares: 100 } }, 2)
+  assert.ok(close(reported.eps, 2.42))
+  assert.equal(reported.epsWithoutOneTimeItems, false)
+  const tmx = currentFigures({ source: 'tmx', years, current: { shares: 100, eps: -5.5 } }, 2)
+  assert.equal(tmx.eps, -5.5)
+  assert.equal(tmx.epsWithoutOneTimeItems, false)
+  // No share count: no earnings per share, so nothing is said about it.
+  assert.equal(currentFigures({ source: 'yahoo', years, current: {} }, 2).epsWithoutOneTimeItems, false)
 })
