@@ -17,8 +17,12 @@ export interface BusinessYear {
   debtToEquity: number | null
 }
 
+export type FigureSource = 'nasdaq' | 'tmx' | 'yahoo'
+
+export const FIGURE_SOURCES: Record<FigureSource, string> = { nasdaq: 'Nasdaq', tmx: 'TMX Money', yahoo: 'Yahoo Finance' }
+
 export interface CurrentFigures {
-  source: 'nasdaq' | 'tmx'
+  source: FigureSource
   shares: number | null
   eps: number | null
   ownerEarningsPerShare: number | null
@@ -35,7 +39,8 @@ export interface OwnerView {
   currency: string
   asset: Asset
   price: number | null
-  figures: { source: 'nasdaq' | 'tmx', currency: string, price: number | null, years: BusinessYear[], current: CurrentFigures } | null
+  // currentSource: where the share count and current figures come from.
+  figures: { source: FigureSource, currentSource: FigureSource, currency: string, price: number | null, years: BusinessYear[], current: CurrentFigures } | null
   valueEstimate: number | null
   valueEstimateDate: string | null
   marginOfSafety: number | null

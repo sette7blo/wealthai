@@ -3,12 +3,13 @@ import { inTransaction } from '../transaction.js'
 
 export function createFinancialsRepository(db) {
   // A fetch replaces everything known about the asset.
-  function replace(assetId, { source, currency, years, current }, checkedAt) {
+  // Current figures may come from another source than the years.
+  function replace(assetId, { source, currency, years, current, currentSource }, checkedAt) {
     inTransaction(db, () => {
       db.prepare('DELETE FROM asset_financials WHERE asset_id = ?').run(assetId)
       const insert = db.prepare('INSERT INTO asset_financials (asset_id, period_end, field, value, currency, source) VALUES (?, ?, ?, ?, ?, ?)')
       for (const year of years) for (const [field, value] of Object.entries(year.figures)) insert.run(assetId, year.periodEnd, field, value, currency, source)
-      for (const [field, value] of Object.entries(current ?? {})) insert.run(assetId, 'current', field, value, currency, source)
+      for (const [field, value] of Object.entries(current ?? {})) insert.run(assetId, 'current', field, value, currency, currentSource ?? source)
       setChecked(assetId, checkedAt)
     })
   }

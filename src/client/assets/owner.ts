@@ -6,14 +6,12 @@ import { el } from '../shared/dom.js'
 import { amount, pct } from '../shared/figures.js'
 import { factList } from './fact-list.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { getOwnerView, type BusinessYear, type OwnerView } from '../shared/owner-api.js'
+import { FIGURE_SOURCES, getOwnerView, type BusinessYear, type FigureSource, type OwnerView } from '../shared/owner-api.js'
 import { openAdviser } from '../shared/adviser-api.js'
 import { updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
 import { iconButton } from '../shared/page-chrome.js'
 import { openSheet } from '../shared/sheet.js'
-
-const SOURCES = { nasdaq: 'Nasdaq', tmx: 'TMX Money' }
 
 // Company figures are public: they stay visible in privacy mode.
 const big = (value: number | null, currency: string): string => money(value, currency, { compact: true, isPrice: true })
@@ -61,8 +59,14 @@ function figuresBlock(view: OwnerView): HTMLElement {
         info: 'Your share of this company\'s yearly profit, whether it pays it to you or keeps it. What it keeps should grow the business, and your shares with it.' }] : [])
     ]),
     el('p', { class: 'field-hint', text: f.years.length
-      ? `From ${SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. Per-share figures use the share count implied by today's market value.`
-      : `From ${SOURCES[f.source]}, current figures in ${c}.` }))
+      ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${shareCountNote(f.currentSource, now.shares)}`
+      : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
+}
+
+function shareCountNote(source: FigureSource, shares: number | null): string {
+  if (shares === null) return 'No share count is known, so per-share figures are left out.'
+  if (source === 'tmx') return 'Per-share figures use TMX Money\'s share count.'
+  return `Per-share figures use the share count implied by ${FIGURE_SOURCES[source]}'s market value today.`
 }
 
 type Focus = 'thesis' | 'value'

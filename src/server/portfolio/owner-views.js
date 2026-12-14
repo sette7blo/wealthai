@@ -28,6 +28,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       price,
       figures: figures && {
         source: figures.source,
+        currentSource: figures.currentSource ?? figures.source,
         currency: figures.currency,
         price: share.price,
         years: businessYears(figures.years),

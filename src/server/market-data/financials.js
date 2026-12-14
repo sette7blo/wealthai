@@ -4,6 +4,11 @@
 //   statement, balance sheet and cash flow, in thousands of dollars; its
 //   quote summary gives the market value, from which the share count follows.
 // - TSX listings: TMX Money's quote, current figures only.
+// - Either one, when it has no years: Yahoo Finance's fundamentals timeseries
+//   (the unofficial host of the prices), up to four fiscal years in the
+//   company's reporting currency. The share count comes from TMX, or from
+//   Nasdaq's market value over its last close, never from Yahoo: an ADR's
+//   price is for a bundle of the shares Yahoo counts.
 // - Anything else: nothing.
 import { eventSource } from './events.js'
 import { fetchJson, sourceError } from './fetch-json.js'
@@ -11,6 +16,8 @@ import { fetchJson, sourceError } from './fetch-json.js'
 const AGENT = { 'User-Agent': 'wealthai (self-hosted portfolio tracker)' }
 const NASDAQ = 'Nasdaq'
 const TMX = 'TMX Money'
+const YAHOO = 'Yahoo Finance'
+const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 // Row label -> field; amounts are in thousands.
 const ROWS = {
@@ -72,8 +79,71 @@ export function parseTmxQuote(answer) {
   return { currency: /^[A-Z]{3}$/.test(quote.currency ?? '') ? quote.currency : null, figures }
 }
 
+// Yahoo series -> field. Revenue is the total, else the operating revenue.
+// Shares issued less bought is the common stock's, else all capital stock's
+// (Transat's 2025 "repurchase" was not of its common shares).
+const YAHOO_TYPES = {
+  annualTotalRevenue: 'totalRevenue',
+  annualOperatingRevenue: 'operatingRevenue',
+  annualNetIncomeCommonStockholders: 'netIncome',
+  annualStockholdersEquity: 'equity',
+  annualLongTermDebt: 'longTermDebt',
+  annualCurrentDebt: 'shortTermDebt',
+  annualTotalAssets: 'totalAssets',
+  annualOperatingCashFlow: 'operatingCashFlow',
+  annualCapitalExpenditure: 'capitalExpenditures',
+  annualNetCommonStockIssuance: 'netCommonIssued',
+  annualIssuanceOfCapitalStock: 'stockIssued',
+  annualRepurchaseOfCapitalStock: 'stockBought'
+}
+
+// { currency, years: [{ periodEnd, figures }] } or null. Figures in more than
+// one currency are not used.
+export function parseYahooFinancials(answer) {
+  const years = new Map()
+  const currencies = new Set()
+  for (const series of answer?.timeseries?.result ?? []) {
+    const type = series?.meta?.type?.[0]
+    const field = YAHOO_TYPES[type]
+    if (!field) continue
+    for (const point of series[type] ?? []) {
+      const value = point?.reportedValue?.raw
+      if (point?.periodType !== '12M' || !DATE.test(point.asOfDate ?? '') || !Number.isFinite(value)) continue
+      if (/^[A-Z]{3}$/.test(point.currencyCode ?? '')) currencies.add(point.currencyCode)
+      if (!years.has(point.asOfDate)) years.set(point.asOfDate, {})
+      years.get(point.asOfDate)[field] = value
+    }
+  }
+  if (currencies.size !== 1) return null
+  const result = [...years.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([periodEnd, raw]) => {
+    const { totalRevenue, operatingRevenue, netCommonIssued, stockIssued, stockBought, ...figures } = raw
+    const revenue = totalRevenue ?? operatingRevenue
+    if (revenue !== undefined) figures.revenue = revenue
+    if (netCommonIssued !== undefined) figures.stockIssuedOrBought = netCommonIssued
+    else if (stockIssued !== undefined || stockBought !== undefined) figures.stockIssuedOrBought = (stockIssued ?? 0) + (stockBought ?? 0)
+    return { periodEnd, figures }
+  }).filter((year) => Object.keys(year.figures).length)
+  return result.length ? { currency: [...currencies][0], years: result } : null
+}
+
+// Shares from Nasdaq's summary: the market value over the last close, both in
+// the listing's currency, so the count holds whatever the figures' currency.
+export function parseNasdaqShares(answer) {
+  const marketValue = parseNasdaqMarketValue(answer)
+  const close = Number(String(answer?.data?.summaryData?.PreviousClose?.value ?? '').replace(/[,$\s]/g, ''))
+  return marketValue && Number.isFinite(close) && close > 0 ? Math.round(marketValue / close) : null
+}
+
 export function createFinancialsProvider(fetchImpl = fetch) {
-  // { source, currency, years: [{ periodEnd, figures }], current: figures }
+  async function yahooYears(asset) {
+    const end = Math.floor(Date.now() / 1000) + 86_400
+    const start = end - 6 * 366 * 86_400
+    const url = `https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(asset.provider_id)}?type=${Object.keys(YAHOO_TYPES).join(',')}&period1=${start}&period2=${end}`
+    return parseYahooFinancials(await fetchJson(fetchImpl, YAHOO, url))
+  }
+
+  // { source, currency, years: [{ periodEnd, figures }], current: figures,
+  // currentSource when the current figures come from elsewhere }
   async function lookup(asset) {
     const where = eventSource(asset)
     if (!where || asset.kind !== 'stock') return null
@@ -82,13 +152,27 @@ export function createFinancialsProvider(fetchImpl = fetch) {
       const answer = await fetchJson(fetchImpl, TMX, 'https://app-money.tmx.com/graphql', { ...AGENT, 'Content-Type': 'application/json' }, { method: 'POST', body: JSON.stringify({ query }) })
       if (Array.isArray(answer?.errors) && answer.errors.length && !answer.data) throw sourceError(TMX, 'did not understand the request')
       const quote = parseTmxQuote(answer)
+      // Years from Yahoo with TMX's share count; without them, TMX's current
+      // figures as they are. A Yahoo failure is tried again next month.
+      const yahoo = await yahooYears(asset).catch(() => null)
+      if (yahoo) {
+        const shares = quote?.figures.shares
+        return { source: 'yahoo', currency: yahoo.currency, years: yahoo.years, current: shares ? { shares } : {}, currentSource: 'tmx' }
+      }
       return quote ? { source: 'tmx', currency: quote.currency ?? asset.currency, years: [], current: quote.figures } : null
     }
     const ticker = encodeURIComponent(where.ticker)
     const years = parseNasdaqFinancials(await fetchJson(fetchImpl, NASDAQ, `https://api.nasdaq.com/api/company/${ticker}/financials?frequency=1`, AGENT))
-    if (!years.length) return null
-    const marketValue = parseNasdaqMarketValue(await fetchJson(fetchImpl, NASDAQ, `https://api.nasdaq.com/api/quote/${ticker}/summary?assetclass=stocks`, AGENT))
-    return { source: 'nasdaq', currency: 'USD', years, current: marketValue ? { marketValue } : {} }
+    const summary = () => fetchJson(fetchImpl, NASDAQ, `https://api.nasdaq.com/api/quote/${ticker}/summary?assetclass=stocks`, AGENT)
+    if (years.length) {
+      const marketValue = parseNasdaqMarketValue(await summary())
+      return { source: 'nasdaq', currency: 'USD', years, current: marketValue ? { marketValue } : {} }
+    }
+    const yahoo = await yahooYears(asset)
+    if (!yahoo) return null
+    // No share count is better than a wrong one: per-share figures are left out.
+    const shares = parseNasdaqShares(await summary().catch(() => null))
+    return { source: 'yahoo', currency: yahoo.currency, years: yahoo.years, current: shares ? { shares } : {}, currentSource: 'nasdaq' }
   }
   return { lookup }
 }
