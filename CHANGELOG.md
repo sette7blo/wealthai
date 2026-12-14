@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.6.0] - 2026-12-14
+
 ### Added
 
 - Share an asset, watched or owned, as an image card for X: why you would buy it or own it in your words, the price against your value, and a few facts about the business or fund. Your words and your value can be left out, and the post text is ready with the cashtag or your own. Nothing about your money is on it.
@@ -25,6 +27,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- `GET /api/portfolio/watchlist` answers `{ rows, bondYield }` instead of a list, with each row's checklist; an agent reading it takes `rows`.
 - Why you own it reads as you wrote it: the reason as text and your value per share as a figure, changed from one sheet through the edit button in the panel's heading. While either is empty, the panel says what goes there, with a button to write it.
 
 ### Fixed
@@ -178,7 +181,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.6.0...HEAD
+[v0.6.0]: https://github.com/sette7blo/wealthai/compare/v0.5.3...v0.6.0
 [v0.5.3]: https://github.com/sette7blo/wealthai/compare/v0.5.2...v0.5.3
 [v0.5.2]: https://github.com/sette7blo/wealthai/compare/v0.5.1...v0.5.2
 [v0.5.1]: https://github.com/sette7blo/wealthai/compare/v0.5.0...v0.5.1

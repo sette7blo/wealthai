@@ -28,9 +28,9 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** `v0.5.3` (2026-12-13).
+**Released:** `v0.6.0` (2026-12-14).
 
-**Next:** `v0.6.0`: #8 (asset news), #9 (reports and share cards), #10 (alerts), all `needs-spec`, the UX pass on every page done (v0.5.1, v0.5.2).
+**Next:** `v0.7.0`: #9 (reports and the yearly letter) first, then #8 (asset news) and #10 (alerts), all `needs-spec`.
 
 ## Sequence
 
@@ -41,7 +41,8 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 | `v0.3.0` | GICS sector names, suggested dividends and an income calendar with yield and earnings dates, the yearly comparison with the S&P 500 and a long view, the owner's view (business figures, look-through earnings, value estimate, thesis), a watchlist | released |
 | `v0.4.0` | The Adviser: an AI chat over the read-only services that thinks like Buffett, with page focus and kept conversations; test my thesis; ETF sector and country from fact sheets | released |
 | `v0.5.0` | The UX pass in Buffett's spirit (Overview, Holdings, asset page, Income, watchlist by earnings yield), the S&P 500 with dividends as benchmark, accounts in totals, cash conversion, dividends by what was received, a fund's MER, the chart share image | released |
-| `v0.6.0` | Asset news, generated reports (PDF or share card), a yearly letter to the owner, price and allocation alerts | next |
+| `v0.6.0` | Why you own it as text, a share card of an asset, yearly figures from Yahoo for every TSX listing, earnings without one-time items, ADR dividends and share count from the home listing, the watchlist checklist of seven tests | released |
+| `v0.7.0` | Generated reports (PDF or share card), a yearly letter to the owner, asset news, price and allocation alerts | next |
 | later | SEC EDGAR history with an optional contact email | waiting |
 
 ## Product principles
@@ -51,8 +52,9 @@ businesses, not a trader. Long periods come before today's move; a business is
 judged by its earnings, return on equity, debt and owner earnings; value is the
 owner's own estimate, with a margin of safety; the reason for owning something
 is written down; costs and trading are kept in view; an S&P 500 index fund is
-the honest yardstick. Wealthai shows facts and the owner's notes. It never
-scores, predicts or tells anyone to buy or sell.
+the honest yardstick. Wealthai shows facts and the owner's notes, and which of
+the owner's tests a business passes. It never predicts or tells anyone to buy
+or sell.
 
 ## Standing constraints
 
