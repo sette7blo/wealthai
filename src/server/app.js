@@ -14,7 +14,7 @@ import { createTransactionService } from './transactions/service.js'
 import { createTransactionRoutes } from './transactions/routes.js'
 import { createMarketDataService } from './market-data/service.js'
 import { createMarketDataRoutes } from './market-data/routes.js'
-import { createYahooProvider } from './market-data/yahoo.js'
+import { createBondYieldProvider, createYahooProvider } from './market-data/yahoo.js'
 import { createCoinGeckoProvider } from './market-data/coingecko.js'
 import { createFrankfurterProvider } from './market-data/frankfurter.js'
 import { createProfileProvider } from './market-data/profiles.js'
@@ -44,6 +44,7 @@ export function defaultProviders(config, fetchImpl = fetch) {
   const coingecko = createCoinGeckoProvider(fetchImpl, { apiKey: config.marketData.coingeckoApiKey })
   return {
     yahoo: createYahooProvider(fetchImpl),
+    bondYield: createBondYieldProvider(fetchImpl),
     coingecko,
     fx: createFrankfurterProvider(fetchImpl),
     profile: createProfileProvider(fetchImpl),
@@ -139,6 +140,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     dividendEvents: () => marketDataService.dividendEvents(),
     companyFigures: () => marketDataService.companyFigures(),
     earningsDates: () => marketDataService.earningsDates(),
+    bondYield: () => marketDataService.bondYield(),
     breakdowns: () => breakdownService.allBreakdowns()
   })
   const incomeService = createIncomeService(db, {

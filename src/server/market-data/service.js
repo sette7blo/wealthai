@@ -15,6 +15,7 @@ import { createCompanyRefresh, EARNINGS_KEY } from './company-refresh.js'
 import { createFxTable } from './fx.js'
 
 const STATUS_KEY = 'marketData.lastRun'
+export const BOND_KEY = 'marketData.bondYield'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const SOURCES = new Set(['yahoo', 'coingecko'])
 // How far back each source's history reaches for an asset page: five years
@@ -194,6 +195,23 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     return map
   }
 
+  // Once a day; a failure keeps the last known yield.
+  async function refreshBondYield(errors) {
+    if (!providers.bondYield) return
+    if (settings.getMany([BOND_KEY])[BOND_KEY]?.checked === today()) return
+    try {
+      settings.setMany([[BOND_KEY, { ...(await providers.bondYield.latest()), checked: today() }]])
+    } catch (error) {
+      errors.push({ assetId: null, symbol: '10-year Treasury', message: error.message })
+    }
+  }
+
+  // { date, value } as a fraction, or null.
+  function bondYield() {
+    const known = settings.getMany([BOND_KEY])[BOND_KEY]
+    return Number.isFinite(known?.value) ? { date: known.date, value: known.value } : null
+  }
+
   async function run(assetIds) {
     const startedAt = new Date().toISOString()
     const errors = []
@@ -213,6 +231,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     await refreshFinancials(assetIds, followed, errors)
     await refreshEtfSplits(assetIds, followed, errors)
     if (!assetIds) await refreshUsEarnings(followed, errors)
+    if (!assetIds) await refreshBondYield(errors)
     const status = { startedAt, finishedAt: new Date().toISOString(), assets: assets.length, updated, errors }
     if (!assetIds) settings.setMany([[STATUS_KEY, status]])
     return status
@@ -312,5 +331,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   // asset id -> a TSX ETF's split from the market, with why it is not used.
   const marketSplits = () => fundSplits.all()
 
-  return { refresh, follow, reprice, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures, marketSplits }
+  return { refresh, follow, reprice, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures, marketSplits, bondYield }
 }

@@ -7,7 +7,7 @@ import { errorText } from '../assets/asset-sheets.js'
 import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { getWatchlist, type WatchRow } from '../shared/owner-api.js'
+import { CHECK_LABELS, getWatchlist, type WatchRow } from '../shared/owner-api.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { segmented } from '../shared/sheet.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
@@ -15,9 +15,27 @@ import { getProfile, updateAsset } from '../shared/wealth-api.js'
 
 const times = (value: number | null): string => (value === null ? '' : `${value.toFixed(1)}x earnings`)
 
-type Sort = 'yield' | 'value'
-const SORTS: Array<[Sort, string]> = [['yield', 'Earnings yield'], ['value', 'Your value']]
-let sort: Sort = 'yield'
+type Sort = 'checklist' | 'yield' | 'value'
+let sort: Sort = 'checklist'
+
+// By earnings yield, most first; a loss after every profit, then none (in
+// the server's order).
+export function byYield(rows: WatchRow[]): WatchRow[] {
+  return rows.map((row, index) => ({ row, index }))
+    .sort((a, b) => (b.row.earningsYield ?? -Infinity) - (a.row.earningsYield ?? -Infinity) || a.index - b.index)
+    .map(({ row }) => row)
+}
+
+// How many of the seven tests pass, and each test's result on hover.
+function checklistCell(row: WatchRow): HTMLElement {
+  const list = row.checklist
+  if (!list) return el('td', { class: 'num', text: '' })
+  const unknown = list.tests.filter((test) => test.passed === null).length
+  const title = list.tests.map((test) => `${test.passed === true ? 'Yes' : test.passed === false ? 'No' : 'Unknown'}: ${CHECK_LABELS[test.key]}`).join('\n')
+  return el('td', { class: 'num', title },
+    el('span', { text: `${list.passed} of ${list.tests.length}` }),
+    unknown ? el('span', { class: 'cell-sub', text: `${unknown} unknown` }) : '')
+}
 
 // By your value: the deepest discount first, then above it, then no value
 // set (in the earnings yield order the server gave).
@@ -51,6 +69,7 @@ function row(entry: WatchRow, navigate: (path: string) => void): HTMLElement {
       el('span', { class: 'watch-symbol' }, el('a', { href, text: entry.asset.symbol }), entry.held ? el('span', { class: 'kind-badge', text: 'Held' }) : ''),
       el('small', { text: entry.asset.name })))),
     priceCell(entry),
+    checklistCell(entry),
     earningsCell(entry),
     el('td', { class: 'num col-wide', text: percent(entry.returnOnEquity) }),
     el('td', { class: 'num col-wide', text: entry.dividendYield === null ? '' : percent(entry.dividendYield) }),
@@ -87,22 +106,27 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
         return
       }
       const valued = rows.some((entry) => entry.marginOfSafety !== null)
-      const shown = valued && sort === 'value' ? byMargin(rows) : rows
+      if (sort === 'value' && !valued) sort = 'checklist'
+      const sorts: Array<[Sort, string]> = [['checklist', 'Checklist'], ['yield', 'Earnings yield'], ...(valued ? [['value', 'Your value'] as [Sort, string]] : [])]
+      const shown = sort === 'value' ? byMargin(rows) : sort === 'yield' ? byYield(rows) : rows
       body.replaceChildren(
-        valued ? segmented('Sort by', SORTS, sort, (value) => { sort = value as Sort; load() }) : '',
+        segmented('Sort by', sorts, sort, (value) => { sort = value as Sort; load() }),
         el('div', { class: 'panel holdings-panel' },
           el('table', { class: 'data-table holdings-table watch-table' },
             el('thead', {}, el('tr', {},
               el('th', { scope: 'col', text: 'Asset' }),
               el('th', { scope: 'col', text: 'Price' }),
+              el('th', { scope: 'col', text: 'Checklist', title: 'How many of seven tests of the business and its price it passes; hover a row for each test' }),
               el('th', { scope: 'col', text: 'Earnings yield', title: 'A year of earnings per share over the price: what the business earns for each dollar you would pay' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Return on equity' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Yield', title: 'Dividend yield: the last 12 months of dividends per unit over the price' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Next results' }))),
             el('tbody', {}, ...shown.map((entry) => row(entry, context.navigate))))),
-        el('p', { class: 'field-hint', text: sort === 'value' && valued
+        el('p', { class: 'field-hint', text: sort === 'value'
           ? 'Furthest below your value first, then above it, then those without one. Set or change your value on an asset\'s page.'
-          : 'Most earned for the price first; anything without earnings figures (funds, coins, listings not covered) last. Company figures come from Nasdaq (US) and TMX (Toronto). Set your own value on an asset\'s page to see, under the price, how far the price is below or above it.' }))
+          : sort === 'yield'
+            ? 'Most earned for the price first; anything without earnings figures (funds, coins, listings not covered) last. Set your own value on an asset\'s page to see, under the price, how far the price is below or above it.'
+            : 'Most tests passed first, then most earned for the price. The seven tests: earnings and owner earnings yields above a 10-year Treasury, debt below equity, return on equity of 15% or more, profitable every year, revenue growing, and more shares bought back than issued. An unknown test does not count. Each asset\'s page lists its results.' }))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()

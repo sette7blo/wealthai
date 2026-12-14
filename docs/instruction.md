@@ -400,7 +400,7 @@ with dividends; Wealthai does the same with the chosen benchmark.
 ### 9.10 Owner's view
 
 Buffett's questions about a business, answered with its figures, never with a
-score or a verdict:
+verdict; the checklist (9.11) counts tests passed and shows each one:
 
 - Per fiscal year, newest first: revenue, net income, owner earnings
   (operating cash flow less capital spending, 1986 letter), return on equity
@@ -442,10 +442,28 @@ asset on it or takes it off; `GET /api/portfolio/watchlist` gives, for each
 watched asset, the price and the day's change, your value estimate and the
 margin of safety (9.10), the earnings yield, P/E and return on equity (9.10),
 the dividend yield (the last 12 months of dividends per unit over the price),
-the next earnings date and whether it is held. Sorted by the earnings
-yield, highest first (what the business earns for each dollar of price, the
-figure Buffett sets against a bond's yield; a loss after every profit);
-assets without company figures last, by symbol. The owner's value needs a
+the next earnings date, whether it is held, and a checklist of seven tests
+of the business and its price, each passed, failed or unknown (`null`):
+
+1. Earnings yield above the US 10-year Treasury yield (Yahoo's `^TNX`,
+   once a day with a full refresh; a failure keeps the last one; the
+   answer gives the one used as `bondYield`).
+2. Owner earnings yield above the same yield.
+3. Debt below equity (debt to equity under 1) in the last year; equity not
+   above zero fails.
+4. Return on equity of 15% or more on average over the years shown; a year
+   with equity not above zero fails it.
+5. Profitable every year shown (at least two).
+6. Revenue growing: the last year's above the first year's shown.
+7. More shares bought back than issued over the years shown.
+
+The yearly tests use income before one-time items. Without years (TMX's
+current figures only), tests 3 and 4 use today's ratios. A test without the
+figures it needs is unknown and does not count: the count is of tests
+passed, with no weights and no verdict, and the asset page (10.3) lists each
+result. Sorted by tests passed, most first, then by the earnings yield,
+highest first (a loss after every profit); assets without company figures
+last, by symbol. The owner's value needs a
 method most owners lack, so the list does not depend on it. The
 income calendar (9.8) shows a watched asset's coming ex-dates, pay dates and
 earnings dates, marked as watched, without amounts and outside every total,
@@ -678,6 +696,7 @@ shown as written, with an edit button in the panel's heading that changes
 both in one sheet, and an invitation to write each while it is empty; for an asset with no units held (watched or sold) the
 same panel is why you would buy it, the case written before buying, kept
 when you buy. Then for a stock the business (9.10: the years, the
+checklist's seven results with the Treasury yield they used (9.11), the
 per-share figures, the earnings owned), for an ETF or fund what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
 all with a hover readout, where prices come from and Set a price, and for
@@ -774,13 +793,15 @@ the total. Earnings dates are on each asset's page and the watchlist.
 
 ### 10.9 Watchlist (`/watchlist`)
 
-The watchlist (9.11): each asset with its price and the earnings yield with
-P/E ("Loss" for a loss-maker), and, on wide screens, return on equity,
+The watchlist (9.11): each asset with its price, its checklist ("5 of 7",
+with how many are unknown; each test's result on hover) and the earnings
+yield with P/E ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
 price has under it how far it is below or above (your value on hover), below
 in bold and above quiet, with no green or red (they mean gain and loss).
-With a value on any row, a switch sorts by Earnings yield (the default) or
-Your value: the deepest discount first, then above, then without a value. No
+A switch sorts by Checklist (the default), Earnings yield or, with a value
+on any row, Your value: the deepest discount first, then above, then without
+a value. No
 day change: a watched price's daily move is noise. Add opens the asset
 picker; a row opens the asset. Empty, it explains the idea.
 

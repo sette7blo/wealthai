@@ -24,6 +24,11 @@
 .owner-inline { display: flex; gap: 8px; align-items: center; }
 .owner-inline .input { max-width: 200px; }
 .owner-figures { display: grid; gap: var(--space-4); }
+.owner-checklist { display: grid; gap: 8px; }
+.owner-checklist ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.owner-checklist li { display: grid; grid-template-columns: 6em 1fr; gap: 8px; }
+.owner-checklist .check-result { font-weight: var(--weight-bold); }
+.owner-checklist .check-result--unknown { font-weight: var(--weight-regular, 400); color: var(--color-muted, inherit); }
 .watch-button[aria-pressed="true"] svg { fill: currentColor; }
 .record { display: grid; gap: var(--space-4); }
 .record[hidden] { display: none; }

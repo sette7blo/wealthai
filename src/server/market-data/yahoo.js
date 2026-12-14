@@ -105,3 +105,16 @@ export function createYahooProvider(fetchImpl = fetch) {
 
   return { search, describe, history }
 }
+
+// The US 10-year Treasury yield (Yahoo's ^TNX, quoted in percent): what a
+// safe bond pays, the bar Buffett sets for a business's earnings yield.
+export function createBondYieldProvider(fetchImpl = fetch) {
+  async function latest() {
+    const end = Math.floor(Date.now() / 1000) + 86_400
+    const { closes } = parseChart(await fetchJson(fetchImpl, SOURCE, `https://query1.finance.yahoo.com/v8/finance/chart/%5ETNX?period1=${end - 14 * 86_400}&period2=${end}&interval=1d`))
+    const last = closes.at(-1)
+    if (!last || !(last.close > 0)) throw sourceError(SOURCE, 'no 10-year Treasury yield')
+    return { date: last.date, value: last.close / 100 }
+  }
+  return { latest }
+}

@@ -1,0 +1,67 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+import { checklist } from '../src/server/portfolio/checklist.js'
+import { businessYears } from '../src/server/portfolio/owner.js'
+import { fakeProviders, withApp } from './helpers/app.js'
+
+const results = (list) => Object.fromEntries(list.tests.map((test) => [test.key, test.passed]))
+
+test('a strong business passes all seven tests', () => {
+  const years = businessYears([
+    { periodEnd: '2025-12-31', figures: { revenue: 1200, netIncome: 240, equity: 1000, longTermDebt: 300, stockIssuedOrBought: -50 } },
+    { periodEnd: '2024-12-31', figures: { revenue: 1100, netIncome: 200, equity: 1000, stockIssuedOrBought: -20 } },
+    { periodEnd: '2023-12-31', figures: { revenue: 1000, netIncome: 180, equity: 1000 } }
+  ])
+  const list = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042)
+  assert.equal(list.passed, 7)
+  assert.deepEqual(list.tests.map((t) => t.key), ['earningsYield', 'ownerEarningsYield', 'lowDebt', 'returnOnEquity', 'profitable', 'revenueGrowing', 'buyback'])
+})
+
+test('one-time items, negative equity and missing figures are judged as the tests say', () => {
+  // Transat-like: a one-time gain makes 2025 look profitable; equity below zero.
+  const owing = businessYears([
+    { periodEnd: '2025-10-31', figures: { revenue: 3400, netIncome: 242, normalizedIncome: -96, equity: -645, longTermDebt: 200, stockIssuedOrBought: 2 } },
+    { periodEnd: '2024-10-31', figures: { revenue: 3300, netIncome: -114, normalizedIncome: -120, equity: -889 } }
+  ])
+  assert.deepEqual(results(checklist(owing, { earningsYield: -1.4, ownerEarningsYield: 0.86 }, 0.042)),
+    { earningsYield: false, ownerEarningsYield: true, lowDebt: false, returnOnEquity: false, profitable: false, revenueGrowing: true, buyback: false })
+  // No bond yield: the first two are unknown and do not count.
+  const unknown = checklist(owing, { earningsYield: 0.1, ownerEarningsYield: 0.1 }, null)
+  assert.equal(unknown.tests[0].passed, null)
+  assert.equal(unknown.tests[1].passed, null)
+  // Current figures only (TMX): today's debt and return on equity, the rest unknown.
+  assert.deepEqual(results(checklist([], { earningsYield: 0.05, ownerEarningsYield: null, debtToEquity: 0.5, returnOnEquity: 0.2 }, 0.042)),
+    { earningsYield: true, ownerEarningsYield: null, lowDebt: true, returnOnEquity: true, profitable: null, revenueGrowing: null, buyback: null })
+  // One year is not enough to say a business is profitable or growing.
+  const single = checklist(businessYears([{ periodEnd: '2025-12-31', figures: { revenue: 10, netIncome: 1, equity: 5 } }]), {}, 0.04)
+  assert.equal(results(single).profitable, null)
+  assert.equal(results(single).revenueGrowing, null)
+})
+
+test('the watchlist sorts by tests passed, then earnings yield, with the bond yield it used', () => {
+  const strong = { source: 'nasdaq', currency: 'USD', current: { marketValue: 2000 }, years: [
+    { periodEnd: '2025-12-31', figures: { revenue: 120, netIncome: 30, equity: 100, longTermDebt: 10, operatingCashFlow: 40, capitalExpenditures: -5, stockIssuedOrBought: -5 } },
+    { periodEnd: '2024-12-31', figures: { revenue: 100, netIncome: 25, equity: 100 } }] }
+  const cheap = { source: 'tmx', currency: 'CAD', years: [], current: { shares: 10, eps: 5, debtToEquity: 2 } }
+  const providers = fakeProviders({
+    closes: { AAPL: [{ date: '2026-12-07', close: 20 }], 'MFC.TO': [{ date: '2026-12-07', close: 20 }], 'VWCE.DE': [{ date: '2026-12-07', close: 100 }] },
+    rates: [{ currency: 'USD', date: '2026-01-01', perEur: 1 }, { currency: 'CAD', date: '2026-01-01', perEur: 1.5 }],
+    financials: { AAPL: strong, 'MFC.TO': cheap },
+    bond: { date: '2026-12-07', value: 0.042 }
+  })
+  return withApp({ providers }, async ({ ok, server }) => {
+    for (const providerId of ['MFC.TO', 'AAPL', 'VWCE.DE']) {
+      const asset = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId })).asset
+      await ok('PATCH', `/api/assets/${asset.id}`, { watched: true })
+    }
+    await server.refreshMarketData()
+    const { rows, bondYield } = await ok('GET', '/api/portfolio/watchlist')
+    assert.deepEqual(bondYield, { date: '2026-12-07', value: 0.042 })
+    // MFC earns 25% for its price but passes 1 test; AAPL earns 1.5% and passes 5.
+    assert.deepEqual(rows.map((row) => [row.asset.symbol, row.checklist?.passed ?? null]), [['AAPL', 5], ['MFC.TO', 1], ['VWCE.DE', null]])
+    const view = await ok('GET', `/api/portfolio/assets/${rows[0].asset.id}/owner`)
+    assert.equal(view.checklist.passed, 5)
+    assert.deepEqual(view.bondYield, { date: '2026-12-07', value: 0.042 })
+  })
+})
