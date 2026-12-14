@@ -23,6 +23,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 - Why you own it reads as you wrote it: the reason as text and your value per share as a figure, changed from one sheet through the edit button in the panel's heading. While either is empty, the panel says what goes there, with a button to write it.
 
+### Fixed
+
+- The owner's figures no longer mislead after a one-time gain or loss: return on equity and net margin leave it out like earnings per share (BCE's 2025 return on equity is about 14%, not 27%). A fiscal year with only a buyback figure is no longer shown, and price to book is unknown for a company whose equity is below zero instead of a negative multiple.
+
 ## [v0.5.3] - 2026-12-13
 
 ### Added

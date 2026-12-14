@@ -3,6 +3,7 @@
 // and no value of Wealthai's own. instruction.md 9.10.
 // - Owner earnings (Buffett, 1986): operating cash flow less capital spending.
 // - Return on equity: net income over equity; net margin: over revenue;
+//   both without one-time items when the year gives that figure;
 //   debt to equity: long- and short-term debt over equity. Unknown when
 //   equity or revenue is not above zero.
 // - Bought back: shares bought less shares issued, from the cash flow.
@@ -13,11 +14,16 @@
 // - Look-through earnings (1990-91 letters): units held times earnings per
 //   share, paid out or not.
 
+const positive = (value) => (Number.isFinite(value) && value > 0 ? value : null)
 const ratio = (top, bottom) => (Number.isFinite(top) && Number.isFinite(bottom) && bottom > 0 ? top / bottom : null)
 
-// Newest first.
+// Newest first. A year with no revenue, net income or equity (Yahoo answers an
+// older year for a single series) is left out.
+const hasYear = ({ figures: f }) => [f.revenue, f.netIncome, f.equity].some(Number.isFinite)
+
 export function businessYears(years = []) {
-  return [...years].sort((a, b) => b.periodEnd.localeCompare(a.periodEnd)).map(({ periodEnd, figures: f }) => {
+  return years.filter(hasYear).sort((a, b) => b.periodEnd.localeCompare(a.periodEnd)).map(({ periodEnd, figures: f }) => {
+    const income = f.normalizedIncome ?? f.netIncome
     const debt = (f.longTermDebt ?? 0) + (f.shortTermDebt ?? 0)
     const ownerEarnings = Number.isFinite(f.operatingCashFlow) && Number.isFinite(f.capitalExpenditures) ? f.operatingCashFlow - Math.abs(f.capitalExpenditures) : null
     return {
@@ -31,8 +37,8 @@ export function businessYears(years = []) {
       capitalExpenditures: f.capitalExpenditures === undefined ? null : Math.abs(f.capitalExpenditures),
       ownerEarnings,
       boughtBack: f.stockIssuedOrBought === undefined ? null : -f.stockIssuedOrBought,
-      returnOnEquity: ratio(f.netIncome, f.equity),
-      netMargin: ratio(f.netIncome, f.revenue),
+      returnOnEquity: ratio(income, f.equity),
+      netMargin: ratio(income, f.revenue),
       debtToEquity: f.longTermDebt === undefined && f.shortTermDebt === undefined ? null : ratio(debt, f.equity)
     }
   })
@@ -56,7 +62,8 @@ export function currentFigures({ source, years = [], current = {} }, price) {
     ownerEarningsYield: ownerEarningsPerShare !== null && price ? ownerEarningsPerShare / price : null,
     returnOnEquity: current.returnOnEquity ?? latest?.returnOnEquity ?? null,
     debtToEquity: current.debtToEquity ?? latest?.debtToEquity ?? null,
-    priceToBook: current.priceToBook ?? (latest?.equity && shares && price ? price / (latest.equity / shares) : null),
+    // Not above zero, as for a company owing more than it owns, it means nothing.
+    priceToBook: positive(current.priceToBook ?? (latest?.equity > 0 && shares && price ? price / (latest.equity / shares) : null)),
     marketValue: current.marketValue ?? null
   }
 }
