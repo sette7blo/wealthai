@@ -146,7 +146,8 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   debt, operating cash flow, capital spending, stock bought back or issued;
   amounts in thousands of dollars) and its market value; TMX Money's quote for
   TSX listings (earnings per share, price to earnings, return on equity, debt
-  to equity, price to book, market value, shares; a blank, as for a company
+  to equity, price to book, market value, shares over all classes, as
+  Bombardier's A and B; a blank, as for a company
   losing money, is unknown, not 0). A listing either of them gives no years
   for (every TSX listing; some US ones) takes its fiscal years from Yahoo
   Finance's fundamentals (up to five: the same figures, in the company's

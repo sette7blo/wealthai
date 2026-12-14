@@ -76,6 +76,10 @@ export function parseTmxQuote(answer) {
   }
   // TMX gives return on equity in percent.
   if (figures.returnOnEquity !== undefined) figures.returnOnEquity /= 100
+  // The quoted class's shares; earnings belong to every class (Bombardier's
+  // class B is 88M of its 99M shares).
+  const total = Number(quote.totalSharesOutStanding)
+  if (Number.isFinite(total) && total > (figures.shares ?? 0)) figures.shares = total
   return { currency: /^[A-Z]{3}$/.test(quote.currency ?? '') ? quote.currency : null, figures }
 }
 
@@ -150,7 +154,7 @@ export function createFinancialsProvider(fetchImpl = fetch) {
     const where = eventSource(asset)
     if (!where || asset.kind !== 'stock') return null
     if (where.source === 'tmx') {
-      const query = `{ getQuoteBySymbol(symbol: ${JSON.stringify(where.ticker)}, locale: "en") { eps peRatio returnOnEquity totalDebtToEquity priceToBook MarketCap shareOutStanding currency } }`
+      const query = `{ getQuoteBySymbol(symbol: ${JSON.stringify(where.ticker)}, locale: "en") { eps peRatio returnOnEquity totalDebtToEquity priceToBook MarketCap shareOutStanding totalSharesOutStanding currency } }`
       const answer = await fetchJson(fetchImpl, TMX, 'https://app-money.tmx.com/graphql', { ...AGENT, 'Content-Type': 'application/json' }, { method: 'POST', body: JSON.stringify({ query }) })
       if (Array.isArray(answer?.errors) && answer.errors.length && !answer.data) throw sourceError(TMX, 'did not understand the request')
       const quote = parseTmxQuote(answer)
