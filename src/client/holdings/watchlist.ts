@@ -59,7 +59,7 @@ function earningsCell(row: WatchRow): HTMLElement {
   const y = row.earningsYield
   if (y === null) return el('td', { class: 'num', text: percent(null) })
   if (y < 0) return el('td', { class: 'num', text: 'Loss' })
-  return el('td', { class: 'num' }, percent(y), el('span', { class: 'cell-sub', text: times(row.priceEarnings) }))
+  return el('td', { class: 'num' }, percent(y), el('span', { class: 'cell-sub check-sub', text: times(row.priceEarnings) }))
 }
 
 function row(entry: WatchRow, navigate: (path: string) => void): HTMLElement {
