@@ -239,6 +239,24 @@ test('years from Yahoo show with the share count from TMX', () => {
   })
 })
 
+test('ratios leave out one-time items, empty years go, price to book needs equity above zero', () => {
+  // BCE-like: 6305 reported with a one-time gain, 3175 without it, on 23000 of equity and 24500 of revenue.
+  const years = [
+    { periodEnd: '2021-12-31', figures: { stockIssuedOrBought: -260 } },
+    { periodEnd: '2024-12-31', figures: { revenue: 24400, netIncome: 160, equity: 16000 } },
+    { periodEnd: '2025-12-31', figures: { revenue: 24500, netIncome: 6305, normalizedIncome: 3175, equity: 23000 } }
+  ]
+  const [latest, before, ...rest] = businessYears(years)
+  assert.equal(rest.length, 0)
+  assert.ok(close(latest.returnOnEquity, 3175 / 23000) && close(latest.netMargin, 3175 / 24500))
+  assert.ok(close(before.returnOnEquity, 0.01))
+  // Transat-like equity below zero: no price to book, from the years or a source.
+  const owing = [{ periodEnd: '2025-10-31', figures: { netIncome: 242, equity: -645 } }]
+  assert.equal(currentFigures({ source: 'yahoo', years: owing, current: { shares: 40 } }, 2).priceToBook, null)
+  assert.equal(currentFigures({ source: 'tmx', years: [], current: { shares: 40, priceToBook: -0.11 } }, 2).priceToBook, null)
+  assert.ok(close(currentFigures({ source: 'yahoo', years: [{ periodEnd: '2025-12-31', figures: { equity: 80 } }], current: { shares: 40 } }, 2).priceToBook, 1))
+})
+
 test('earnings per share leave out one-time items when the year gives income without them', () => {
   // Transat-like: 242 reported with a one-time gain, -96 without it, 100 shares at 2.
   const years = [

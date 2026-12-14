@@ -395,7 +395,9 @@ score or a verdict:
   (operating cash flow less capital spending, 1986 letter), return on equity
   (net income over equity), net margin (over revenue), debt to equity (long-
   and short-term debt over equity), and stock bought back less issued.
-  Ratios over a base not above zero are unknown.
+  Ratios over a base not above zero are unknown. Return on equity and net
+  margin use net income without one-time items when the year has it. A year
+  with no revenue, net income or equity is not shown.
 - Per share at today's price (converted to the figures' currency): the share
   count is TMX's, or the market value over the price for US listings;
   earnings per share is TMX's, or the last year's net income over the shares,
@@ -403,7 +405,8 @@ score or a verdict:
   figure. The years table then shows it under net income, and the figures'
   note says per-share earnings leave one-time items out.
   Price to earnings, earnings yield (earnings per share over the price),
-  owner earnings yield, price to book.
+  owner earnings yield, price to book (unknown when equity is not above
+  zero).
 - Look-through earnings (1990 and 1991 letters): units held times earnings per
   share, per holding and in total for the stocks with figures
   (`GET /api/portfolio/look-through`), with the share of the stocks' value

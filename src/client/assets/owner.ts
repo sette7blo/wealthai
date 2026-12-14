@@ -18,6 +18,7 @@ const big = (value: number | null, currency: string): string => money(value, cur
 const times = (value: number | null): string => (value === null || !Number.isFinite(value) ? '—' : `${value.toFixed(2)}x`)
 
 function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
+  const oneTime = years.some((y) => y.normalizedIncome !== null) ? ' before one-time items' : ''
   const rows: Array<[string, (year: BusinessYear) => string, string?]> = [
     ['Revenue', (y) => big(y.revenue, currency)],
     ['Net income', (y) => big(y.netIncome, currency)],
@@ -25,8 +26,8 @@ function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
       ? [['Before one-time items', (y: BusinessYear) => big(y.normalizedIncome, currency), 'Net income without one-time gains and losses, such as a gain on debt or a write-off'] as [string, (year: BusinessYear) => string, string]]
       : []),
     ['Owner earnings', (y) => big(y.ownerEarnings, currency), 'Cash from operations less capital spending'],
-    ['Return on equity', (y) => percent(y.returnOnEquity)],
-    ['Net margin', (y) => percent(y.netMargin)],
+    ['Return on equity', (y) => percent(y.returnOnEquity), `Net income${oneTime} over the owners' equity`],
+    ['Net margin', (y) => percent(y.netMargin), `Net income${oneTime} over revenue`],
     ['Debt to equity', (y) => times(y.debtToEquity)],
     ['Bought back', (y) => big(y.boughtBack, currency), 'Shares bought back less shares issued; below zero, more issued']
   ]
