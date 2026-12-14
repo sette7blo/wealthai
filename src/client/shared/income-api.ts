@@ -16,6 +16,7 @@ export interface DividendSuggestion {
   currency: string
   amount: number
   withheld: number
+  estimated: boolean
 }
 
 export interface IncomeHolding {
