@@ -19,7 +19,8 @@ function suggestionRow(entry: DividendSuggestion, record: () => void, dismiss: (
   return el('li', { class: 'income-suggestion' },
     el('span', { class: 'asset-cell' },
       el('strong', { text: `${entry.symbol ?? 'Asset'} · ${entry.accountName}` }),
-      el('small', { text: `${entry.payDate ? `Paid ${shortDate(entry.payDate)}` : `Ex-dividend ${shortDate(entry.exDate)}`} · ${entry.units.toLocaleString(undefined, { maximumFractionDigits: 6 })} units${entry.estimated ? ' · estimated from the home listing' : ''}` })),
+      el('small', { text: `${entry.payDate ? `Paid ${shortDate(entry.payDate)}` : `Ex-dividend ${shortDate(entry.exDate)}`} · ${entry.units.toLocaleString(undefined, { maximumFractionDigits: 6 })} units` }),
+      entry.estimated ? el('small', { text: 'Estimated from the home listing' }) : ''),
     el('span', { class: 'num', text: `${entry.estimated ? 'About ' : ''}${money(entry.amount, entry.currency)}` }),
     el('span', { class: 'income-suggestion-actions' }, recordButton, dismissButton))
 }
