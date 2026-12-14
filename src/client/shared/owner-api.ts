@@ -6,6 +6,8 @@ export interface BusinessYear {
   periodEnd: string
   revenue: number | null
   netIncome: number | null
+  // Net income without one-time items; Yahoo figures only.
+  normalizedIncome: number | null
   equity: number | null
   debt: number | null
   operatingCashFlow: number | null
@@ -25,6 +27,7 @@ export interface CurrentFigures {
   source: FigureSource
   shares: number | null
   eps: number | null
+  epsWithoutOneTimeItems: boolean
   ownerEarningsPerShare: number | null
   priceEarnings: number | null
   earningsYield: number | null

@@ -21,6 +21,9 @@ function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
   const rows: Array<[string, (year: BusinessYear) => string, string?]> = [
     ['Revenue', (y) => big(y.revenue, currency)],
     ['Net income', (y) => big(y.netIncome, currency)],
+    ...(years.some((y) => y.normalizedIncome !== null)
+      ? [['Before one-time items', (y: BusinessYear) => big(y.normalizedIncome, currency), 'Net income without one-time gains and losses, such as a gain on debt or a write-off'] as [string, (year: BusinessYear) => string, string]]
+      : []),
     ['Owner earnings', (y) => big(y.ownerEarnings, currency), 'Cash from operations less capital spending'],
     ['Return on equity', (y) => percent(y.returnOnEquity)],
     ['Net margin', (y) => percent(y.netMargin)],
@@ -41,8 +44,8 @@ function figuresBlock(view: OwnerView): HTMLElement {
   return el('div', { class: 'owner-figures' },
     f.years.length ? yearsTable(f.years, c) : '',
     factList([
-      { label: 'Earnings per share', value: money(now.eps, c, { isPrice: true }), sub: now.priceEarnings ? `the price is ${now.priceEarnings.toFixed(1)} times this` : null,
-        info: 'The company\'s yearly profit divided by its shares. The price over it (the P/E) is how many years of today\'s profit the price pays for.' },
+      { label: 'Earnings per share', value: money(now.eps, c, { isPrice: true }), sub: now.priceEarnings ? `the price is ${now.priceEarnings.toFixed(1)} times this` : now.epsWithoutOneTimeItems ? 'before one-time items' : null,
+        info: `The company's yearly profit divided by its shares${now.epsWithoutOneTimeItems ? ', leaving out one-time gains and losses such as a gain on debt' : ''}. The price over it (the P/E) is how many years of today's profit the price pays for.` },
       { label: 'Earnings yield', value: pct(now.earningsYield),
         info: 'What each dollar of price earns in a year: the P/E turned upside down. Compare it with a bond\'s interest rate; a stock earning less than a safe bond needs strong growth to be worth it.' },
       ...(now.ownerEarningsYield !== null ? [{ label: 'Owner earnings yield', value: pct(now.ownerEarningsYield),
@@ -59,7 +62,7 @@ function figuresBlock(view: OwnerView): HTMLElement {
         info: 'Your share of this company\'s yearly profit, whether it pays it to you or keeps it. What it keeps should grow the business, and your shares with it.' }] : [])
     ]),
     el('p', { class: 'field-hint', text: f.years.length
-      ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${shareCountNote(f.currentSource, now.shares)}`
+      ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${now.epsWithoutOneTimeItems ? 'Earnings per share leave out one-time items. ' : ''}${shareCountNote(f.currentSource, now.shares)}`
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
 }
 

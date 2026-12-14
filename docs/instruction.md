@@ -151,7 +151,7 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   for (every TSX listing; some US ones) takes its fiscal years from Yahoo
   Finance's fundamentals (up to five: the same figures, in the company's
   reporting currency, so Bombardier's are in USD; shares bought back are the
-  common stock's), keyless and unofficial like its prices. Its share count is
+  common stock's; plus net income without one-time items), keyless and unofficial like its prices. Its share count is
   then TMX's, or Nasdaq's market value over its last close, never Yahoo's (an
   ADR's price is for a bundle of the shares Yahoo counts); without one,
   per-share figures are left out. Per-share figures then come from the last
@@ -398,7 +398,10 @@ score or a verdict:
   Ratios over a base not above zero are unknown.
 - Per share at today's price (converted to the figures' currency): the share
   count is TMX's, or the market value over the price for US listings;
-  earnings per share is TMX's, or the last year's net income over the shares.
+  earnings per share is TMX's, or the last year's net income over the shares,
+  without one-time items (a gain on debt, a write-off) when Yahoo gives that
+  figure. The years table then shows it under net income, and the figures'
+  note says per-share earnings leave one-time items out.
   Price to earnings, earnings yield (earnings per share over the price),
   owner earnings yield, price to book.
 - Look-through earnings (1990 and 1991 letters): units held times earnings per
