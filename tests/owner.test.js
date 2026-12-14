@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { parseNasdaqFinancials, parseNasdaqMarketValue, parseTmxQuote, thousands } from '../src/server/market-data/financials.js'
+import { createFinancialsProvider, parseNasdaqFinancials, parseNasdaqMarketValue, parseNasdaqShares, parseTmxQuote, parseYahooFinancials, thousands } from '../src/server/market-data/financials.js'
 import { businessYears, currentFigures, marginOfSafety } from '../src/server/portfolio/owner.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
@@ -127,5 +127,112 @@ test('the look-through counts the dividends of the last year as paid out', () =>
     // 0.25 a share in the last year on 10 shares, of 10 earned: a quarter paid out.
     assert.ok(close(look.dividendsBase, 2.5))
     assert.ok(close(look.kept, 0.75))
+  })
+})
+
+const point = (date, raw, currencyCode = 'CAD', periodType = '12M') => ({ asOfDate: date, periodType, currencyCode, reportedValue: { raw } })
+const series = (type, points) => ({ meta: { type: [type] }, timestamp: points.map(() => 0), [type]: points })
+const YAHOO_TRZ = { timeseries: { result: [
+  series('annualOperatingRevenue', [point('2024-10-31', 3.28e9), point('2025-10-31', 3.40e9)]),
+  series('annualNetIncomeCommonStockholders', [point('2024-10-31', -1.2e8), point('2025-10-31', 2.42e8)]),
+  series('annualStockholdersEquity', [point('2024-10-31', -8.89e8), point('2025-10-31', -6.45055e8), null]),
+  series('annualLongTermDebt', [point('2025-10-31', 1.37e9)]),
+  series('annualCapitalExpenditure', [point('2025-10-31', -7e7)]),
+  series('annualIssuanceOfCapitalStock', [point('2025-10-31', 2e6)]),
+  series('annualRepurchaseOfCapitalStock', [point('2025-10-31', -5e6)]),
+  series('annualTotalRevenue', []),
+  { meta: { type: ['annualTotalAssets'] } }
+] } }
+
+test('Yahoo yearly figures are read in one currency, and Nasdaq gives a share count', () => {
+  const read = parseYahooFinancials(YAHOO_TRZ)
+  assert.equal(read.currency, 'CAD')
+  assert.deepEqual(read.years.map((year) => year.periodEnd), ['2024-10-31', '2025-10-31'])
+  assert.deepEqual(read.years[1].figures, { netIncome: 2.42e8, equity: -6.45055e8, longTermDebt: 1.37e9, capitalExpenditures: -7e7, revenue: 3.40e9, stockIssuedOrBought: -3e6 })
+  // The total revenue wins over the operating one when both are given.
+  const both = parseYahooFinancials({ timeseries: { result: [series('annualOperatingRevenue', [point('2025-12-31', 5)]), series('annualTotalRevenue', [point('2025-12-31', 7)])] } })
+  assert.equal(both.years[0].figures.revenue, 7)
+  // The common stock's net issuance wins over all capital stock's.
+  const common = parseYahooFinancials({ timeseries: { result: [series('annualRepurchaseOfCapitalStock', [point('2025-10-31', -16265000)]), series('annualNetCommonStockIssuance', [point('2025-10-31', 1927000)])] } })
+  assert.equal(common.years[0].figures.stockIssuedOrBought, 1927000)
+  // Quarters are not years; two currencies are not used; nothing is null.
+  assert.equal(parseYahooFinancials({ timeseries: { result: [series('annualNetIncomeCommonStockholders', [point('2025-12-31', 1, 'CAD', '3M')])] } }), null)
+  assert.equal(parseYahooFinancials({ timeseries: { result: [series('annualNetIncomeCommonStockholders', [point('2024-12-31', 1, 'CAD'), point('2025-12-31', 1, 'USD')])] } }), null)
+  assert.equal(parseYahooFinancials({ timeseries: { result: [] } }), null)
+  assert.equal(parseYahooFinancials(null), null)
+  assert.equal(parseNasdaqShares({ data: { summaryData: { MarketCap: { value: '65,252,412,021' }, PreviousClose: { value: '$37.96' } } } }), Math.round(65252412021 / 37.96))
+  assert.equal(parseNasdaqShares({ data: { summaryData: { MarketCap: { value: '65,252,412,021' } } } }), null)
+  assert.equal(parseNasdaqShares(null), null)
+})
+
+function routedFetch(routes) {
+  const asked = []
+  const fetchImpl = async (url, init = {}) => {
+    asked.push(url)
+    const route = routes.find(([pattern]) => pattern.test(url))
+    if (!route) return new Response('{}', { status: 404 })
+    const body = typeof route[1] === 'function' ? route[1](url, init) : route[1]
+    return body instanceof Response ? body : new Response(JSON.stringify(body), { status: 200 })
+  }
+  return { fetchImpl, asked }
+}
+
+test('the provider takes years from Yahoo when Nasdaq or TMX have none, never its share count', async () => {
+  const tmxQuote = { data: { getQuoteBySymbol: { eps: -5.5, priceToBook: -0.08, MarketCap: 68696635, shareOutStanding: 41383515, currency: 'CAD' } } }
+  const trz = { kind: 'stock', provider: 'yahoo', provider_id: 'TRZ.TO', currency: 'CAD' }
+  const tsx = routedFetch([[/tmx\.com/, tmxQuote], [/fundamentals-timeseries\/v1\/finance\/timeseries\/TRZ\.TO\?/, YAHOO_TRZ]])
+  const found = await createFinancialsProvider(tsx.fetchImpl).lookup(trz)
+  assert.equal(found.source, 'yahoo')
+  assert.equal(found.currentSource, 'tmx')
+  assert.equal(found.currency, 'CAD')
+  assert.equal(found.years.length, 2)
+  assert.deepEqual(found.current, { shares: 41383515 })
+
+  // Yahoo down: TMX's current figures as before.
+  const down = routedFetch([[/tmx\.com/, tmxQuote], [/yahoo/, () => new Response('', { status: 500 })]])
+  const tmxOnly = await createFinancialsProvider(down.fetchImpl).lookup(trz)
+  assert.equal(tmxOnly.source, 'tmx')
+  assert.deepEqual(tmxOnly.years, [])
+  assert.equal(tmxOnly.current.eps, -5.5)
+
+  // A US listing Nasdaq has no years for: Yahoo's, with Nasdaq's share count.
+  const mfc = { kind: 'stock', provider: 'yahoo', provider_id: 'MFC', currency: 'USD' }
+  const us = routedFetch([
+    [/nasdaq\.com\/api\/company\/MFC\/financials/, { data: null }],
+    [/nasdaq\.com\/api\/quote\/MFC\/summary/, { data: { summaryData: { MarketCap: { value: '1,000' }, PreviousClose: { value: '$4.00' } } } }],
+    [/timeseries\/MFC\?/, YAHOO_TRZ]
+  ])
+  const fromYahoo = await createFinancialsProvider(us.fetchImpl).lookup(mfc)
+  assert.equal(fromYahoo.source, 'yahoo')
+  assert.equal(fromYahoo.currentSource, 'nasdaq')
+  assert.deepEqual(fromYahoo.current, { shares: 250 })
+
+  // Without a Nasdaq quote (an OTC ADR), no share count rather than Yahoo's.
+  const adr = routedFetch([[/nasdaq\.com\/api\/company/, { data: null }], [/nasdaq\.com\/api\/quote/, { data: null }], [/timeseries/, YAHOO_TRZ]])
+  const lnvgy = await createFinancialsProvider(adr.fetchImpl).lookup({ ...mfc, provider_id: 'LNVGY' })
+  assert.deepEqual(lnvgy.current, {})
+
+  // Nasdaq's years stay first: Yahoo is not asked.
+  const nasdaqYears = { data: { incomeStatementTable: { headers: { value1: 'Period Ending:', value2: '12/31/2025' }, rows: [{ value1: 'Net Income', value2: '$100' }] } } }
+  const first = routedFetch([[/financials/, nasdaqYears], [/summary/, { data: { summaryData: { MarketCap: { value: '2,000' } } } }], [/yahoo/, YAHOO_TRZ]])
+  const amzn = await createFinancialsProvider(first.fetchImpl).lookup({ ...mfc, provider_id: 'AMZN' })
+  assert.equal(amzn.source, 'nasdaq')
+  assert.deepEqual(amzn.current, { marketValue: 2000 })
+  assert.ok(!first.asked.some((url) => /yahoo/.test(url)))
+})
+
+test('years from Yahoo show with the share count from TMX', () => {
+  const figures = { ...US, source: 'yahoo', currentSource: 'tmx', currency: 'CAD', current: { shares: 100 } }
+  const providers = fakeProviders({ closes: { 'MFC.TO': [{ date: '2026-12-08', close: 2 }] }, financials: { 'MFC.TO': figures } })
+  return withApp({ providers }, async ({ ok, server }) => {
+    const trz = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'MFC.TO' })).asset
+    await ok('PATCH', `/api/assets/${trz.id}`, { watched: true })
+    await server.refreshMarketData()
+    const view = await ok('GET', `/api/portfolio/assets/${trz.id}/owner`)
+    assert.equal(view.figures.source, 'yahoo')
+    assert.equal(view.figures.currentSource, 'tmx')
+    assert.equal(view.figures.years.length, 2)
+    assert.equal(view.figures.current.shares, 100)
+    assert.ok(close(view.figures.current.eps, 1))
   })
 })

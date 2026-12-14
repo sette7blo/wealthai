@@ -2,7 +2,7 @@
 // ready post text. Facts and your own notes; nothing about your money.
 // instruction.md 10.3.
 import { money, percent } from '../shared/money.js'
-import type { OwnerView } from '../shared/owner-api.js'
+import { FIGURE_SOURCES, type OwnerView } from '../shared/owner-api.js'
 import type { DividendRecord } from '../shared/income-api.js'
 import type { Asset } from '../shared/wealth-api.js'
 
@@ -21,8 +21,6 @@ export interface CardContent {
   facts: CardFact[]
   source: string | null
 }
-
-const SOURCES = { nasdaq: 'Nasdaq', tmx: 'TMX Money' }
 
 const times = (value: number): string => `${value.toFixed(2)}x`
 
@@ -72,7 +70,7 @@ export function cardContent(asset: Asset, view: OwnerView, record: DividendRecor
     value: showValue ? money(asset.valueEstimate, asset.currency, { isPrice: true }) : null,
     margin: margin === null ? null : { gap: percent(Math.abs(margin)), below: margin >= 0 },
     facts: cardFacts(asset, view, record),
-    source: asset.kind === 'stock' && view.figures ? SOURCES[view.figures.source] : null
+    source: asset.kind === 'stock' && view.figures ? FIGURE_SOURCES[view.figures.source] : null
   }
 }
 

@@ -147,8 +147,17 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   amounts in thousands of dollars) and its market value; TMX Money's quote for
   TSX listings (earnings per share, price to earnings, return on equity, debt
   to equity, price to book, market value, shares; a blank, as for a company
-  losing money, is unknown, not 0). A fetch replaces what was
-  known; a listing with none is not asked again for a month.
+  losing money, is unknown, not 0). A listing either of them gives no years
+  for (every TSX listing; some US ones) takes its fiscal years from Yahoo
+  Finance's fundamentals (up to five: the same figures, in the company's
+  reporting currency, so Bombardier's are in USD; shares bought back are the
+  common stock's), keyless and unofficial like its prices. Its share count is
+  then TMX's, or Nasdaq's market value over its last close, never Yahoo's (an
+  ADR's price is for a bundle of the shares Yahoo counts); without one,
+  per-share figures are left out. Per-share figures then come from the last
+  fiscal year, as for US listings. A Yahoo failure leaves TMX's current
+  figures. A fetch replaces what was known; a listing with none is not asked
+  again for a month.
 - ETF splits (9.13), once a week when a TSX or TSX Venture ETF is held or
   watched: one TMX Money request answers for every ETF listed in Canada; the
   sector and region weights of the ones followed are kept, with the day they

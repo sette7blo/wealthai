@@ -148,21 +148,26 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
 
   // Pay dates and upcoming dividends and earnings from the exchanges, for
   // assets that have trades, weekly. A failure is tried again next run.
-  // Map assetId -> { source, currency, years: [{ periodEnd, figures }] oldest
-  // first, current: figures }.
+  // Map assetId -> { source, currentSource, currency, years: [{ periodEnd,
+  // figures }] oldest first, current: figures }.
   function companyFigures() {
     const map = new Map()
     for (const row of financials.all()) {
       const id = Number(row.asset_id)
-      if (!map.has(id)) map.set(id, { source: row.source, currency: row.currency, years: [], current: {} })
+      if (!map.has(id)) map.set(id, { source: null, currentSource: null, currency: row.currency, years: [], current: {} })
       const entry = map.get(id)
-      if (row.period_end === 'current') entry.current[row.field] = row.value
-      else {
+      if (row.period_end === 'current') {
+        entry.current[row.field] = row.value
+        entry.currentSource ??= row.source
+      } else {
+        entry.source ??= row.source
         let year = entry.years.find((item) => item.periodEnd === row.period_end)
         if (!year) entry.years.push(year = { periodEnd: row.period_end, figures: {} })
         year.figures[row.field] = row.value
       }
     }
+    // The source named is the years' one, else the current figures'.
+    for (const entry of map.values()) entry.source ??= entry.currentSource
     return map
   }
 

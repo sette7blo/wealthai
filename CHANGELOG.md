@@ -15,6 +15,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 - Share an asset, watched or owned, as an image card for X: why you would buy it or own it in your words, the price against your value, and a few facts about the business or fund. Your words and your value can be left out, and the post text is ready with the cashtag or your own. Nothing about your money is on it.
 
+- Yearly company figures for stocks Nasdaq has none for, every TSX listing among them: up to five fiscal years from Yahoo Finance, in the company's reporting currency, with the share count from TMX Money or Nasdaq. Transat, BCE, Dollarama and the like now have their business years, ratios and owner earnings like a US stock.
+
 ### Changed
 
 - Why you own it reads as you wrote it: the reason as text and your value per share as a figure, changed from one sheet through the edit button in the panel's heading. While either is empty, the panel says what goes there, with a button to write it.
