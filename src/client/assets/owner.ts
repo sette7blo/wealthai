@@ -6,7 +6,7 @@ import { el } from '../shared/dom.js'
 import { amount, pct } from '../shared/figures.js'
 import { factList } from './fact-list.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { CHECK_LABELS, FIGURE_SOURCES, getOwnerView, type BusinessYear, type CheckTest, type FigureSource, type OwnerView } from '../shared/owner-api.js'
+import { CHECK_LABELS, FIGURE_SOURCES, STAGE_NAMES, funnelText, getOwnerView, type BusinessYear, type CheckTest, type FigureSource, type OwnerView } from '../shared/owner-api.js'
 import { openAdviser } from '../shared/adviser-api.js'
 import { updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
@@ -78,7 +78,8 @@ function figuresBlock(view: OwnerView): HTMLElement {
 const UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = {
   bond: 'Treasury yield not known yet',
   financial: 'Not for banks and insurers',
-  figures: 'Not enough figures'
+  figures: 'Not enough figures',
+  value: 'Set your value to test it'
 }
 
 // The figure a test used, or why it is unknown.
@@ -94,17 +95,16 @@ export function checkFigure(test: CheckTest): string {
     case 'returnOnEquity':
     case 'returnOnCapital': return test.years ? `lowest ${percent(value)}, average ${percent(test.average ?? null)}` : `${percent(value)} today`
     case 'profitable': return `${value} of ${test.years} years`
+    case 'belowValue': return value > 0 ? `${percent(value)} below` : `${percent(-value)} above`
   }
 }
 
-const GROUPS: Array<[string, CheckTest['key'][]]> = [
-  ['Price', ['earningsYield', 'ownerEarningsYield']],
-  ['Business', ['returnOnEquity', 'returnOnCapital', 'debt', 'profitable']]
-]
+const STAGE_RESULT = (passed: boolean | null): string => (passed === true ? 'passes' : passed === false ? 'does not pass' : 'unknown')
 
-// The six tests first in The business: what each asks, whether it passed
-// (a filled mark), failed (an empty one) or is unknown (a dash), and the
-// figure it used. Facts, not a verdict: no colour for good or bad.
+// The guide's funnel on the business: its two stages in order, the business
+// then its price, each test with whether it passed (a filled mark), failed
+// (an empty one) or is unknown (a dash), and the figure it used. Facts, not
+// a verdict: no colour for good or bad.
 function checklistBlock(view: OwnerView): HTMLElement | string {
   const list = view.checklist
   if (!list) return ''
@@ -114,13 +114,12 @@ function checklistBlock(view: OwnerView): HTMLElement | string {
     el('span', { class: 'check-mark', 'aria-hidden': 'true' }),
     el('span', { class: 'check-test' }, el('span', { class: 'visually-hidden', text: `${word(test.passed)}: ` }), CHECK_LABELS[test.key]),
     el('span', { class: 'check-figure', text: checkFigure(test) }))
-  const byKey = new Map(list.tests.map((test) => [test.key, test]))
   return el('div', { class: 'owner-checklist' },
-    el('h3', { class: 'owner-label', text: `Checklist: ${list.passed} of ${list.tests.length}` }),
-    ...GROUPS.map(([name, keys]) => el('div', { class: 'check-group' },
-      el('h4', { class: 'check-group-name', text: name }),
-      el('ul', {}, ...keys.map((key) => byKey.get(key)).filter((test): test is CheckTest => !!test).map(row)))),
-    el('p', { class: 'field-hint', text: `${view.bondYield ? `Against the 10-year Treasury yield of ${percent(view.bondYield.value)} on ${shortDate(view.bondYield.date)}. ` : ''}The yearly tests use the fiscal years below, without one-time items; an unknown test does not count. No test can tell whether an advantage will last: that is for why you own it.` }))
+    el('h3', { class: 'owner-label', text: `Checklist: ${funnelText(list)}` }),
+    ...list.stages.map((stage) => el('div', { class: 'check-group' },
+      el('h4', { class: 'check-group-name', text: `${STAGE_NAMES[stage.key]}: ${STAGE_RESULT(stage.passed)}` }),
+      el('ul', {}, ...stage.tests.map(row)))),
+    el('p', { class: 'field-hint', text: `A stage passes only when every test in it passes, as your guide's funnel does. ${view.bondYield ? `Against the 10-year Treasury yield of ${percent(view.bondYield.value)} on ${shortDate(view.bondYield.date)}. ` : ''}The yearly tests use the fiscal years below, without one-time items. No test can tell whether an advantage will last: that is for why you own it.` }))
 }
 
 function shareCountNote(source: FigureSource, shares: number | null, perReceipt: number | null): string {

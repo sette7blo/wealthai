@@ -2,7 +2,7 @@
 // ready post text. Facts and your own notes; nothing about your money.
 // instruction.md 10.3.
 import { money, percent } from '../shared/money.js'
-import { FIGURE_SOURCES, type CheckKey, type OwnerView } from '../shared/owner-api.js'
+import { FIGURE_SOURCES, SHORT_CHECKS, STAGE_NAMES, funnelText, type OwnerView } from '../shared/owner-api.js'
 import type { DividendRecord } from '../shared/income-api.js'
 import type { Asset } from '../shared/wealth-api.js'
 
@@ -20,20 +20,11 @@ export interface CardContent {
   // How far the price is from your value.
   margin: { gap: string, below: boolean } | null
   facts: CardFact[]
-  // How many of the checklist's tests pass, and each by a short name.
-  checklist: { passed: number, total: number, tests: Array<{ label: string, passed: boolean | null }> } | null
+  // How far through the funnel, and each stage's tests by a short name.
+  checklist: { heading: string, stages: Array<{ label: string, passed: boolean | null, tests: Array<{ label: string, passed: boolean | null }> }> } | null
   source: string | null
 }
 
-// The checklist's tests as short as a card needs them.
-export const CARD_CHECKS: Record<CheckKey, string> = {
-  earningsYield: 'Earns more than bonds',
-  ownerEarningsYield: 'Owner earnings beat bonds',
-  debt: 'Debt it can carry',
-  returnOnEquity: 'Return on equity 15%+',
-  returnOnCapital: 'Return on capital 15%+',
-  profitable: 'Profitable every year'
-}
 
 const times = (value: number): string => `${value.toFixed(2)}x`
 
@@ -93,7 +84,10 @@ export function cardContent(asset: Asset, view: OwnerView, record: DividendRecor
     margin: margin === null ? null : { gap: percent(Math.abs(margin)), below: margin >= 0 },
     facts: cardFacts(asset, view, record),
     checklist: options.checklist && view.checklist
-      ? { passed: view.checklist.passed, total: view.checklist.tests.length, tests: view.checklist.tests.map((test) => ({ label: CARD_CHECKS[test.key], passed: test.passed })) }
+      ? {
+          heading: funnelText(view.checklist),
+          stages: view.checklist.stages.map((stage) => ({ label: STAGE_NAMES[stage.key], passed: stage.passed, tests: stage.tests.map((test) => ({ label: test.key === 'belowValue' ? 'Below my value' : SHORT_CHECKS[test.key], passed: test.passed })) }))
+        }
       : null,
     source: asset.kind === 'stock' && view.figures ? FIGURE_SOURCES[view.figures.source] : null
   }

@@ -103,10 +103,10 @@ export interface WatchRow {
 
 export const getWatchlist = async (): Promise<WatchRow[]> => (await request<{ rows: WatchRow[] }>('/api/portfolio/watchlist')).rows
 
-// Six tests of a business and its price; passed is null when unknown.
-export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'debt' | 'returnOnEquity' | 'returnOnCapital' | 'profitable'
-// What a test measured: the yield, debt to equity, lowest yearly return or
-// years profitable; against: the bond yield; average: the yearly returns';
+// Tests of a business and its price; passed is null when unknown.
+export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'belowValue' | 'debt' | 'returnOnEquity' | 'returnOnCapital' | 'profitable'
+// What a test measured: the yield, margin of safety, debt to equity, lowest
+// yearly return or years profitable; against: the bond yield; average: the yearly returns';
 // cover: interest cover; years: how many it used; owing: equity below zero;
 // reason: why it is unknown.
 export interface CheckTest {
@@ -118,14 +118,49 @@ export interface CheckTest {
   average?: number | null
   cover?: number | null
   owing?: boolean
-  reason?: 'bond' | 'financial' | 'figures'
+  reason?: 'bond' | 'financial' | 'figures' | 'value'
 }
-export interface Checklist { passed: number, tests: CheckTest[] }
+// The guide's funnel: the business, then its price. A stage passes when
+// every test passes, fails when any fails, and is unknown otherwise.
+export interface CheckStage { key: 'business' | 'price', passed: boolean | null, tests: CheckTest[] }
+export interface Checklist { stages: CheckStage[] }
+export const STAGE_NAMES: Record<CheckStage['key'], string> = { business: 'Business', price: 'Price' }
 export const CHECK_LABELS: Record<CheckKey, string> = {
   earningsYield: 'Earns more than a 10-year Treasury pays',
   ownerEarningsYield: 'Owner earnings beat a 10-year Treasury',
   debt: 'Debt it can carry',
   returnOnEquity: 'Return on equity 15%+ every year',
   returnOnCapital: 'Return on invested capital 15%+ every year',
+  profitable: 'Profitable every year',
+  belowValue: 'Price below your value'
+}
+// The same, as short as a card or a table cell needs them.
+export const SHORT_CHECKS: Record<CheckKey, string> = {
+  earningsYield: 'Earns more than bonds',
+  ownerEarningsYield: 'Owner earnings beat bonds',
+  belowValue: 'Below your value',
+  debt: 'Debt it can carry',
+  returnOnEquity: 'Return on equity 15%+',
+  returnOnCapital: 'Return on capital 15%+',
   profitable: 'Profitable every year'
+}
+
+// How far through the funnel: "Business passes, price does not". The
+// business failing or unknown ends it there.
+export function funnelText(list: Checklist): string {
+  const [business, price] = list.stages
+  if (business.passed === false) return 'Business does not pass'
+  if (business.passed === null) return 'Business unknown'
+  return price.passed === true ? 'Business and price pass' : price.passed === false ? 'Business passes, price does not' : 'Business passes, price unknown'
+}
+
+// Where it stops: the first test failed in the first stage not passed, or
+// how many are unknown there. Null when both pass.
+export function funnelStop(list: Checklist): string | null {
+  const stage = list.stages.find((entry) => entry.passed !== true)
+  if (!stage) return null
+  const failed = stage.tests.find((test) => test.passed === false)
+  if (failed) return SHORT_CHECKS[failed.key]
+  const unknown = stage.tests.filter((test) => test.passed === null && test.reason !== 'financial').length
+  return `${unknown} unknown`
 }

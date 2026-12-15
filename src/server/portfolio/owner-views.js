@@ -1,7 +1,7 @@
 // The owner's view and look-through earnings, over the portfolio's holdings
 // and the company figures from market data. instruction.md 9.10.
 import { httpError } from '../shared/http.js'
-import { checklist } from './checklist.js'
+import { checklist, stagesPassed } from './checklist.js'
 import { businessYears, currentFigures, marginOfSafety } from './owner.js'
 
 export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), bondYield = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
@@ -28,7 +28,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       asset,
       price,
       bondYield: bondYield(),
-      checklist: figures ? checklist(businessYears(figures.years), share.now, bondYield()?.value ?? null, asset.sector) : null,
+      checklist: figures ? checklist(businessYears(figures.years), share.now, bondYield()?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price)) : null,
       figures: figures && {
         source: figures.source,
         currentSource: figures.currentSource ?? figures.source,
@@ -143,13 +143,13 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         priceEarnings: now?.priceEarnings ?? null,
         dividendYield: paid.length && perUnit !== null && price ? perUnit / price : null,
         nextEarnings: (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null,
-        checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null, asset.sector) : null
+        checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price)) : null
       }
     })
-    // Most tests passed first, then what the business earns for its price (a
-    // loss after every profit); without company figures (funds, coins), by
-    // symbol, last.
-    rows.sort((a, b) => (b.checklist?.passed ?? -1) - (a.checklist?.passed ?? -1) ||
+    // Furthest through the funnel first (both stages, the business only,
+    // neither), then what the business earns for its price (a loss after
+    // every profit); without company figures (funds, coins), by symbol, last.
+    rows.sort((a, b) => stagesPassed(b.checklist) - stagesPassed(a.checklist) ||
       (b.earningsYield ?? -Infinity) - (a.earningsYield ?? -Infinity) || a.asset.symbol.localeCompare(b.asset.symbol))
     return { rows, bondYield: bond }
   }

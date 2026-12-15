@@ -44,28 +44,36 @@ function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: n
 
 // The checklist down the right: the count, then each test with a filled
 // mark for passed, an empty one for failed, a dash for unknown.
-const CHECK_WIDTH = 330
+const CHECK_WIDTH = 380
 function checklistPanel(g: CanvasRenderingContext2D, list: NonNullable<CardContent['checklist']>, top: number): void {
   const x = W - X - CHECK_WIDTH
-  text(g, `Passes ${list.passed} of ${list.total} tests`, x, top, { font: font(700, 26) })
-  list.tests.forEach((test, i) => {
-    const y = top + 48 + i * 34
-    const cy = y - 8
-    g.strokeStyle = test.passed === null ? C.muted : C.text
-    g.fillStyle = C.text
-    g.lineWidth = 2.5
-    if (test.passed === null) {
-      g.fillStyle = C.muted
-      g.fillRect(x + 1, cy - 1, 16, 2.5)
-    } else {
-      g.beginPath()
-      g.arc(x + 9, cy, 8, 0, Math.PI * 2)
-      if (test.passed) g.fill()
-      else g.stroke()
+  g.font = font(700, 24)
+  text(g, fitText(g, list.heading, CHECK_WIDTH), x, top, { font: font(700, 24) })
+  let y = top + 42
+  for (const stage of list.stages) {
+    const result = stage.passed === true ? 'passes' : stage.passed === false ? 'does not pass' : 'unknown'
+    text(g, `${stage.label}: ${result}`, x, y, { font: font(600, 20), color: C.muted })
+    y += 30
+    for (const test of stage.tests) {
+      const cy = y - 8
+      g.strokeStyle = test.passed === null ? C.muted : C.text
+      g.fillStyle = C.text
+      g.lineWidth = 2.5
+      if (test.passed === null) {
+        g.fillStyle = C.muted
+        g.fillRect(x + 1, cy - 1, 16, 2.5)
+      } else {
+        g.beginPath()
+        g.arc(x + 9, cy, 8, 0, Math.PI * 2)
+        if (test.passed) g.fill()
+        else g.stroke()
+      }
+      g.font = font(500, 22)
+      text(g, fitText(g, test.label, CHECK_WIDTH - 32), x + 32, y, { font: font(500, 22), color: test.passed === null ? C.muted : C.text })
+      y += 30
     }
-    g.font = font(500, 22)
-    text(g, fitText(g, test.label, CHECK_WIDTH - 32), x + 32, y, { font: font(500, 22), color: test.passed === null ? C.muted : C.text })
-  })
+    y += 10
+  }
 }
 
 async function mark(g: CanvasRenderingContext2D, logo: string | null, symbol: string, x: number, y: number, size: number): Promise<void> {
