@@ -219,3 +219,26 @@ test('a thesis test reads the stock\'s business with its thesis, and is refused 
     assert.doesNotMatch(JSON.parse(requests[0].body).messages[0].content, /thesis test/)
   })
 })
+
+test('the business and watchlist answers carry the checklist, nulls left out', async () => {
+  const { checklistView, ownerView, watchlistView } = await import('../src/server/adviser/views.js')
+  const list = { passed: 1, tests: [
+    { key: 'earningsYield', passed: true, value: 0.0821234, against: 0.0485 },
+    { key: 'lowDebt', passed: null, reason: 'financial' },
+    { key: 'returnOnAssets', passed: false, value: 0.031, years: 4 },
+    { key: 'buyback', passed: false, value: -6400000, years: 4 }
+  ] }
+  const view = checklistView(list)
+  assert.deepEqual(view, { passed: 1, of: 4, tests: [
+    { test: 'earningsYield', passed: true, value: 0.0821, against: 0.0485 },
+    { test: 'lowDebt', passed: null, reason: 'financial' },
+    { test: 'returnOnAssets', passed: false, value: 0.031, years: 4 },
+    { test: 'buyback', passed: false, value: -6400000, years: 4 }
+  ] })
+  assert.equal(checklistView(null), null)
+  const asset = { symbol: 'TM', name: 'Toyota', kind: 'stock', currency: 'USD' }
+  const owner = ownerView({ asset, price: 210, currency: 'USD', marginOfSafety: 0.125, figures: null, checklist: list, bondYield: { date: '2026-12-14', value: 0.0485 } }, null, null, { amounts: false })
+  assert.deepEqual([owner.checklist, owner.treasuryYield], [view, 0.0485])
+  const [row] = watchlistView({ rows: [{ asset, held: false, price: 210, date: '2026-12-14', checklist: list }] })
+  assert.deepEqual(row.checklist, view)
+})

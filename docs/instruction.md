@@ -497,8 +497,13 @@ records nothing.
 - Tools: portfolio (holdings, weights, allocation, cash share, warnings),
   accounts, performance (returns, benchmark, year by year, growth of 100 by
   month), results by year, one business (figures, value estimate, thesis,
-  position), look-through earnings, income (yields and coming dates),
-  watchlist, transactions (with trades per year and fee rates), assets.
+  position, the checklist with each test's figure and the Treasury yield),
+  look-through earnings, income (yields and coming dates), watchlist (in
+  the checklist's order, each with its checklist), transactions (with
+  trades per year and fee rates), assets. The checklist is the owner's
+  tally of facts: the Adviser names which tests pass and fail with their
+  figures, never presents the count as its own rating, and says no test
+  judges whether an advantage lasts.
 - Ratios only by default: weights, returns, yields and ratios instead of
   amounts (`docs/security.md`, Adviser). "Amounts too" sends values, costs,
   units, cash, money received and paid, and transaction notes.
