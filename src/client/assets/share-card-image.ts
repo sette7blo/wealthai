@@ -14,9 +14,9 @@ interface Stat { label: string, value: string, sub?: string }
 
 // A row of figures in equal columns under a rule. The value size steps down
 // from `max` until the widest value leaves a gap to the next column.
-function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: number, subColor: string, rule = true): void {
+function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: number, subColor: string, rule = true, left = X, width = INNER): void {
   if (!stats.length) return
-  const column = INNER / stats.length
+  const column = width / stats.length
   const room = column - 32
   let size = max
   const widest = (): number => {
@@ -26,10 +26,10 @@ function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: n
   while (size > 20 && widest() > room) size -= 2
   if (rule) {
     g.fillStyle = C.border
-    g.fillRect(X, top - 36, INNER, 2)
+    g.fillRect(left, top - 36, width, 2)
   }
   stats.forEach((stat, i) => {
-    const x = X + i * column
+    const x = left + i * column
     g.font = font(500, 20)
     text(g, fitText(g, stat.label, room), x, top, { font: font(500, 20), color: C.muted })
     g.font = font(700, size)
@@ -38,6 +38,32 @@ function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: n
       g.font = font(600, 20)
       text(g, fitText(g, stat.sub, room), x, top + size + 42, { font: font(600, 20), color: subColor })
     }
+  })
+}
+
+// The checklist down the right: the count, then each test with a filled
+// mark for passed, an empty one for failed, a dash for unknown.
+const CHECK_WIDTH = 330
+function checklistPanel(g: CanvasRenderingContext2D, list: NonNullable<CardContent['checklist']>, top: number): void {
+  const x = W - X - CHECK_WIDTH
+  text(g, `Passes ${list.passed} of ${list.total} tests`, x, top, { font: font(700, 26) })
+  list.tests.forEach((test, i) => {
+    const y = top + 48 + i * 34
+    const cy = y - 8
+    g.strokeStyle = test.passed === null ? C.muted : C.text
+    g.fillStyle = C.text
+    g.lineWidth = 2.5
+    if (test.passed === null) {
+      g.fillStyle = C.muted
+      g.fillRect(x + 1, cy - 1, 16, 2.5)
+    } else {
+      g.beginPath()
+      g.arc(x + 9, cy, 8, 0, Math.PI * 2)
+      if (test.passed) g.fill()
+      else g.stroke()
+    }
+    g.font = font(500, 22)
+    text(g, fitText(g, test.label, CHECK_WIDTH - 32), x + 32, y, { font: font(500, 22), color: test.passed === null ? C.muted : C.text })
   })
 }
 
@@ -86,9 +112,10 @@ export async function assetCardImage(content: CardContent, logo: string | null):
   g.font = font(500, 22)
   text(g, fitText(g, content.name, INNER - 80 - headingWidth - 32), X + 80, 126, { font: font(500, 22), color: C.muted })
 
-  // Your words, with a rule down the side as a quotation.
+  // Your words, with a rule down the side as a quotation (beside the
+  // checklist, further down).
   let y = 200
-  if (content.thesis) {
+  if (content.thesis && !content.checklist) {
     const lines = wrapText(g, content.thesis, font(400, 28), INNER - 28, 5)
     g.fillStyle = C.accent
     g.fillRect(X, y - 30, 4, lines.length * 40 + 6)
@@ -98,10 +125,25 @@ export async function assetCardImage(content: CardContent, logo: string | null):
 
   // The price, your value against it, then the facts.
   const own: Stat[] = []
+  const list = content.checklist
   if (content.price) own.push({ label: 'Price', value: content.price })
   if (content.value) own.push({ label: 'My value', value: content.value, sub: content.margin ? `price ${content.margin.gap} ${content.margin.below ? 'below' : 'above'}` : undefined })
   const subColor = content.margin?.below ? C.text : C.muted
-  if (content.thesis) {
+  if (list) {
+    // The checklist takes the right and stands for the facts; your words
+    // and figures share the left.
+    const width = INNER - CHECK_WIDTH - 56
+    checklistPanel(g, list, 196)
+    let top = 250
+    if (content.thesis) {
+      const lines = wrapText(g, content.thesis, font(400, 26), width - 28, own.length ? 4 : 7)
+      g.fillStyle = C.accent
+      g.fillRect(X, 170, 4, lines.length * 36 + 6)
+      lines.forEach((line, i) => text(g, line, X + 28, 196 + i * 36, { font: font(400, 26) }))
+      top = Math.max(196 + lines.length * 36 + 72, 400)
+    }
+    statRow(g, own, top, content.thesis ? 32 : 48, subColor, Boolean(content.thesis), X, width)
+  } else if (content.thesis) {
     // Under your words, one row of every figure.
     // The last facts give way until "price X% below" fits its column.
     const top = Math.max(y, 400)

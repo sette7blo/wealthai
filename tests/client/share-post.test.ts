@@ -50,3 +50,20 @@ test('your words and your value are left out on request, in the card and the tex
   assert.match(bare, /why I own it/)
   assert.doesNotMatch(bare, /Scale|My value/)
 })
+
+test('the checklist is on the card only on request, by short names; the text is unchanged', () => {
+  const checklist = { passed: 1, tests: [{ key: 'earningsYield', passed: true }, { key: 'returnOnAssets', passed: false }, { key: 'lowDebt', passed: null }] } as OwnerView['checklist']
+  const view = { price: 210, figures: null, marginOfSafety: null, checklist } as OwnerView
+  const tm = asset({ symbol: 'TM', name: 'Toyota Motor Corporation' })
+  const off = cardContent(tm, view, null, { held: true, words: false, value: false })
+  assert.equal(off.checklist, null)
+  const on = cardContent(tm, view, null, { held: true, words: false, value: false, checklist: true })
+  assert.deepEqual(on.checklist, { passed: 1, total: 3, tests: [
+    { label: 'Earns more than bonds', passed: true },
+    { label: 'Return on assets 7%+', passed: false },
+    { label: 'Debt below equity', passed: null }
+  ] })
+  assert.equal(postText(on), postText(off))
+  // No checklist (a fund or coin): nothing to show.
+  assert.equal(cardContent(tm, { ...view, checklist: null }, null, { held: true, words: false, value: false, checklist: true }).checklist, null)
+})

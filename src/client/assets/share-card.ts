@@ -23,6 +23,8 @@ export function openAssetShare(asset: Asset, held: boolean): void {
   const submit = el('button', { type: 'button', class: 'button button--primary', disabled: true }, icon(ICONS.share, 18), el('span', { text: 'Share' })) as HTMLButtonElement
   const words = check('Include my words', asset.thesis?.trim() ? 'Why you ' + (held ? 'own it' : 'would buy it') + ', as you wrote it.' : 'Nothing written yet.', Boolean(asset.thesis?.trim()))
   const value = check('Include my value', asset.valueEstimate !== null ? 'Your value per share, against the price.' : 'No value set yet.', asset.valueEstimate !== null)
+  // Off by default: the card is your case first.
+  const checks = check('Include the checklist', 'How many of the eight tests it passes, and which.', false)
   words.input.disabled = !asset.thesis?.trim()
   value.input.disabled = asset.valueEstimate === null
   const tag = cashtag(asset.symbol)
@@ -49,7 +51,8 @@ export function openAssetShare(asset: Asset, held: boolean): void {
     try {
       data ??= Promise.all([getOwnerView(asset.id), getDividendRecord(asset.id).catch(() => null)])
       const [view, record] = await data
-      const content = cardContent(asset, view, record, { held, words: words.input.checked, value: value.input.checked })
+      checks.row.hidden = !view.checklist
+      const content = cardContent(asset, view, record, { held, words: words.input.checked, value: value.input.checked, checklist: checks.input.checked })
       const made = await assetCardImage(content, asset.logo)
       if (mine !== version) return
       file = made
@@ -65,6 +68,7 @@ export function openAssetShare(asset: Asset, held: boolean): void {
   }
   words.input.addEventListener('change', () => { void render() })
   value.input.addEventListener('change', () => { void render() })
+  checks.input.addEventListener('change', () => { void render() })
 
   // The share menu takes the image and the text together; where it cannot
   // (a desktop, a page over plain HTTP) the image downloads and the text is
@@ -98,6 +102,7 @@ export function openAssetShare(asset: Asset, held: boolean): void {
       preview,
       words.row,
       value.row,
+      checks.row,
       choiceGroup('Text for the post', [['ready', 'Ready text'], ['own', 'My own words']], mode, (choice) => {
         mode = choice as 'ready' | 'own'
         if (mode === 'own') post.value = ''
