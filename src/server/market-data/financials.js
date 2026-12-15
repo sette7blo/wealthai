@@ -150,7 +150,19 @@ export function parseYahooFinancials(answer) {
     else if (stockIssued !== undefined || stockBought !== undefined) figures.stockIssuedOrBought = (stockIssued ?? 0) + (stockBought ?? 0)
     return { periodEnd, figures }
   }).filter((year) => Object.keys(year.figures).length)
-  return result.length ? { currency: [...currencies][0], years: result } : null
+  return result.length ? { currency: [...currencies][0], years: withoutRecurringItems(result) } : null
+}
+
+// "One-time" items that move income by more than a quarter, the same way,
+// in every year (at least three) are not one-time: Yahoo's income before
+// them is left out and net income stands. Enel's are gains Yahoo takes off
+// every year; a company with charges every year bears them as costs.
+const RECURRING_SHARE = 0.25
+export function withoutRecurringItems(years) {
+  const gaps = years.filter(({ figures: f }) => Number.isFinite(f.netIncome) && Number.isFinite(f.normalizedIncome))
+    .map(({ figures: f }) => (f.netIncome - f.normalizedIncome) / Math.abs(f.netIncome))
+  const recurring = gaps.length >= 3 && (gaps.every((gap) => gap > RECURRING_SHARE) || gaps.every((gap) => gap < -RECURRING_SHARE))
+  return recurring ? years.map(({ periodEnd, figures: { normalizedIncome, ...figures } }) => ({ periodEnd, figures })) : years
 }
 
 // Shares from Nasdaq's summary: the market value over the last close, both in

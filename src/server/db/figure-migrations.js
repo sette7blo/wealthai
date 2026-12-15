@@ -50,5 +50,14 @@ export const FIGURE_MIGRATIONS = [
       // stock's yearly figures are fetched again.
       db.exec('DELETE FROM financial_checks')
     }
+  },
+  {
+    version: 23,
+    name: 'recurring one-time items',
+    up(db) {
+      // Income before one-time items is left out where they recur every
+      // year: every stock's yearly figures are fetched again.
+      db.exec('DELETE FROM financial_checks')
+    }
   }
 ]
