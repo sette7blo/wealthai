@@ -10,7 +10,8 @@ import { isForeignReceipt, missingDividends } from './home-listing.js'
 const EVENT_DAYS = 7
 const EARNINGS_AHEAD_DAYS = 28
 export const EARNINGS_KEY = 'marketData.earningsSweep'
-// Company figures change quarterly: asked at most once a month per stock.
+// Company figures change quarterly: asked at most once a month per stock;
+// figures without a share count or market value, again the next day.
 const FINANCIAL_DAYS = 30
 // TSX ETFs' splits: one request for all of them, at most once a week.
 const SPLIT_DAYS = 7
@@ -76,7 +77,11 @@ export function createCompanyRefresh({ providers, listAssets, dividends, financi
           found.current = { ...found.current, shares: home.shares, sharesPerReceipt: home.ratio }
           found.currentSource = 'yahoo'
         }
-        if (found) financials.replace(asset.id, found, today())
+        // Without a share count no per-share figure can be shown: dated so
+        // that tomorrow's refresh asks again.
+        const incomplete = found && !found.current?.shares && !found.current?.marketValue
+        const checkedAt = incomplete ? isoDate(Date.parse(today()) - (FINANCIAL_DAYS - 1) * 86_400_000) : today()
+        if (found) financials.replace(asset.id, found, checkedAt)
         else financials.setChecked(asset.id, today())
       } catch (error) {
         errors.push({ assetId: asset.id, symbol: asset.symbol, message: error.message })

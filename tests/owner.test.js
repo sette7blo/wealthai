@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { createFinancialsProvider, withOneTimeItems, parseNasdaqFinancials, parseNasdaqMarketValue, parseNasdaqShares, parseTmxQuote, parseYahooFinancials, thousands } from '../src/server/market-data/financials.js'
+import { createFinancialsProvider, withOneTimeItems, parseNasdaqFinancials, parseNasdaqMarketValue, parseNasdaqShares, parseTmxQuote, parseYahooFinancials, thousands, withoutRecurringItems } from '../src/server/market-data/financials.js'
 import { businessYears, currentFigures, maintenanceSpending, marginOfSafety, withLeases } from '../src/server/portfolio/owner.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
@@ -411,4 +411,41 @@ test('an IFRS reporter\'s lease principal comes off owner earnings; a US company
   // Read from Yahoo's current lease obligation.
   const point = (raw) => [{ asOfDate: '2025-12-31', periodType: '12M', currencyCode: 'CAD', reportedValue: { raw } }]
   assert.equal(parseYahooFinancials({ timeseries: { result: [{ meta: { type: ['annualCurrentCapitalLeaseObligation'] }, annualCurrentCapitalLeaseObligation: point(177) }] } }).years[0].figures.leasesDue, 177)
+})
+
+test('figures without a share count are asked for again the next day, others monthly', () => {
+  const calls = []
+  const year = { periodEnd: '2025-12-31', figures: { revenue: 100, netIncome: 10, equity: 50 } }
+  const providers = fakeProviders({ calls, closes: { AAPL: [{ date: '2026-12-08', close: 20 }], TM: [{ date: '2026-12-08', close: 20 }] },
+    financials: { AAPL: { source: 'nasdaq', currency: 'USD', years: [year], current: { marketValue: 2000 } }, TM: { source: 'nasdaq', currency: 'USD', years: [year], current: {} } } })
+  let day = '2026-12-08'
+  return withApp({ providers, today: () => day }, async ({ ok, server }) => {
+    for (const providerId of ['AAPL', 'TM']) await ok('PATCH', `/api/assets/${(await ok('POST', '/api/assets', { provider: 'yahoo', providerId })).asset.id}`, { watched: true })
+    const asked = async () => { calls.length = 0; await server.refreshMarketData(); return calls.filter((call) => call.source === 'financials').map((call) => call.id).sort() }
+    // Watching a stock fetches its figures; the same day, nothing more.
+    await server.refreshMarketData()
+    assert.deepEqual([...new Set(calls.filter((call) => call.source === 'financials').map((call) => call.id))].sort(), ['AAPL', 'TM'])
+    assert.deepEqual(await asked(), [])
+    day = '2026-12-09'
+    assert.deepEqual(await asked(), ['TM'])
+  })
+})
+
+test('one-time items that move income the same way every year are not one-time', () => {
+  const years = (pairs) => pairs.map(([netIncome, normalizedIncome], i) => ({ periodEnd: `202${i}-12-31`, figures: { netIncome, normalizedIncome } }))
+  // Enel: Yahoo takes "one-time" gains off every year.
+  const enel = withoutRecurringItems(years([[1682, -22038], [3438, -1], [7016, 2702], [4225, 590]]))
+  assert.ok(enel.every((year) => !('normalizedIncome' in year.figures) && year.figures.netIncome > 0))
+  // Charges every year, a quarter or more: costs of the business.
+  assert.ok(withoutRecurringItems(years([[-1531, -755], [-8309, -4268], [-41965, -6157]])).every((year) => !('normalizedIncome' in year.figures)))
+  // Transat: one gain on debt, the other years close. Disney: two years of
+  // charges, then small. Two years only: not enough to tell. All kept.
+  for (const pairs of [[[-445, -391], [-25, -16], [-114, -120], [242, -96]], [[2354, 5073], [4972, 7714], [5200, 5460], [12000, 13300]], [[100, 10], [100, 10]]]) {
+    assert.deepEqual(withoutRecurringItems(years(pairs)), years(pairs))
+  }
+  // Through the Yahoo parser.
+  const point = (raw, year) => ({ asOfDate: `${year}-12-31`, periodType: '12M', currencyCode: 'EUR', reportedValue: { raw } })
+  const series = (type, values) => ({ meta: { type: [type] }, [type]: values.map((raw, i) => point(raw, 2022 + i)) })
+  const parsed = parseYahooFinancials({ timeseries: { result: [series('annualNetIncomeCommonStockholders', [1682, 3438, 7016, 4225]), series('annualNormalizedIncome', [-22038, -1, 2702, 590])] } })
+  assert.ok(parsed.years.every((year) => year.figures.normalizedIncome === undefined))
 })

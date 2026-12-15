@@ -155,7 +155,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   An exchange's amount wins over Yahoo's for the same ex-date. Both exchange
   sources are the APIs behind their websites, not published services: asked
   rarely, and their failure leaves only the Yahoo history.
-- Company figures, once a month for each stock with trades or watched: Nasdaq's company
+- Company figures, once a month for each stock with trades or watched (the
+  next day again when they came without a share count or market value, so
+  a missed answer does not blank the per-share figures for a month): Nasdaq's company
   financials for US listings (four fiscal years: revenue, net income, equity,
   debt, operating cash flow, capital spending, stock bought back or issued;
   amounts in thousands of dollars) and its market value; TMX Money's quote for
@@ -467,7 +469,10 @@ guide's two stages and each test:
   figure. For Nasdaq's years, Yahoo's one-time items of the fiscal year ending
   within a month are taken off Nasdaq's net income, converted by the year's
   revenue ratio when Yahoo reports in another currency (Toyota, in yen). The years table then shows it under net income, and the figures'
-  note says per-share earnings leave one-time items out.
+  note says per-share earnings leave one-time items out. "One-time" items
+  that move income by more than a quarter, the same way, in every year
+  Yahoo gives (at least three) are not one-time: Yahoo's figure is left out
+  and net income stands (Enel, whose gains Yahoo takes off every year).
   Price to earnings, earnings yield (earnings per share over the price),
   owner earnings yield, price to book (unknown when equity is not above
   zero).

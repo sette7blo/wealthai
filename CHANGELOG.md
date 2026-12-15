@@ -25,6 +25,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Fixed
 
+- Yahoo's income before one-time items is no longer used when those items move income by more than a quarter, the same way, every year: they are not one-time. Enel's earnings yield showed 0.6% from Yahoo's figure; it now uses net income.
+- Company figures that came without a share count or market value are fetched again the next day instead of a month later, so a missed answer no longer blanks a stock's yields for a month.
 - Owner earnings take lease payments off for companies outside the United States, which report under IFRS: there rent shows up as depreciation (added back) and lease principal paid under financing, so it dropped out. Estimated from the lease principal due within a year, and shown in the years table. Transat's owner earnings yield falls from 111.7% to a loss. Every stock's yearly figures are fetched again after upgrading.
 - A receipt traded over the counter (Enel's ENLAY, Leonardo's FINMY) gets its country, sector, website and logo through a listing of the same name elsewhere, and from its country its home listing's share count, earnings yield and dividends. Such stocks already added are looked up again after upgrading.
 
