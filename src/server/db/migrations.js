@@ -320,6 +320,15 @@ export const MIGRATIONS = [
       // instruction.md 9.13.
       db.exec('ALTER TABLE assets ADD COLUMN mer REAL CHECK (mer IS NULL OR (mer >= 0 AND mer <= 10))')
     }
+  },
+  {
+    version: 18,
+    name: 'plant and depreciation',
+    up(db) {
+      // Owner earnings now need plant and equipment and depreciation: every
+      // stock's yearly figures are fetched again at the next refresh.
+      db.exec('DELETE FROM financial_checks')
+    }
   }
 ]
 

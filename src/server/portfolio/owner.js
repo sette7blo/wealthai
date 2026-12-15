@@ -1,7 +1,12 @@
 // The owner's view of a company: its figures over the years, what they say
 // about the business, and the owner's share of its earnings. Pure; no score
 // and no value of Wealthai's own. instruction.md 9.10.
-// - Owner earnings (Buffett, 1986): operating cash flow less capital spending.
+// - Owner earnings (Buffett, 1986): operating cash flow less the capital
+//   spending needed to maintain the business, estimated as Greenwald does:
+//   plant and equipment per dollar of sales, averaged over the years, times
+//   the year's growth in sales is spending to grow; the rest maintains it,
+//   never less than depreciation (or all capital spending, if less). A
+//   company without plant figures counts all capital spending.
 // - Return on equity: net income over equity; net margin: over revenue;
 //   both without one-time items when the year gives that figure;
 //   debt to equity: long- and short-term debt over equity. Unknown when
@@ -21,11 +26,34 @@ const ratio = (top, bottom) => (Number.isFinite(top) && Number.isFinite(bottom) 
 // older year for a single series) is left out.
 const hasYear = ({ figures: f }) => [f.revenue, f.netIncome, f.equity].some(Number.isFinite)
 
+// Capital spending to maintain the business in a year, or null when unknown.
+// `perSales` is plant and equipment per dollar of sales over the years; a
+// company with none counts all capital spending every year. One with them is
+// estimated every year or not at all, so a column never mixes the two: the
+// oldest year shown (no year before) and a year without depreciation (no
+// floor, as Power Corporation's recent years) are unknown.
+export function maintenanceSpending(f, before, perSales) {
+  if (!Number.isFinite(f.capitalExpenditures)) return null
+  const spent = Math.abs(f.capitalExpenditures)
+  if (perSales === null) return spent
+  if (!Number.isFinite(f.depreciation) || !Number.isFinite(f.revenue) || !Number.isFinite(before?.revenue)) return null
+  const growth = Math.max(0, perSales * (f.revenue - before.revenue))
+  return Math.min(spent, Math.max(spent - growth, Math.abs(f.depreciation)))
+}
+
+const plantPerSales = (years) => {
+  const ratios = years.map(({ figures: f }) => ratio(f.plantAndEquipment, f.revenue)).filter((value) => value !== null)
+  return ratios.length ? ratios.reduce((a, b) => a + b, 0) / ratios.length : null
+}
+
 export function businessYears(years = []) {
-  return years.filter(hasYear).sort((a, b) => b.periodEnd.localeCompare(a.periodEnd)).map(({ periodEnd, figures: f }) => {
+  const sorted = years.filter(hasYear).sort((a, b) => b.periodEnd.localeCompare(a.periodEnd))
+  const perSales = plantPerSales(sorted)
+  return sorted.map(({ periodEnd, figures: f }, index) => {
     const income = f.normalizedIncome ?? f.netIncome
     const debt = (f.longTermDebt ?? 0) + (f.shortTermDebt ?? 0)
-    const ownerEarnings = Number.isFinite(f.operatingCashFlow) && Number.isFinite(f.capitalExpenditures) ? f.operatingCashFlow - Math.abs(f.capitalExpenditures) : null
+    const maintenance = maintenanceSpending(f, sorted[index + 1]?.figures, perSales)
+    const ownerEarnings = Number.isFinite(f.operatingCashFlow) && maintenance !== null ? f.operatingCashFlow - maintenance : null
     return {
       periodEnd,
       revenue: f.revenue ?? null,
@@ -35,6 +63,7 @@ export function businessYears(years = []) {
       debt: f.longTermDebt === undefined && f.shortTermDebt === undefined ? null : debt,
       operatingCashFlow: f.operatingCashFlow ?? null,
       capitalExpenditures: f.capitalExpenditures === undefined ? null : Math.abs(f.capitalExpenditures),
+      maintenanceSpending: maintenance,
       ownerEarnings,
       boughtBack: f.stockIssuedOrBought === undefined ? null : -f.stockIssuedOrBought,
       returnOnEquity: ratio(income, f.equity),

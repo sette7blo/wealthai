@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createFinancialsProvider, withOneTimeItems, parseNasdaqFinancials, parseNasdaqMarketValue, parseNasdaqShares, parseTmxQuote, parseYahooFinancials, thousands } from '../src/server/market-data/financials.js'
-import { businessYears, currentFigures, marginOfSafety } from '../src/server/portfolio/owner.js'
+import { businessYears, currentFigures, maintenanceSpending, marginOfSafety } from '../src/server/portfolio/owner.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const close = (a, b) => Math.abs(a - b) < 1e-9
@@ -314,4 +314,42 @@ test('earnings per share leave out one-time items when the year gives income wit
   assert.equal(tmx.epsWithoutOneTimeItems, false)
   // No share count: no earnings per share, so nothing is said about it.
   assert.equal(currentFigures({ source: 'yahoo', years, current: {} }, 2).epsWithoutOneTimeItems, false)
+})
+
+test('owner earnings subtract only the spending to maintain the business', () => {
+  const year = (periodEnd, revenue, plant, capex, depreciation) => ({ periodEnd, figures: { revenue, netIncome: 10, equity: 100, plantAndEquipment: plant, operatingCashFlow: 200, capitalExpenditures: -capex, depreciation } })
+  // Plant per dollar of sales: 0.5 every year. 2025 grew 100: 50 to grow, 70 to maintain.
+  const [grew, fell, oldest] = businessYears([year('2023-12-31', 400, 200, 60, 40), year('2024-12-31', 300, 150, 60, 40), year('2025-12-31', 400, 200, 120, 30)])
+  assert.ok(close(grew.maintenanceSpending, 70) && close(grew.ownerEarnings, 130))
+  // Sales fell: all of it maintains the business.
+  assert.equal(fell.maintenanceSpending, 60)
+  // The oldest year has no year before: unknown, not all of it beside estimates.
+  assert.equal(oldest.maintenanceSpending, null)
+  assert.equal(oldest.ownerEarnings, null)
+  // Growth beyond all spending: depreciation is the floor.
+  const [floor] = businessYears([year('2024-12-31', 100, 50, 60, 40), year('2025-12-31', 400, 200, 60, 25)])
+  assert.ok(close(floor.maintenanceSpending, 25))
+  // Depreciation above capital spending: never more than was spent.
+  assert.equal(maintenanceSpending({ revenue: 400, capitalExpenditures: -10, depreciation: 50 }, { revenue: 100 }, 0.5), 10)
+  // No plant figures: all capital spending, as before.
+  assert.equal(maintenanceSpending({ revenue: 400, capitalExpenditures: -90 }, { revenue: 100 }, null), 90)
+  assert.equal(maintenanceSpending({ revenue: 400 }, { revenue: 100 }, 0.5), null)
+  // No depreciation: no floor, so unknown.
+  assert.equal(maintenanceSpending({ revenue: 400, capitalExpenditures: -90 }, { revenue: 100 }, 0.5), null)
+})
+
+test('plant and depreciation are read from both sources', () => {
+  const table = (rows) => ({ headers: { value1: 'Period Ending:', value2: '12/31/2025' }, rows: rows.map(([label, a]) => ({ value1: label, value2: a })) })
+  const [nasdaq] = parseNasdaqFinancials({ data: {
+    incomeStatementTable: table([['Total Revenue', '$1,000']]),
+    balanceSheetTable: table([['Fixed Assets', '$443']]),
+    cashFlowTable: table([['Depreciation', '$65']])
+  } })
+  assert.deepEqual(nasdaq.figures, { revenue: 1e6, plantAndEquipment: 4.43e5, depreciation: 6.5e4 })
+  const point = (raw) => [{ asOfDate: '2025-12-31', periodType: '12M', currencyCode: 'USD', reportedValue: { raw } }]
+  const yahoo = parseYahooFinancials({ timeseries: { result: [
+    { meta: { type: ['annualNetPPE'] }, annualNetPPE: point(443) },
+    { meta: { type: ['annualReconciledDepreciation'] }, annualReconciledDepreciation: point(65) }
+  ] } })
+  assert.deepEqual(yahoo.years[0].figures, { plantAndEquipment: 443, depreciation: 65 })
 })

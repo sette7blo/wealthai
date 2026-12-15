@@ -12,6 +12,8 @@ export interface BusinessYear {
   debt: number | null
   operatingCashFlow: number | null
   capitalExpenditures: number | null
+  // Of capital spending, the part estimated to maintain the business.
+  maintenanceSpending: number | null
   ownerEarnings: number | null
   boughtBack: number | null
   returnOnEquity: number | null

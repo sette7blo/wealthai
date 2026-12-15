@@ -22,8 +22,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 // Row label -> field; amounts are in thousands.
 const ROWS = {
   incomeStatementTable: { 'Total Revenue': 'revenue', 'Net Income': 'netIncome' },
-  balanceSheetTable: { 'Total Equity': 'equity', 'Long-Term Debt': 'longTermDebt', 'Short-Term Debt / Current Portion of Long-Term Debt': 'shortTermDebt', 'Total Assets': 'totalAssets' },
-  cashFlowTable: { 'Net Cash Flow-Operating': 'operatingCashFlow', 'Capital Expenditures': 'capitalExpenditures', 'Sale and Purchase of Stock': 'stockIssuedOrBought' }
+  balanceSheetTable: { 'Total Equity': 'equity', 'Long-Term Debt': 'longTermDebt', 'Short-Term Debt / Current Portion of Long-Term Debt': 'shortTermDebt', 'Total Assets': 'totalAssets', 'Fixed Assets': 'plantAndEquipment' },
+  cashFlowTable: { 'Net Cash Flow-Operating': 'operatingCashFlow', 'Capital Expenditures': 'capitalExpenditures', 'Depreciation': 'depreciation', 'Sale and Purchase of Stock': 'stockIssuedOrBought' }
 }
 
 // "$716,924,000" -> 716924000000; "-$2,722,000" -> negative; "--" -> null.
@@ -98,6 +98,8 @@ const YAHOO_TYPES = {
   annualTotalAssets: 'totalAssets',
   annualOperatingCashFlow: 'operatingCashFlow',
   annualCapitalExpenditure: 'capitalExpenditures',
+  annualNetPPE: 'plantAndEquipment',
+  annualReconciledDepreciation: 'depreciation',
   annualNetCommonStockIssuance: 'netCommonIssued',
   annualIssuanceOfCapitalStock: 'stockIssued',
   annualRepurchaseOfCapitalStock: 'stockBought'
