@@ -25,7 +25,9 @@ function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
     ...(years.some((y) => y.normalizedIncome !== null)
       ? [['Before one-time items', (y: BusinessYear) => big(y.normalizedIncome, currency), 'Net income without one-time gains and losses, such as a gain on debt or a write-off'] as [string, (year: BusinessYear) => string, string]]
       : []),
-    ['Owner earnings', (y) => big(y.ownerEarnings, currency), 'Cash from operations less capital spending'],
+    ['Owner earnings, estimated', (y) => big(y.ownerEarnings, currency), 'Cash from operations less the capital spending estimated to maintain the business, not to grow it'],
+    ['Capital spending', (y) => big(y.capitalExpenditures, currency), 'Spent on buildings and equipment, to maintain the business and to grow it'],
+    ['To maintain it, estimated', (y) => big(y.maintenanceSpending, currency), 'Capital spending less the estimated spending to grow: the plant and equipment each dollar of sales needs, on average over these years, times the year\'s growth in sales. Never less than depreciation. Unknown for the oldest year shown, which has no year before.'],
     ['Return on equity', (y) => percent(y.returnOnEquity), `Net income${oneTime} over the owners' equity`],
     ['Return on assets', (y) => percent(y.returnOnAssets), `Net income${oneTime} over everything the company owns, however it is paid for`],
     ['Net margin', (y) => percent(y.netMargin), `Net income${oneTime} over revenue`],
@@ -52,7 +54,7 @@ function figuresBlock(view: OwnerView): HTMLElement {
       { label: 'Earnings yield', value: pct(now.earningsYield),
         info: 'What each dollar of price earns in a year: the P/E turned upside down. Compare it with a bond\'s interest rate; a stock earning less than a safe bond needs strong growth to be worth it.' },
       ...(now.ownerEarningsYield !== null ? [{ label: 'Owner earnings yield', value: pct(now.ownerEarningsYield),
-        info: 'Like the earnings yield, but with owner earnings: cash from operations less what the company spends on buildings and equipment. Buffett\'s measure of the cash a business really produces for its owners.' }] : []),
+        info: 'Like the earnings yield, but with owner earnings: cash from operations less what the company spends to maintain its buildings and equipment, estimated; spending to grow is left in. Buffett\'s measure of the cash a business really produces for its owners.' }] : []),
       // The years table has these each year; without it, today's.
       ...(f.years.length ? [] : [
         { label: 'Return on equity', value: pct(now.returnOnEquity), sub: 'trailing',

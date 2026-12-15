@@ -15,6 +15,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 - From the company, on a stock's page: its latest releases on the newswires (results, dividends, appointments, deals), headlines as written, each opening the release at TMX Money. Toronto and US listings; one release sent on several wires shows once, and law firms' class-action notices and other companies' releases are left out. Not market news or commentary.
 
+### Changed
+
+- Owner earnings subtract only the capital spending estimated to maintain the business, not what is spent to grow it, so a company investing heavily (Amazon, Google) no longer looks as if it earns almost nothing. The years table shows capital spending and the part that maintains the business. The owner earnings test of the checklist uses the new figure, so some results change. Every stock's yearly figures are fetched again after upgrading.
+
 ## [v0.7.0] - 2026-12-15
 
 ### Added

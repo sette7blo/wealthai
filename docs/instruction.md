@@ -415,13 +415,25 @@ Buffett's questions about a business, answered with its figures, never with a
 verdict; the checklist (9.11) counts tests passed and shows each one:
 
 - Per fiscal year, newest first: revenue, net income, owner earnings
-  (operating cash flow less capital spending, 1986 letter), return on equity
+  (1986 letter: operating cash flow less the capital spending needed to
+  maintain the business, estimated as below), capital spending and the part
+  of it that maintains the business, return on equity
   (net income over equity), return on assets (net income over total
   assets), net margin (over revenue), debt to equity (long- and short-term
   debt over equity), and stock bought back less issued. Ratios over a base
   not above zero are unknown. Return on equity, return on assets and net
   margin use net income without one-time items when the year has it. A year
   with no revenue, net income or equity is not shown.
+- Spending to maintain the business (Greenwald's estimate): plant and
+  equipment over revenue, averaged over the years shown, times the year's
+  growth in revenue (none when it fell) is spending to grow; the rest of
+  capital spending maintains the business, never less than depreciation or
+  more than all of it. Plant and equipment and depreciation come from the
+  same source as the year's other figures (Nasdaq's "Fixed Assets" and
+  "Depreciation", Yahoo's net PP&E and reconciled depreciation). A company
+  without plant figures counts all capital spending every year; for one with
+  them, a year without depreciation or without the year before (the oldest
+  year shown) has no owner earnings, so a column never mixes the two.
 - Per share at today's price (converted to the figures' currency): the share
   count is TMX's, or the market value over the price for US listings;
   earnings per share is TMX's, or the last year's net income over the shares,
