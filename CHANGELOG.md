@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- The watchlist checklist has an eighth test, return on assets of 7% or more on average: what the whole business earns, however it is paid for. A high return on equity from a thin layer of equity no longer passes on its own, as with Lenovo (about 3% on its assets). Banks and insurers skip the debt and assets tests, which say nothing about them, and the asset's figures show return on assets for each year.
+
 ## [v0.6.0] - 2026-12-14
 
 ### Added

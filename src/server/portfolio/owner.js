@@ -38,6 +38,7 @@ export function businessYears(years = []) {
       ownerEarnings,
       boughtBack: f.stockIssuedOrBought === undefined ? null : -f.stockIssuedOrBought,
       returnOnEquity: ratio(income, f.equity),
+      returnOnAssets: ratio(income, f.totalAssets),
       netMargin: ratio(income, f.revenue),
       debtToEquity: f.longTermDebt === undefined && f.shortTermDebt === undefined ? null : ratio(debt, f.equity)
     }

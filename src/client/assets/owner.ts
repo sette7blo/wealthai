@@ -27,6 +27,7 @@ function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
       : []),
     ['Owner earnings', (y) => big(y.ownerEarnings, currency), 'Cash from operations less capital spending'],
     ['Return on equity', (y) => percent(y.returnOnEquity), `Net income${oneTime} over the owners' equity`],
+    ['Return on assets', (y) => percent(y.returnOnAssets), `Net income${oneTime} over everything the company owns, however it is paid for`],
     ['Net margin', (y) => percent(y.netMargin), `Net income${oneTime} over revenue`],
     ['Debt to equity', (y) => times(y.debtToEquity)],
     ['Bought back', (y) => big(y.boughtBack, currency), 'Shares bought back less shares issued; below zero, more issued']
@@ -68,7 +69,7 @@ function figuresBlock(view: OwnerView): HTMLElement {
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
 }
 
-// The seven tests, each passed, failed or unknown, with the bond yield they
+// The eight tests, each passed, failed or unknown, with the bond yield they
 // were set against. Facts, not a verdict: no colour for good or bad.
 function checklistBlock(view: OwnerView): HTMLElement | string {
   const list = view.checklist
@@ -80,8 +81,8 @@ function checklistBlock(view: OwnerView): HTMLElement | string {
       el('span', { class: `check-result${test.passed === null ? ' check-result--unknown' : ''}`, text: word(test.passed) }),
       el('span', { text: CHECK_LABELS[test.key] })))),
     el('p', { class: 'field-hint', text: view.bondYield
-      ? `The 10-year Treasury yields ${percent(view.bondYield.value)} (${shortDate(view.bondYield.date)}). The yearly tests use the years above, without one-time items; an unknown test does not count.`
-      : 'The 10-year Treasury yield is not known yet, so the first two tests are unknown. The yearly tests use the years above, without one-time items.' }))
+      ? `The 10-year Treasury yields ${percent(view.bondYield.value)} (${shortDate(view.bondYield.date)}). The yearly tests use the years above, without one-time items; an unknown test does not count. No test can tell whether an advantage will last: that is for why you own it.`
+      : 'The 10-year Treasury yield is not known yet, so the first two tests are unknown. The yearly tests use the years above, without one-time items. No test can tell whether an advantage will last: that is for why you own it.' }))
 }
 
 function shareCountNote(source: FigureSource, shares: number | null, perReceipt: number | null): string {

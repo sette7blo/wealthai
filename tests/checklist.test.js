@@ -7,15 +7,15 @@ import { fakeProviders, withApp } from './helpers/app.js'
 
 const results = (list) => Object.fromEntries(list.tests.map((test) => [test.key, test.passed]))
 
-test('a strong business passes all seven tests', () => {
+test('a strong business passes all eight tests', () => {
   const years = businessYears([
-    { periodEnd: '2025-12-31', figures: { revenue: 1200, netIncome: 240, equity: 1000, longTermDebt: 300, stockIssuedOrBought: -50 } },
-    { periodEnd: '2024-12-31', figures: { revenue: 1100, netIncome: 200, equity: 1000, stockIssuedOrBought: -20 } },
+    { periodEnd: '2025-12-31', figures: { revenue: 1200, netIncome: 240, equity: 1000, totalAssets: 2000, longTermDebt: 300, stockIssuedOrBought: -50 } },
+    { periodEnd: '2024-12-31', figures: { revenue: 1100, netIncome: 200, equity: 1000, totalAssets: 1900, stockIssuedOrBought: -20 } },
     { periodEnd: '2023-12-31', figures: { revenue: 1000, netIncome: 180, equity: 1000 } }
   ])
   const list = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042)
-  assert.equal(list.passed, 7)
-  assert.deepEqual(list.tests.map((t) => t.key), ['earningsYield', 'ownerEarningsYield', 'lowDebt', 'returnOnEquity', 'profitable', 'revenueGrowing', 'buyback'])
+  assert.equal(list.passed, 8)
+  assert.deepEqual(list.tests.map((t) => t.key), ['earningsYield', 'ownerEarningsYield', 'lowDebt', 'returnOnEquity', 'returnOnAssets', 'profitable', 'revenueGrowing', 'buyback'])
 })
 
 test('one-time items, negative equity and missing figures are judged as the tests say', () => {
@@ -25,18 +25,45 @@ test('one-time items, negative equity and missing figures are judged as the test
     { periodEnd: '2024-10-31', figures: { revenue: 3300, netIncome: -114, normalizedIncome: -120, equity: -889 } }
   ])
   assert.deepEqual(results(checklist(owing, { earningsYield: -1.4, ownerEarningsYield: 0.86 }, 0.042)),
-    { earningsYield: false, ownerEarningsYield: true, lowDebt: false, returnOnEquity: false, profitable: false, revenueGrowing: true, buyback: false })
+    { earningsYield: false, ownerEarningsYield: true, lowDebt: false, returnOnEquity: false, returnOnAssets: null, profitable: false, revenueGrowing: true, buyback: false })
   // No bond yield: the first two are unknown and do not count.
   const unknown = checklist(owing, { earningsYield: 0.1, ownerEarningsYield: 0.1 }, null)
   assert.equal(unknown.tests[0].passed, null)
   assert.equal(unknown.tests[1].passed, null)
   // Current figures only (TMX): today's debt and return on equity, the rest unknown.
   assert.deepEqual(results(checklist([], { earningsYield: 0.05, ownerEarningsYield: null, debtToEquity: 0.5, returnOnEquity: 0.2 }, 0.042)),
-    { earningsYield: true, ownerEarningsYield: null, lowDebt: true, returnOnEquity: true, profitable: null, revenueGrowing: null, buyback: null })
+    { earningsYield: true, ownerEarningsYield: null, lowDebt: true, returnOnEquity: true, returnOnAssets: null, profitable: null, revenueGrowing: null, buyback: null })
   // One year is not enough to say a business is profitable or growing.
   const single = checklist(businessYears([{ periodEnd: '2025-12-31', figures: { revenue: 10, netIncome: 1, equity: 5 } }]), {}, 0.04)
   assert.equal(results(single).profitable, null)
   assert.equal(results(single).revenueGrowing, null)
+})
+
+test('return on assets fails a high return on a thin layer of equity, and skips banks and insurers', () => {
+  // Lenovo-like: 25% on equity, 3% on assets.
+  const thin = businessYears([
+    { periodEnd: '2026-03-31', figures: { revenue: 6900, netIncome: 160, equity: 640, totalAssets: 4850, longTermDebt: 300 } },
+    { periodEnd: '2025-03-31', figures: { revenue: 6100, netIncome: 130, equity: 570, totalAssets: 4200, longTermDebt: 400 } }
+  ])
+  assert.equal(thin[0].returnOnAssets, 160 / 4850)
+  assert.deepEqual([results(checklist(thin, {}, 0.04)).returnOnEquity, results(checklist(thin, {}, 0.04)).returnOnAssets], [true, false])
+  // The average decides: 6% and 8.2% make 7.1%.
+  const edge = businessYears([
+    { periodEnd: '2025-12-31', figures: { netIncome: 82, totalAssets: 1000 } },
+    { periodEnd: '2024-12-31', figures: { netIncome: 60, totalAssets: 1000 } }
+  ])
+  assert.equal(results(checklist(edge, {}, 0.04)).returnOnAssets, true)
+  // One year, or no total assets, is unknown.
+  assert.equal(results(checklist(edge.slice(0, 1), {}, 0.04)).returnOnAssets, null)
+  assert.equal(results(checklist(businessYears([{ periodEnd: '2025-12-31', figures: { netIncome: 1, equity: 5 } }, { periodEnd: '2024-12-31', figures: { netIncome: 1, equity: 5 } }]), {}, 0.04)).returnOnAssets, null)
+  // An insurer: debt and assets say nothing of it; the rest still counts.
+  const insurer = businessYears([
+    { periodEnd: '2025-12-31', figures: { revenue: 400, netIncome: 64, equity: 400, totalAssets: 10000, longTermDebt: 800 } },
+    { periodEnd: '2024-12-31', figures: { revenue: 380, netIncome: 58, equity: 390, totalAssets: 9500, longTermDebt: 800 } }
+  ])
+  const judged = results(checklist(insurer, {}, 0.04, 'Financials'))
+  assert.deepEqual([judged.lowDebt, judged.returnOnAssets, judged.returnOnEquity, judged.profitable], [null, null, true, true])
+  assert.deepEqual([results(checklist(insurer, {}, 0.04)).lowDebt, results(checklist(insurer, {}, 0.04)).returnOnAssets], [false, false])
 })
 
 test('the watchlist sorts by tests passed, then earnings yield, with the bond yield it used', () => {
