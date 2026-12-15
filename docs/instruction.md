@@ -725,7 +725,10 @@ would buy it) in your words, the price and your value with the gap, and up
 to three facts by kind (a stock's earnings yield, return on equity, debt to
 equity and revenue over the years; a fund's fee and dividend yield), then
 the date, where the figures come from and "My notes, not advice". Your words
-and your value can be left out. Nothing about your money is on it: no units,
+and your value can be left out. A stock's checklist (9.11) can be put on,
+off by default: "Passes 5 of 8 tests" and each test by a short name with a
+filled, empty or dashed mark, down the right in place of the facts, your
+words (at most four lines with the price) and the price beside it. Nothing about your money is on it: no units,
 cost, value held or account. The text for the post is ready, with the
 cashtag, or your own words; the share menu takes both, and where there is
 none the image downloads and the text is copied or left to copy.
