@@ -12,6 +12,7 @@ import { updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
 import { iconButton } from '../shared/page-chrome.js'
 import { openSheet } from '../shared/sheet.js'
+import { checkBox, checkFigure } from '../shared/check-box.js'
 
 // Company figures are public: they stay visible in privacy mode.
 const big = (value: number | null, currency: string): string => money(value, currency, { compact: true, isPrice: true })
@@ -78,44 +79,17 @@ function figuresBlock(view: OwnerView): HTMLElement {
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
 }
 
-const UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = {
-  bond: 'Treasury yield not known yet',
-  financial: 'Not for banks and insurers',
-  figures: 'Not enough figures',
-  value: 'Set your value to test it'
-}
-
-// The figure a test used, or why it is unknown.
-export function checkFigure(test: CheckTest): string {
-  if (test.owing) return 'Equity below zero'
-  const value = test.value ?? null
-  if (value === null) return UNKNOWN[test.reason ?? 'figures']
-  switch (test.key) {
-    case 'earningsYield':
-    case 'ownerEarningsYield': return test.against === null || test.against === undefined ? percent(value) : `${percent(value)} vs ${percent(test.against)}`
-    // The cover only matters between 0.5 and 1.5.
-    case 'debt': return value < 0.5 || value > 1.5 ? times(value) : test.cover === null || test.cover === undefined ? `${times(value)}, interest cover unknown` : `${times(value)}, interest covered ${test.cover.toFixed(1)}x`
-    case 'returnOnEquity':
-    case 'returnOnCapital': return test.years ? `lowest ${percent(value)}, average ${percent(test.average ?? null)}` : `${percent(value)} today`
-    case 'profitable': return `${value} of ${test.years} years`
-    case 'belowValue': return value > 0 ? `${percent(value)} below` : `${percent(-value)} above`
-  }
-}
-
 const STAGE_RESULT = (passed: boolean | null): string => (passed === true ? 'passes' : passed === false ? 'does not pass' : 'unknown')
 
 // The guide's funnel on the business: its two stages in order, the business
-// then its price, each test with whether it passed (a filled mark), failed
-// (an empty one) or is unknown (a dash), and the figure it used. Facts, not
-// a verdict: no colour for good or bad.
+// then its price, each test marked like a school test (a green check, an X,
+// or a dash when unknown) with the figure it used.
 function checklistBlock(view: OwnerView): HTMLElement | string {
   const list = view.checklist
   if (!list) return ''
-  const word = (passed: boolean | null): string => (passed === true ? 'Passed' : passed === false ? 'Failed' : 'Unknown')
-  const mark = (passed: boolean | null): string => (passed === true ? 'pass' : passed === false ? 'fail' : 'unknown')
-  const row = (test: CheckTest): HTMLElement => el('li', { class: `check-row check-row--${mark(test.passed)}` },
-    el('span', { class: 'check-mark', 'aria-hidden': 'true' }),
-    el('span', { class: 'check-test' }, el('span', { class: 'visually-hidden', text: `${word(test.passed)}: ` }), CHECK_LABELS[test.key]),
+  const row = (test: CheckTest): HTMLElement => el('li', { class: `check-row check-row--${test.passed === true ? 'pass' : test.passed === false ? 'fail' : 'unknown'}` },
+    checkBox(test.passed),
+    el('span', { class: 'check-test', text: CHECK_LABELS[test.key] }),
     el('span', { class: 'check-figure', text: checkFigure(test) }))
   return el('div', { class: 'owner-checklist' },
     el('h3', { class: 'owner-label', text: `Checklist: ${funnelText(list)}` }),
