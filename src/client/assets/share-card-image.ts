@@ -44,7 +44,7 @@ function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: n
 
 // The checklist down the right: the count, then each test with a filled
 // mark for passed, an empty one for failed, a dash for unknown.
-const CHECK_WIDTH = 380
+const CHECK_WIDTH = 470
 // A box marked like a school test: a green check, an X, or a dash.
 function checkBoxMark(g: CanvasRenderingContext2D, passed: boolean | null, x: number, top: number): void {
   const size = 20
@@ -79,8 +79,12 @@ function checklistPanel(g: CanvasRenderingContext2D, list: NonNullable<CardConte
     y += 30
     for (const test of stage.tests) {
       checkBoxMark(g, test.passed, x, y - 18)
+      // The figure on the right, the test's name in what is left.
+      g.font = font(600, 20)
+      const figureWidth = g.measureText(test.figure).width
+      text(g, test.figure, W - X, y, { font: font(600, 20), color: test.passed === null ? C.muted : C.text, align: 'right' })
       g.font = font(500, 22)
-      text(g, fitText(g, test.label, CHECK_WIDTH - 32), x + 32, y, { font: font(500, 22), color: test.passed === null ? C.muted : C.text })
+      text(g, fitText(g, test.label, CHECK_WIDTH - 32 - figureWidth - 16), x + 32, y, { font: font(500, 22), color: test.passed === null ? C.muted : C.text })
       y += 30
     }
     y += 10
@@ -151,8 +155,8 @@ export async function assetCardImage(content: CardContent, logo: string | null):
   const subColor = content.margin?.below ? C.text : C.muted
   const facts: Stat[] = content.facts.map((fact) => ({ ...fact, muted: true }))
   if (list) {
-    // The checklist takes the right and stands for the facts; your words
-    // and figures share the left.
+    // The checklist takes the right, each test with its figure, and stands
+    // for the facts; your words and the price share the left.
     const width = INNER - CHECK_WIDTH - 56
     checklistPanel(g, list, 196)
     let top = 250

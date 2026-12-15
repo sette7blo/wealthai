@@ -2,7 +2,7 @@
 // ready post text. Facts and your own notes; nothing about your money.
 // instruction.md 10.3.
 import { money, percent } from '../shared/money.js'
-import { FIGURE_SOURCES, SHORT_CHECKS, STAGE_NAMES, funnelText, type OwnerView } from '../shared/owner-api.js'
+import { FIGURE_SOURCES, SHORT_CHECKS, STAGE_NAMES, funnelText, type CheckTest, type OwnerView } from '../shared/owner-api.js'
 import type { DividendRecord } from '../shared/income-api.js'
 import type { Asset } from '../shared/wealth-api.js'
 
@@ -21,12 +21,30 @@ export interface CardContent {
   margin: { gap: string, below: boolean } | null
   facts: CardFact[]
   // How far through the funnel, and each stage's tests by a short name.
-  checklist: { heading: string, stages: Array<{ label: string, passed: boolean | null, tests: Array<{ label: string, passed: boolean | null }> }> } | null
+  checklist: { heading: string, stages: Array<{ label: string, passed: boolean | null, tests: Array<{ label: string, passed: boolean | null, figure: string }> }> } | null
   source: string | null
 }
 
 
 const times = (value: number): string => `${value.toFixed(2)}x`
+
+// A test's figure as short as the card's panel needs it: the lowest year
+// for a yearly return, the bond yield beside a yield, or why it is unknown.
+const CARD_UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = { bond: 'no Treasury yield', financial: 'not for financials', figures: 'no figures', value: 'no value set' }
+export function cardFigure(test: CheckTest): string {
+  if (test.owing) return 'equity below zero'
+  const value = test.value ?? null
+  if (value === null) return CARD_UNKNOWN[test.reason ?? 'figures']
+  switch (test.key) {
+    case 'earningsYield':
+    case 'ownerEarningsYield': return test.against === null || test.against === undefined ? percent(value) : `${percent(value)} vs ${percent(test.against)}`
+    case 'debt': return times(value)
+    case 'returnOnEquity':
+    case 'returnOnCapital': return test.years ? `lowest ${percent(value)}` : `${percent(value)} today`
+    case 'profitable': return `${value} of ${test.years} years`
+    case 'belowValue': return value > 0 ? `${percent(value)} below` : `${percent(-value)} above`
+  }
+}
 
 // A stock's business over the years shown, up to four facts: what it earns
 // for the price (owner earnings under it), its return on equity on average,
@@ -86,7 +104,7 @@ export function cardContent(asset: Asset, view: OwnerView, record: DividendRecor
     checklist: options.checklist && view.checklist
       ? {
           heading: funnelText(view.checklist),
-          stages: view.checklist.stages.map((stage) => ({ label: STAGE_NAMES[stage.key], passed: stage.passed, tests: stage.tests.map((test) => ({ label: test.key === 'belowValue' ? 'Below my value' : SHORT_CHECKS[test.key], passed: test.passed })) }))
+          stages: view.checklist.stages.map((stage) => ({ label: STAGE_NAMES[stage.key], passed: stage.passed, tests: stage.tests.map((test) => ({ label: test.key === 'belowValue' ? 'Below my value' : SHORT_CHECKS[test.key], passed: test.passed, figure: cardFigure(test) })) }))
         }
       : null,
     source: asset.kind === 'stock' && view.figures ? FIGURE_SOURCES[view.figures.source] : null
