@@ -747,10 +747,15 @@ details and Add a transaction; its eyebrow is the kind and currency.
 
 Share makes an image of why you watch or own the asset, 16:9 so X shows it
 whole, made in the browser: the logo, symbol and name, why you own it (or
-would buy it) in your words, the price and your value with the gap, and up
-to three facts by kind (a stock's earnings yield, return on equity, debt to
-equity and revenue over the years; a fund's fee and dividend yield), then
-the date, where the figures come from and "My notes, not advice". Your words
+would buy it) in your words, the price and your value with the gap, and facts
+by kind. A stock's, up to four, are its record over the years shown: the
+earnings yield with the owner earnings yield under it, return on equity
+averaged over the years ("4-year average"), the latest debt to equity, and
+"Profitable 4 of 4 years" (income before one-time items), not a growth rate,
+which depends on the years at its ends; without years, today's figures. A
+fund's are its fee and dividend yield. With your words the figures share
+one row and the last facts give way until every line under a figure fits.
+Then the date, where the figures come from and "My notes, not advice". Your words
 and your value can be left out. A stock's checklist (9.11) can be put on,
 off by default: "Passes 5 of 8 tests" and each test by a short name with a
 filled, empty or dashed mark, down the right in place of the facts, your

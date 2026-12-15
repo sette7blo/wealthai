@@ -10,7 +10,8 @@ export const CARD_HEIGHT = 608
 const X = 72
 const INNER = W - X * 2
 
-interface Stat { label: string, value: string, sub?: string }
+// A fact's line under it is muted; only your value's says the price is below.
+interface Stat { label: string, value: string, sub?: string, muted?: boolean }
 
 // A row of figures in equal columns under a rule. The value size steps down
 // from `max` until the widest value leaves a gap to the next column.
@@ -36,7 +37,7 @@ function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: n
     text(g, fitText(g, stat.value, room), x, top + size + 10, { font: font(700, size) })
     if (stat.sub) {
       g.font = font(600, 20)
-      text(g, fitText(g, stat.sub, room), x, top + size + 42, { font: font(600, 20), color: subColor })
+      text(g, fitText(g, stat.sub, room), x, top + size + 42, { font: font(600, 20), color: stat.muted ? C.muted : subColor })
     }
   })
 }
@@ -129,6 +130,7 @@ export async function assetCardImage(content: CardContent, logo: string | null):
   if (content.price) own.push({ label: 'Price', value: content.price })
   if (content.value) own.push({ label: 'My value', value: content.value, sub: content.margin ? `price ${content.margin.gap} ${content.margin.below ? 'below' : 'above'}` : undefined })
   const subColor = content.margin?.below ? C.text : C.muted
+  const facts: Stat[] = content.facts.map((fact) => ({ ...fact, muted: true }))
   if (list) {
     // The checklist takes the right and stands for the facts; your words
     // and figures share the left.
@@ -145,9 +147,10 @@ export async function assetCardImage(content: CardContent, logo: string | null):
     statRow(g, own, top, content.thesis ? 32 : 48, subColor, Boolean(content.thesis), X, width)
   } else if (content.thesis) {
     // Under your words, one row of every figure.
-    // The last facts give way until "price X% below" fits its column.
+    // The last facts give way until every line under a figure ("price X%
+    // below", "owner earnings X%") fits its column.
     const top = Math.max(y, 400)
-    const row: Stat[] = [...own, ...content.facts]
+    const row: Stat[] = [...own, ...facts]
     g.font = font(600, 20)
     const subWidth = Math.max(0, ...row.map((stat) => (stat.sub ? g.measureText(stat.sub).width : 0)))
     while (row.length > own.length + 1 && subWidth > INNER / row.length - 32) row.pop()
@@ -155,9 +158,9 @@ export async function assetCardImage(content: CardContent, logo: string | null):
   } else if (own.length && content.facts.length) {
     // Without your words, the price and your value lead, the facts below.
     statRow(g, own, 250, 56, subColor)
-    statRow(g, content.facts, 410, 36, subColor, false)
+    statRow(g, facts, 410, 36, subColor, false)
   } else {
-    statRow(g, [...own, ...content.facts], 290, 48, subColor)
+    statRow(g, [...own, ...facts], 290, 48, subColor)
   }
 
   // When, from where, and what it is not.

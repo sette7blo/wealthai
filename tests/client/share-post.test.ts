@@ -17,13 +17,35 @@ test('the cashtag is the ticker without its exchange, letters only', () => {
   assert.equal(cashtag('7203.T'), null)
 })
 
-test('a stock shows its yield, the latest year\'s return and debt; years come newest first', () => {
-  const view = { price: 250, figures: figures([year('2025-12-31', 148, 0.21, 0.38), year('2024-12-31', 120), year('2023-12-31', 100)]) }
-  assert.deepEqual(cardFacts(asset({}), view, null), [
+test('a stock shows its record over the years shown, newest first', () => {
+  const y = (periodEnd: string, returnOnEquity: number | null, debtToEquity: number | null, netIncome: number | null, normalizedIncome: number | null = null) => ({ periodEnd, revenue: 100, returnOnEquity, debtToEquity, netIncome, normalizedIncome }) as unknown as ReturnType<typeof year>
+  const record = figures([y('2025-12-31', 0.12, 0.38, 50), y('2024-12-31', 0.1, 0.4, -5, 8), y('2023-12-31', 0.08, 0.5, -20)])
+  record!.current.ownerEarningsYield = 0.018
+  assert.deepEqual(cardFacts(asset({}), { price: 250, figures: record }, null), [
+    { label: 'Earnings yield', value: '3.1%', sub: 'owner earnings 1.8%' },
+    { label: 'Return on equity', value: '10.0%', sub: '3-year average' },
+    { label: 'Debt to equity', value: '0.38x' },
+    // Before one-time items when the year has it: 2024 made money.
+    { label: 'Profitable', value: '2 of 3 years' }
+  ])
+  // Without owner earnings, no line under the yield; one year, no average and no count.
+  const one = figures([y('2025-12-31', 0.21, 0.38, 50)])
+  one!.current.ownerEarningsYield = null
+  assert.deepEqual(cardFacts(asset({}), { price: 250, figures: one }, null), [
     { label: 'Earnings yield', value: '3.1%' },
     { label: 'Return on equity', value: '21.0%' },
     { label: 'Debt to equity', value: '0.38x' }
   ])
+  // No years: today's figures.
+  const none = figures([])
+  none!.current.ownerEarningsYield = null
+  assert.deepEqual(cardFacts(asset({}), { price: 250, figures: none }, null), [
+    { label: 'Earnings yield', value: '3.1%' },
+    { label: 'Return on equity', value: '25.0%' },
+    { label: 'Debt to equity', value: '0.50x' }
+  ])
+  const text = postText(cardContent(asset({}), { price: 250, figures: record, marginOfSafety: null, checklist: null } as unknown as OwnerView, null, { held: true, words: false, value: false }))
+  assert.match(text, /Earnings yield 3\.1% \(owner earnings 1\.8%\)\. Return on equity 10\.0% \(3-year average\)\. Debt to equity 0\.38x\. Profitable 2 of 3 years\./)
 })
 
 test('a fund shows its fee and dividend yield; a coin nothing', () => {
