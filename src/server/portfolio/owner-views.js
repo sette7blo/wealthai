@@ -4,7 +4,7 @@ import { httpError } from '../shared/http.js'
 import { checklist, stagesPassed } from './checklist.js'
 import { businessYears, currentFigures, marginOfSafety, withLeases } from './owner.js'
 
-export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), bondYield = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
+export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
   // Each company's figures, lease payments kept only for IFRS reporters.
   function companyFigures() {
     const countries = new Map(assetRows().map(toAsset).map((asset) => [asset.id, asset.country]))
@@ -122,6 +122,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     const all = companyFigures()
     const events = dividendEvents()
     const earnings = earningsDates()
+    const estimated = estimatedEarnings()
     const prices = quotes()
     const fx = fxTable()
     const bond = bondYield()
@@ -136,6 +137,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       const paid = (events.get(asset.id) ?? []).filter((event) => event.exDate > yearAgo && event.exDate <= day)
       const converted = paid.map((event) => fx.convert(event.amount, event.currency, asset.currency))
       const perUnit = converted.includes(null) ? null : converted.reduce((sum, value) => sum + value, 0)
+      const nextEarnings = (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null
       return {
         asset,
         held: (held.get(asset.id) ?? 0) > 0,
@@ -148,7 +150,9 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         returnOnEquity: now?.returnOnEquity ?? null,
         priceEarnings: now?.priceEarnings ?? null,
         dividendYield: paid.length && perUnit !== null && price ? perUnit / price : null,
-        nextEarnings: (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null,
+        nextEarnings,
+        // Estimated by Nasdaq's data vendor from past dates, not set by the company.
+        nextEarningsEstimated: nextEarnings !== null && estimated.has(`${asset.id}:${nextEarnings}`),
         checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price)) : null
       }
     })

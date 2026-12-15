@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { cadence, coveredExDates, paidPerUnit, suggestions, trailing, unitsBefore, upcoming } from '../src/server/income/dividends.js'
-import { parseEarningsDay, parseNasdaqDividends, parseTmx, eventSource, usDate } from '../src/server/market-data/events.js'
+import { parseEarningsDate, parseEarningsDay, parseNasdaqDividends, parseTmx, eventSource, usDate } from '../src/server/market-data/events.js'
 import { parseChart } from '../src/server/market-data/yahoo.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
@@ -184,4 +184,11 @@ test('prices stored before dividends were kept are fetched in full once more', (
     assert.deepEqual(yahooFrom(), ['2026-12-08'])
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM dividend_events WHERE asset_id = ?').get(aapl.id).n, 4)
   })
+})
+
+test('Nasdaq\'s next earnings date: set by the company or estimated by its vendor', () => {
+  assert.deepEqual(parseEarningsDate({ data: { reportText: 'Micron Technology, Inc. Common Stock is expected* to report earnings on  12/17/2026 after market close.' } }), { date: '2026-12-17', estimated: false })
+  assert.deepEqual(parseEarningsDate({ data: { reportText: 'Amazon.com, Inc. Common Stock is estimated to report earnings on  02/04/2027. The upcoming earnings date is derived from an algorithm.' } }), { date: '2027-02-04', estimated: true })
+  assert.equal(parseEarningsDate({ data: { reportText: 'Our vendor, Zacks Investment Research, hasn\'t provided us with the upcoming earnings report date.' } }), null)
+  assert.equal(parseEarningsDate({ data: null, status: { rCode: 400 } }), null)
 })

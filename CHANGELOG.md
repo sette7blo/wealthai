@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- US stocks reporting more than four weeks out now show their next earnings date, from Nasdaq's per-stock lookup, marked "estimated" in the watchlist and on the stock page until the company sets it. Over-the-counter listings still have none.
 - From the company, on a stock's page: its latest releases on the newswires (results, dividends, appointments, deals), headlines as written, each opening the release at TMX Money. Toronto and US listings; one release sent on several wires shows once, and law firms' class-action notices and other companies' releases are left out. Not market news or commentary.
 
 ### Changed

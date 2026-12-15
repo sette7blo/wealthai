@@ -30,7 +30,7 @@ export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 // homes: an ADR's home listing: { TM: { symbol, ratio, shares, dividends } }
 // bond: the 10-year Treasury yield { date, value }; without it, no provider.
 // news: TMX's news items by symbol as TMX writes it: { DOL: [{ headline, datetime, source, newsid }] }
-export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, etfs = {}, homes = {}, bond = null, news = {}, fail = new Set(), calls = [] } = {}) {
+export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, earningsDates = {}, financials = {}, etfs = {}, homes = {}, bond = null, news = {}, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
     AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
@@ -100,6 +100,10 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividend
       earningsDay: async (date) => {
         calls.push({ source: 'earnings', date })
         return earningsDays[date] ?? []
+      },
+      earningsDate: async (ticker) => {
+        calls.push({ source: 'earningsDate', id: ticker })
+        return earningsDates[ticker] ?? null
       }
     },
     etfSplits: {

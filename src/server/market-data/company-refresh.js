@@ -6,7 +6,8 @@ import { isoDate } from './fetch-json.js'
 import { isForeignReceipt, missingDividends } from './home-listing.js'
 
 // Upcoming dividends and earnings are asked for at most once a week per asset;
-// US earnings dates come from four weeks of Nasdaq's daily calendar.
+// US earnings dates come from four weeks of Nasdaq's daily calendar, and
+// beyond them from Nasdaq's next date for each stock, often estimated.
 const EVENT_DAYS = 7
 const EARNINGS_AHEAD_DAYS = 28
 export const EARNINGS_KEY = 'marketData.earningsSweep'
@@ -57,7 +58,21 @@ export function createCompanyRefresh({ providers, listAssets, dividends, financi
       errors.push({ assetId: null, symbol: 'Earnings calendar', message: error.message })
       return
     }
-    for (const asset of us) dividends.setEarnings(asset.id, byTicker.get(eventSource(asset).ticker), 'nasdaq', today())
+    for (const asset of us) {
+      const dates = byTicker.get(eventSource(asset).ticker)
+      let source = 'nasdaq'
+      // Not reporting within four weeks: the next date Nasdaq gives, set by
+      // the company or estimated by its data vendor. A failure leaves none.
+      if (!dates.length && providers.events.earningsDate) {
+        await pause(Math.min(pauseMs, 1000))
+        const next = await providers.events.earningsDate(eventSource(asset).ticker).catch(() => null)
+        if (next && next.date >= today()) {
+          dates.push(next.date)
+          if (next.estimated) source = 'nasdaq-estimate'
+        }
+      }
+      dividends.setEarnings(asset.id, dates, source, today())
+    }
     settings.setMany([[EARNINGS_KEY, today()]])
   }
 

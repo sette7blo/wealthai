@@ -141,7 +141,10 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   TSX and TSX Venture listings (`.TO`, `.V`), which also gives the next
   earnings date once announced; Nasdaq for US listings (it answers for
   Nasdaq-listed shares only). Once a week, when a US stock is held or watched, four
-  weeks of Nasdaq's daily earnings calendar give US earnings dates. Other
+  weeks of Nasdaq's daily earnings calendar give US earnings dates; a US
+  stock not in them gets Nasdaq's next date for it, shown as estimated
+  where Nasdaq's data vendor guesses it from past dates rather than the
+  company having set it. Over-the-counter listings are in neither. Other
   listings get no pay dates or earnings; their next dividend is estimated.
   An ADR (a US listing of a company based in another country, such as
   Toyota's TM) whose Yahoo history lacks dividends gets them from its home
@@ -825,7 +828,8 @@ none the image downloads and the text is copied or left to copy.
 Dividends and dates, for an asset with any (held or watched), as a short
 list with one explanation: how often it pays with the last full year per
 unit, the next ex-date (estimated or announced) with its amount and pay date,
-and the next results date when one is known; each year's dividends per unit
+and the next results date when one is known ("estimated" when the company has
+not set it); each year's dividends per unit
 with the change from the year before; and your payments: the dividends of the
 last five years paid while you held units (eight shown, all on request), each
 with the units held on its ex-date and whether it was recorded, marked not

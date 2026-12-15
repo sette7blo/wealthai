@@ -232,6 +232,7 @@ export function watchlistView(watchlist) {
     priceEarnings: round(row.priceEarnings, 2),
     dividendYield: round(row.dividendYield),
     nextEarnings: row.nextEarnings,
+    nextEarningsEstimated: row.nextEarningsEstimated,
     checklist: checklistView(row.checklist)
   }))
 }

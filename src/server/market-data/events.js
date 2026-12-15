@@ -59,6 +59,14 @@ export function parseEarningsDay(answer) {
   return (answer?.data?.rows ?? []).map((row) => String(row?.symbol ?? '').toUpperCase()).filter(Boolean)
 }
 
+// Nasdaq's next earnings date for one US listing: { date, estimated } or
+// null. "estimated to report" is its data vendor's guess from past dates;
+// "expected to report" is a date the company has set.
+export function parseEarningsDate(answer) {
+  const match = /(estimated|expected)\*? to report earnings on\s+(\d{2})\/(\d{2})\/(\d{4})/.exec(String(answer?.data?.reportText ?? ''))
+  return match ? { date: `${match[4]}-${match[2]}-${match[3]}`, estimated: match[1] === 'estimated' } : null
+}
+
 export function createEventProvider(fetchImpl = fetch) {
   async function tmx(ticker) {
     const query = `{ getDividendsForSymbol(symbol: ${JSON.stringify(ticker)}, page: 1, batch: 12) { dividends { exDate amount currency payableDate } } getUpComingEventsForSymbol(symbol: ${JSON.stringify(ticker)}) { date type } }`
@@ -83,7 +91,11 @@ export function createEventProvider(fetchImpl = fetch) {
     return parseEarningsDay(await fetchJson(fetchImpl, NASDAQ, `https://api.nasdaq.com/api/calendar/earnings?date=${date}`, AGENT))
   }
 
-  return { lookup, earningsDay }
+  async function earningsDate(ticker) {
+    return parseEarningsDate(await fetchJson(fetchImpl, NASDAQ, `https://api.nasdaq.com/api/analyst/${encodeURIComponent(ticker)}/earnings-date`, AGENT))
+  }
+
+  return { lookup, earningsDay, earningsDate }
 }
 
 // One dividend listed twice: a source moves an ex-date by a day or two and the

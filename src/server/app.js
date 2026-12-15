@@ -142,6 +142,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     dividendEvents: () => marketDataService.dividendEvents(),
     companyFigures: () => marketDataService.companyFigures(),
     earningsDates: () => marketDataService.earningsDates(),
+    estimatedEarnings: () => marketDataService.estimatedEarnings(),
     bondYield: () => marketDataService.bondYield(),
     breakdowns: () => breakdownService.allBreakdowns()
   })
@@ -152,6 +153,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     holdings: (options) => portfolioService.holdings(options),
     dividendEvents: () => marketDataService.dividendEvents(),
     earningsDates: () => marketDataService.earningsDates(),
+    estimatedEarnings: () => marketDataService.estimatedEarnings(),
     fxTable: () => marketDataService.fxTable(),
     baseCurrency: () => profileService.getProfile().baseCurrency,
     today: clock

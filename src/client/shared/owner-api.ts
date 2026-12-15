@@ -100,6 +100,8 @@ export interface WatchRow {
   priceEarnings: number | null
   dividendYield: number | null
   nextEarnings: string | null
+  // Estimated by Nasdaq's data vendor from past dates, not set by the company.
+  nextEarningsEstimated?: boolean
   checklist: Checklist | null
 }
 
