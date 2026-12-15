@@ -1,6 +1,7 @@
 import { readJsonBody, sendJson } from '../shared/http.js'
 
 const PRICES = /^\/api\/assets\/(\d+)\/prices$/
+const ANNOUNCEMENTS = /^\/api\/assets\/(\d+)\/announcements$/
 const PRICE = /^\/api\/assets\/(\d+)\/prices\/(\d{4}-\d{2}-\d{2})$/
 
 function methodNotAllowed(res) {
@@ -36,7 +37,14 @@ export function createMarketDataRoutes(service) {
       return true
     }
 
-    let match = PRICES.exec(path)
+    let match = ANNOUNCEMENTS.exec(path)
+    if (match) {
+      if (req.method !== 'GET') return methodNotAllowed(res)
+      sendJson(res, 200, await service.announcements(Number(match[1])))
+      return true
+    }
+
+    match = PRICES.exec(path)
     if (match) {
       const assetId = Number(match[1])
       if (req.method === 'GET') {

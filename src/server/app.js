@@ -23,6 +23,7 @@ import { createEventProvider } from './market-data/events.js'
 import { createFinancialsProvider } from './market-data/financials.js'
 import { createHomeListingProvider } from './market-data/home-listing.js'
 import { createEtfSplitProvider } from './market-data/etf-splits.js'
+import { createAnnouncementProvider } from './market-data/announcements.js'
 import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
 import { createIncomeService } from './income/service.js'
@@ -52,6 +53,7 @@ export function defaultProviders(config, fetchImpl = fetch) {
     financials: createFinancialsProvider(fetchImpl),
     homeListing: createHomeListingProvider(fetchImpl),
     etfSplits: createEtfSplitProvider(fetchImpl),
+    announcements: createAnnouncementProvider(fetchImpl),
     logo: createLogoProvider(fetchImpl, { coinImage: async (id) => (await coingecko.describe(id)).image })
   }
 }

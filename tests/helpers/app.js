@@ -8,6 +8,7 @@ import { createApp } from '../../src/server/app.js'
 import { loadConfig } from '../../src/server/config/config.js'
 import { openDatabase } from '../../src/server/db/connection.js'
 import { parseTmxEtf } from '../../src/server/market-data/etf-splits.js'
+import { announcementSymbol, cleanAnnouncements } from '../../src/server/market-data/announcements.js'
 
 export function quiet(run) {
   const log = console.log
@@ -28,7 +29,8 @@ export const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 // etfs: TMX's getETFs entries by ticker: { VFV: { sectors: [{ name, percent }], regions } }
 // homes: an ADR's home listing: { TM: { symbol, ratio, shares, dividends } }
 // bond: the 10-year Treasury yield { date, value }; without it, no provider.
-export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, etfs = {}, homes = {}, bond = null, fail = new Set(), calls = [] } = {}) {
+// news: TMX's news items by symbol as TMX writes it: { DOL: [{ headline, datetime, source, newsid }] }
+export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividends = {}, events = {}, earningsDays = {}, financials = {}, etfs = {}, homes = {}, bond = null, news = {}, fail = new Set(), calls = [] } = {}) {
   const listing = {
     'VWCE.DE': { name: 'Vanguard FTSE All-World', kind: 'etf', currency: 'EUR' },
     AAPL: { name: 'Apple Inc.', kind: 'stock', currency: 'USD' },
@@ -105,6 +107,14 @@ export function fakeProviders({ closes = {}, rates = [], profiles = {}, dividend
         calls.push({ source: 'etf-splits' })
         if (fail.has('etf-splits')) throw Object.assign(new Error('TMX Money: could not be reached'), { statusCode: 502 })
         return new Map(Object.entries(etfs).map(([ticker, entry]) => [ticker, parseTmxEtf(entry)]).filter(([, split]) => split))
+      }
+    },
+    announcements: {
+      latest: async (asset) => {
+        calls.push({ source: 'announcements', symbol: asset.provider_id })
+        if (fail.has('announcements')) throw Object.assign(new Error('TMX Money: could not be reached'), { statusCode: 502 })
+        const where = announcementSymbol(asset)
+        return where ? cleanAnnouncements(news[where.symbol] ?? [], { ...where, name: asset.name }) : null
       }
     },
     ...(bond ? { bondYield: { latest: async () => {

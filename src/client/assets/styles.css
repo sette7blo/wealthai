@@ -41,6 +41,14 @@
   .check-figure { grid-column: 2; text-align: left; color: var(--color-muted); font-size: var(--text-meta); }
 }
 .watch-button[aria-pressed="true"] svg { fill: currentColor; }
+.announcements { display: grid; gap: var(--space-3, 12px); }
+.announcements[hidden] { display: none; }
+.announcement-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.announcement-list li { display: grid; gap: 2px; padding: 10px 0; }
+.announcement-list li + li { border-top: var(--border-subtle); }
+.announcement-list a { color: inherit; font-weight: var(--weight-medium); text-decoration: none; overflow-wrap: anywhere; }
+.announcement-list a:hover, .announcement-list a:focus-visible { text-decoration: underline; }
+.announcements .button { justify-self: start; }
 .record { display: grid; gap: var(--space-4); }
 .record[hidden] { display: none; }
 .record-title { margin: 0; font-size: var(--text-body); }

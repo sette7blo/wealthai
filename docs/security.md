@@ -78,7 +78,8 @@ Not trusted:
 ## 6. Market data
 
 - Requests go only to fixed public hosts (`query1/query2.finance.yahoo.com`,
-  `api.coingecko.com`, `api.frankfurter.dev`). No URL from a client is fetched.
+  `api.coingecko.com`, `api.frankfurter.dev`, and the exchanges' own APIs
+  such as `app-money.tmx.com`). No URL from a client is fetched.
 - Only symbols, coin ids and dates are sent; never quantities, values or
   account names.
 - Every answer is checked field by field; prices must be finite and not
@@ -129,6 +130,9 @@ Not trusted:
 - The client builds DOM with `textContent` and attributes, never with
   `innerHTML` on data. Names from market sources, CSV content and notes are
   plain text.
+- A company's announcements link out to `https://money.tmx.com/...`, built by
+  the server from the symbol and TMX's numeric id (digits only), never a URL
+  from the answer; they open in a new tab with `rel="noopener noreferrer"`.
 
 ---
 

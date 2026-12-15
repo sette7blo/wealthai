@@ -17,6 +17,7 @@ import { createFxTable } from './fx.js'
 const STATUS_KEY = 'marketData.lastRun'
 export const BOND_KEY = 'marketData.bondYield'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
+const ANNOUNCEMENT_HOURS = 6
 const SOURCES = new Set(['yahoo', 'coingecko'])
 // How far back each source's history reaches for an asset page: five years
 // of stocks; a year of coins, all CoinGecko's free plan gives.
@@ -293,6 +294,25 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     return asset
   }
 
+  // A company's latest releases, fetched when its page asks and kept for six
+  // hours; a failure answers the last ones fetched, or the error.
+  const announced = new Map()
+  async function announcements(assetId) {
+    const asset = requireAsset(assetId)
+    if (!enabled) return { enabled: false, items: [] }
+    if (!providers.announcements) return { enabled: true, items: null }
+    const kept = announced.get(assetId)
+    if (kept && Date.now() - kept.at < ANNOUNCEMENT_HOURS * 3_600_000) return { enabled: true, items: kept.items }
+    try {
+      const items = await providers.announcements.latest(asset)
+      announced.set(assetId, { at: Date.now(), items })
+      return { enabled: true, items }
+    } catch (error) {
+      if (kept) return { enabled: true, items: kept.items }
+      throw error
+    }
+  }
+
   function history(assetId, from) {
     requireAsset(assetId)
     if (from !== undefined && from !== null && !DATE.test(from)) throw httpError('from must be a date (YYYY-MM-DD)', 400)
@@ -331,5 +351,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   // asset id -> a TSX ETF's split from the market, with why it is not used.
   const marketSplits = () => fundSplits.all()
 
-  return { refresh, follow, reprice, status, search, describe, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures, marketSplits, bondYield }
+  return { refresh, follow, reprice, status, search, describe, announcements, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures, marketSplits, bondYield }
 }
