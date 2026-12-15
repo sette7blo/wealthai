@@ -68,27 +68,37 @@ function checkBoxMark(g: CanvasRenderingContext2D, passed: boolean | null, x: nu
   g.stroke()
 }
 
+// The checklist down the right: each stage by name, its tests marked with
+// their figures, subtle, on the right.
 function checklistPanel(g: CanvasRenderingContext2D, list: NonNullable<CardContent['checklist']>, top: number): void {
   const x = W - X - CHECK_WIDTH
-  g.font = font(700, 24)
-  text(g, fitText(g, list.heading, CHECK_WIDTH), x, top, { font: font(700, 24) })
-  let y = top + 42
+  let y = top
   for (const stage of list.stages) {
-    const result = stage.passed === true ? 'passes' : stage.passed === false ? 'does not pass' : 'unknown'
-    text(g, `${stage.label}: ${result}`, x, y, { font: font(600, 20), color: C.muted })
-    y += 30
+    text(g, stage.label, x, y, { font: font(600, 20), color: C.muted })
+    y += 32
     for (const test of stage.tests) {
       checkBoxMark(g, test.passed, x, y - 18)
-      // The figure on the right, the test's name in what is left.
-      g.font = font(600, 20)
+      g.font = font(400, 19)
       const figureWidth = g.measureText(test.figure).width
-      text(g, test.figure, W - X, y, { font: font(600, 20), color: test.passed === null ? C.muted : C.text, align: 'right' })
+      text(g, test.figure, W - X, y, { font: font(400, 19), color: C.muted, align: 'right' })
       g.font = font(500, 22)
       text(g, fitText(g, test.label, CHECK_WIDTH - 32 - figureWidth - 16), x + 32, y, { font: font(500, 22), color: test.passed === null ? C.muted : C.text })
-      y += 30
+      y += 32
     }
-    y += 10
+    y += 14
   }
+}
+
+// Figures in two columns: a muted name over its value.
+function factGrid(g: CanvasRenderingContext2D, facts: Stat[], left: number, top: number, width: number): void {
+  const column = width / 2
+  facts.forEach((fact, i) => {
+    const x = left + (i % 2) * column
+    const y = top + Math.floor(i / 2) * 68
+    g.font = font(500, 19)
+    text(g, fitText(g, fact.label, column - 24), x, y, { font: font(500, 19), color: C.muted })
+    text(g, fact.value, x, y + 34, { font: font(700, 28) })
+  })
 }
 
 async function mark(g: CanvasRenderingContext2D, logo: string | null, symbol: string, x: number, y: number, size: number): Promise<void> {
@@ -159,7 +169,7 @@ export async function assetCardImage(content: CardContent, logo: string | null):
     // for the facts; your words and the price share the left.
     const width = INNER - CHECK_WIDTH - 56
     checklistPanel(g, list, 196)
-    let top = 250
+    let top = facts.length ? 228 : 250
     if (content.thesis) {
       const lines = wrapText(g, content.thesis, font(400, 26), width - 28, own.length ? 4 : 7)
       g.fillStyle = C.accent
@@ -168,6 +178,12 @@ export async function assetCardImage(content: CardContent, logo: string | null):
       top = Math.max(196 + lines.length * 36 + 72, 400)
     }
     statRow(g, own, top, content.thesis ? 32 : 48, subColor, Boolean(content.thesis), X, width)
+    // Under the price, the figures the tests do not show, when there is room.
+    if (!content.thesis && facts.length) {
+      g.fillStyle = C.border
+      g.fillRect(X, 352, width - 32, 2)
+      factGrid(g, facts, X, 392, width)
+    }
   } else if (content.thesis) {
     // Under your words, one row of every figure.
     // The last facts give way until every line under a figure ("price X%

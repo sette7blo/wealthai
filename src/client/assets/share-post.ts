@@ -2,7 +2,7 @@
 // ready post text. Facts and your own notes; nothing about your money.
 // instruction.md 10.3.
 import { money, percent } from '../shared/money.js'
-import { FIGURE_SOURCES, SHORT_CHECKS, STAGE_NAMES, funnelText, type CheckTest, type OwnerView } from '../shared/owner-api.js'
+import { FIGURE_SOURCES, SHORT_CHECKS, STAGE_NAMES, type CheckTest, type OwnerView } from '../shared/owner-api.js'
 import type { DividendRecord } from '../shared/income-api.js'
 import type { Asset } from '../shared/wealth-api.js'
 
@@ -21,7 +21,7 @@ export interface CardContent {
   margin: { gap: string, below: boolean } | null
   facts: CardFact[]
   // How far through the funnel, and each stage's tests by a short name.
-  checklist: { heading: string, stages: Array<{ label: string, passed: boolean | null, tests: Array<{ label: string, passed: boolean | null, figure: string }> }> } | null
+  checklist: { stages: Array<{ label: string, passed: boolean | null, tests: Array<{ label: string, passed: boolean | null, figure: string }> }> } | null
   source: string | null
 }
 
@@ -52,6 +52,23 @@ export function cardFigure(test: CheckTest): string {
 // first year to the last depends on the ends (Toyota's earnings fell two
 // years running inside "+8.7% a year"). A fund's fee and yield, three; a coin
 // none.
+// With the checklist on the card, the figures its tests do not show: the
+// first four known of P/E, dividend yield, the last year's margins (the
+// guide's 40% gross and 15% net) and interest cover.
+export function checklistFacts(view: Pick<OwnerView, 'price' | 'figures'>, record: Pick<DividendRecord, 'years'> | null): CardFact[] {
+  const now = view.figures?.current
+  const last = view.figures?.years[0]
+  const perUnit = record?.years.find((year) => !year.partial)?.perUnit ?? null
+  const known = (value: number | null | undefined): value is number => value !== null && value !== undefined && Number.isFinite(value)
+  const facts: CardFact[] = []
+  if (known(now?.priceEarnings)) facts.push({ label: 'P/E', value: `${now.priceEarnings.toFixed(1)}x` })
+  if (perUnit && view.price) facts.push({ label: 'Dividend yield', value: percent(perUnit / view.price) })
+  if (known(last?.grossMargin)) facts.push({ label: 'Gross margin', value: percent(last.grossMargin) })
+  if (known(last?.netMargin)) facts.push({ label: 'Net margin', value: percent(last.netMargin) })
+  if (known(last?.interestCover)) facts.push({ label: 'Interest cover', value: `${last.interestCover.toFixed(1)}x` })
+  return facts.slice(0, 4)
+}
+
 export function cardFacts(asset: Pick<Asset, 'kind' | 'currency' | 'mer'>, view: Pick<OwnerView, 'price' | 'figures'>, record: Pick<DividendRecord, 'years'> | null): CardFact[] {
   const facts: CardFact[] = []
   // The last full year's dividends per unit; the year under way is partial.
@@ -100,10 +117,10 @@ export function cardContent(asset: Asset, view: OwnerView, record: DividendRecor
     price: view.price === null ? null : money(view.price, asset.currency, { isPrice: true }),
     value: showValue ? money(asset.valueEstimate, asset.currency, { isPrice: true }) : null,
     margin: margin === null ? null : { gap: percent(Math.abs(margin)), below: margin >= 0 },
-    facts: cardFacts(asset, view, record),
+    // With the checklist, its tests carry the usual facts: others instead.
+    facts: options.checklist && view.checklist ? checklistFacts(view, record) : cardFacts(asset, view, record),
     checklist: options.checklist && view.checklist
       ? {
-          heading: funnelText(view.checklist),
           stages: view.checklist.stages.map((stage) => ({ label: STAGE_NAMES[stage.key], passed: stage.passed, tests: stage.tests.map((test) => ({ label: test.key === 'belowValue' ? 'Below my value' : SHORT_CHECKS[test.key], passed: test.passed, figure: cardFigure(test) })) }))
         }
       : null,

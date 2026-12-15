@@ -810,12 +810,14 @@ fund's are its fee and dividend yield. With your words the figures share
 one row and the last facts give way until every line under a figure fits.
 Then the date, where the figures come from and "My notes, not advice". Your words
 and your value can be left out. A stock's checklist (9.11) can be put on,
-off by default: how far it gets ("Business passes, price does not"), then
-each stage with its result and its tests by a short name with the same
-marked box and the figure each used (the lowest year for a yearly return,
-the yield beside the Treasury's, or why it is unknown), down the right in
-place of the facts, your
-words (at most four lines with the price) and the price beside it. Nothing about your money is on it: no units,
+off by default: "Business" and "Price", each with its tests by a short name
+with the same marked box and, subtle on the right, the figure each used
+(the lowest year for a yearly return, the yield beside the Treasury's, or
+why it is unknown), down the right in place of the facts; on the left the
+price and your value, and under them, without your words, up to four
+figures the tests do not show (the first known of P/E, dividend yield,
+the last year's gross and net margins, interest cover); with your words,
+at most four lines of them and the price under them. Nothing about your money is on it: no units,
 cost, value held or account. The text for the post is ready, with the
 cashtag, or your own words; the share menu takes both, and where there is
 none the image downloads and the text is copied or left to copy.
