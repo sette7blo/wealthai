@@ -15,6 +15,7 @@ export interface BusinessYear {
   ownerEarnings: number | null
   boughtBack: number | null
   returnOnEquity: number | null
+  returnOnAssets: number | null
   netMargin: number | null
   debtToEquity: number | null
 }
@@ -93,14 +94,15 @@ export interface WatchRow {
 
 export const getWatchlist = async (): Promise<WatchRow[]> => (await request<{ rows: WatchRow[] }>('/api/portfolio/watchlist')).rows
 
-// Seven tests of a business and its price; passed is null when unknown.
-export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'lowDebt' | 'returnOnEquity' | 'profitable' | 'revenueGrowing' | 'buyback'
+// Eight tests of a business and its price; passed is null when unknown.
+export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'lowDebt' | 'returnOnEquity' | 'returnOnAssets' | 'profitable' | 'revenueGrowing' | 'buyback'
 export interface Checklist { passed: number, tests: Array<{ key: CheckKey, passed: boolean | null }> }
 export const CHECK_LABELS: Record<CheckKey, string> = {
   earningsYield: 'Earns more than a 10-year Treasury pays',
   ownerEarningsYield: 'Owner earnings beat a 10-year Treasury',
   lowDebt: 'Debt below equity',
   returnOnEquity: 'Return on equity of 15% or more',
+  returnOnAssets: 'Return on assets of 7% or more',
   profitable: 'Profitable every year',
   revenueGrowing: 'Revenue growing',
   buyback: 'More shares bought back than issued'

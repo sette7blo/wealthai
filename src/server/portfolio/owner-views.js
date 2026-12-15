@@ -28,7 +28,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       asset,
       price,
       bondYield: bondYield(),
-      checklist: figures ? checklist(businessYears(figures.years), share.now, bondYield()?.value ?? null) : null,
+      checklist: figures ? checklist(businessYears(figures.years), share.now, bondYield()?.value ?? null, asset.sector) : null,
       figures: figures && {
         source: figures.source,
         currentSource: figures.currentSource ?? figures.source,
@@ -143,7 +143,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         priceEarnings: now?.priceEarnings ?? null,
         dividendYield: paid.length && perUnit !== null && price ? perUnit / price : null,
         nextEarnings: (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null,
-        checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null) : null
+        checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null, asset.sector) : null
       }
     })
     // Most tests passed first, then what the business earns for its price (a

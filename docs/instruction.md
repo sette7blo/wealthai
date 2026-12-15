@@ -407,9 +407,10 @@ verdict; the checklist (9.11) counts tests passed and shows each one:
 
 - Per fiscal year, newest first: revenue, net income, owner earnings
   (operating cash flow less capital spending, 1986 letter), return on equity
-  (net income over equity), net margin (over revenue), debt to equity (long-
-  and short-term debt over equity), and stock bought back less issued.
-  Ratios over a base not above zero are unknown. Return on equity and net
+  (net income over equity), return on assets (net income over total
+  assets), net margin (over revenue), debt to equity (long- and short-term
+  debt over equity), and stock bought back less issued. Ratios over a base
+  not above zero are unknown. Return on equity, return on assets and net
   margin use net income without one-time items when the year has it. A year
   with no revenue, net income or equity is not shown.
 - Per share at today's price (converted to the figures' currency): the share
@@ -445,7 +446,7 @@ asset on it or takes it off; `GET /api/portfolio/watchlist` gives, for each
 watched asset, the price and the day's change, your value estimate and the
 margin of safety (9.10), the earnings yield, P/E and return on equity (9.10),
 the dividend yield (the last 12 months of dividends per unit over the price),
-the next earnings date, whether it is held, and a checklist of seven tests
+the next earnings date, whether it is held, and a checklist of eight tests
 of the business and its price, each passed, failed or unknown (`null`):
 
 1. Earnings yield above the US 10-year Treasury yield (Yahoo's `^TNX`,
@@ -456,12 +457,18 @@ of the business and its price, each passed, failed or unknown (`null`):
    above zero fails.
 4. Return on equity of 15% or more on average over the years shown; a year
    with equity not above zero fails it.
-5. Profitable every year shown (at least two).
-6. Revenue growing: the last year's above the first year's shown.
-7. More shares bought back than issued over the years shown.
+5. Return on assets of 7% or more on average over the years shown (at
+   least two): what the whole business earns, however it is paid for, so a
+   high return on a thin layer of equity fails it.
+6. Profitable every year shown (at least two).
+7. Revenue growing: the last year's above the first year's shown.
+8. More shares bought back than issued over the years shown.
 
 The yearly tests use income before one-time items. Without years (TMX's
-current figures only), tests 3 and 4 use today's ratios. A test without the
+current figures only), tests 3 and 4 use today's ratios and test 5 is
+unknown. For a company in the Financials sector, tests 3 and 5 are unknown:
+borrowing is how a bank or insurer works. No test can tell whether an
+advantage will last; the hints say so and point to why you own it. A test without the
 figures it needs is unknown and does not count: the count is of tests
 passed, with no weights and no verdict, and the asset page (10.3) lists each
 result. Sorted by tests passed, most first, then by the earnings yield,
@@ -699,7 +706,7 @@ shown as written, with an edit button in the panel's heading that changes
 both in one sheet, and an invitation to write each while it is empty; for an asset with no units held (watched or sold) the
 same panel is why you would buy it, the case written before buying, kept
 when you buy. Then for a stock the business (9.10: the years, the
-checklist's seven results with the Treasury yield they used (9.11), the
+checklist's eight results with the Treasury yield they used (9.11), the
 per-share figures, the earnings owned), for an ETF or fund what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
 all with a hover readout, where prices come from and Set a price, and for
@@ -796,7 +803,7 @@ the total. Earnings dates are on each asset's page and the watchlist.
 
 ### 10.9 Watchlist (`/watchlist`)
 
-The watchlist (9.11): each asset with its price, its checklist (Passed "5/7",
+The watchlist (9.11): each asset with its price, its checklist (Passed "5/8",
 with how many are unknown on wide screens; each test's result on hover) and the earnings
 yield with P/E on wide screens ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
