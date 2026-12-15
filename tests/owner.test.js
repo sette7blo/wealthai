@@ -353,3 +353,17 @@ test('plant and depreciation are read from both sources', () => {
   ] } })
   assert.deepEqual(yahoo.years[0].figures, { plantAndEquipment: 443, depreciation: 65 })
 })
+
+test('gross profit, operating earnings, interest and tax are read from both sources', () => {
+  const table = (rows) => ({ headers: { value1: 'Period Ending:', value2: '12/31/2025' }, rows: rows.map(([label, a]) => ({ value1: label, value2: a })) })
+  const [nasdaq] = parseNasdaqFinancials({ data: {
+    incomeStatementTable: table([['Total Revenue', '$1,000'], ['Gross Profit', '$400'], ['Earnings Before Interest and Tax', '$300'], ['Interest Expense', '$10'], ['Earnings Before Tax', '$290'], ['Income Tax', '$70']]),
+    balanceSheetTable: table([]),
+    cashFlowTable: table([])
+  } })
+  assert.deepEqual(nasdaq.figures, { revenue: 1e6, grossProfit: 4e5, operatingEarnings: 3e5, interestExpense: 1e4, pretaxIncome: 2.9e5, incomeTax: 7e4 })
+  const point = (raw) => [{ asOfDate: '2025-12-31', periodType: '12M', currencyCode: 'USD', reportedValue: { raw } }]
+  const series = (type, raw) => ({ meta: { type: [type] }, [type]: point(raw) })
+  const yahoo = parseYahooFinancials({ timeseries: { result: [series('annualGrossProfit', 400), series('annualEBIT', 300), series('annualInterestExpense', 10), series('annualPretaxIncome', 290), series('annualTaxProvision', 70)] } })
+  assert.deepEqual(yahoo.years[0].figures, { grossProfit: 400, operatingEarnings: 300, interestExpense: 10, pretaxIncome: 290, incomeTax: 70 })
+})

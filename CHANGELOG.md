@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- The checklist follows the Buffett guide: six tests in place of eight. Return on equity must reach 15% every year shown, not on average; return on invested capital (operating earnings less tax over debt plus equity) of 15% every year replaces return on assets, so a return on equity built on debt or buybacks fails it; debt passes below 0.5 times equity, or up to 1.5 with operating earnings covering interest 4 times or more. Revenue growing and shares bought back are no longer tests. The years table adds return on invested capital, gross margin and interest cover. Every stock's yearly figures are fetched again after upgrading. The checklist's test keys change (`debt`, `returnOnCapital`; `lowDebt`, `returnOnAssets`, `revenueGrowing` and `buyback` are gone).
 - Owner earnings subtract only the capital spending estimated to maintain the business, not what is spent to grow it, so a company investing heavily (Amazon, Google) no longer looks as if it earns almost nothing. The years table shows capital spending and the part that maintains the business. The owner earnings test of the checklist uses the new figure, so some results change. Every stock's yearly figures are fetched again after upgrading.
 - A stock's share card shows its record over the years: the earnings yield with the owner earnings yield under it, return on equity averaged over the years, debt, and how many years it was profitable, in place of one year's figures and revenue growth.
 

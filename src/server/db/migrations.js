@@ -1,6 +1,7 @@
 // Ordered, append-only list. Never edit a released migration: add a new one.
 // Each runs once inside a transaction and is recorded in schema_migrations.
 import { normaliseSector } from '../shared/sectors.js'
+import { FIGURE_MIGRATIONS } from './figure-migrations.js'
 import { FUND_MIGRATIONS } from './fund-migrations.js'
 export const MIGRATIONS = [
   {
@@ -321,28 +322,7 @@ export const MIGRATIONS = [
       db.exec('ALTER TABLE assets ADD COLUMN mer REAL CHECK (mer IS NULL OR (mer >= 0 AND mer <= 10))')
     }
   },
-  {
-    version: 18,
-    name: 'plant and depreciation',
-    up(db) {
-      // Owner earnings now need plant and equipment and depreciation: every
-      // stock's yearly figures are fetched again at the next refresh.
-      db.exec('DELETE FROM financial_checks')
-    }
-  },
-  {
-    version: 19,
-    name: 'otc receipt profiles',
-    up(db) {
-      // A US-style ticker with no country may be a receipt traded over the
-      // counter, now found through its home listing: look it up again, with
-      // its yearly figures, which bring the home listing's share count.
-      db.exec(`
-        DELETE FROM financial_checks WHERE asset_id IN (SELECT id FROM assets WHERE provider = 'yahoo' AND kind = 'stock' AND country IS NULL AND instr(provider_id, '.') = 0);
-        UPDATE assets SET profile_checked_at = NULL WHERE provider = 'yahoo' AND kind = 'stock' AND country IS NULL AND instr(provider_id, '.') = 0;
-      `)
-    }
-  }
+  ...FIGURE_MIGRATIONS
 ]
 
 function ensureMigrationTable(db) {

@@ -17,7 +17,11 @@ export interface BusinessYear {
   ownerEarnings: number | null
   boughtBack: number | null
   returnOnEquity: number | null
-  returnOnAssets: number | null
+  // Operating earnings less tax, over debt plus equity.
+  returnOnCapital: number | null
+  // Operating earnings over interest.
+  interestCover: number | null
+  grossMargin: number | null
   netMargin: number | null
   debtToEquity: number | null
 }
@@ -96,19 +100,20 @@ export interface WatchRow {
 
 export const getWatchlist = async (): Promise<WatchRow[]> => (await request<{ rows: WatchRow[] }>('/api/portfolio/watchlist')).rows
 
-// Eight tests of a business and its price; passed is null when unknown.
-export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'lowDebt' | 'returnOnEquity' | 'returnOnAssets' | 'profitable' | 'revenueGrowing' | 'buyback'
-// What a test measured: the yield, ratio, average, revenue change or net
-// amount bought back (in the figures' currency); against: the bond yield;
-// years: how many it used; since: the first fiscal year; owing: equity below
-// zero; reason: why it is unknown.
+// Six tests of a business and its price; passed is null when unknown.
+export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'debt' | 'returnOnEquity' | 'returnOnCapital' | 'profitable'
+// What a test measured: the yield, debt to equity, lowest yearly return or
+// years profitable; against: the bond yield; average: the yearly returns';
+// cover: interest cover; years: how many it used; owing: equity below zero;
+// reason: why it is unknown.
 export interface CheckTest {
   key: CheckKey
   passed: boolean | null
   value?: number | null
   against?: number | null
   years?: number | null
-  since?: string
+  average?: number | null
+  cover?: number | null
   owing?: boolean
   reason?: 'bond' | 'financial' | 'figures'
 }
@@ -116,10 +121,8 @@ export interface Checklist { passed: number, tests: CheckTest[] }
 export const CHECK_LABELS: Record<CheckKey, string> = {
   earningsYield: 'Earns more than a 10-year Treasury pays',
   ownerEarningsYield: 'Owner earnings beat a 10-year Treasury',
-  lowDebt: 'Debt below equity',
-  returnOnEquity: 'Return on equity of 15% or more',
-  returnOnAssets: 'Return on assets of 7% or more',
-  profitable: 'Profitable every year',
-  revenueGrowing: 'Revenue growing',
-  buyback: 'More shares bought back than issued'
+  debt: 'Debt it can carry',
+  returnOnEquity: 'Return on equity 15%+ every year',
+  returnOnCapital: 'Return on invested capital 15%+ every year',
+  profitable: 'Profitable every year'
 }

@@ -224,16 +224,16 @@ test('the business and watchlist answers carry the checklist, nulls left out', a
   const { checklistView, ownerView, watchlistView } = await import('../src/server/adviser/views.js')
   const list = { passed: 1, tests: [
     { key: 'earningsYield', passed: true, value: 0.0821234, against: 0.0485 },
-    { key: 'lowDebt', passed: null, reason: 'financial' },
-    { key: 'returnOnAssets', passed: false, value: 0.031, years: 4 },
-    { key: 'buyback', passed: false, value: -6400000, years: 4 }
+    { key: 'debt', passed: null, reason: 'financial' },
+    { key: 'returnOnCapital', passed: false, value: 0.0612345, average: 0.1234567, years: 4 },
+    { key: 'profitable', passed: false, value: 3, years: 4 }
   ] }
   const view = checklistView(list)
   assert.deepEqual(view, { passed: 1, of: 4, tests: [
     { test: 'earningsYield', passed: true, value: 0.0821, against: 0.0485 },
-    { test: 'lowDebt', passed: null, reason: 'financial' },
-    { test: 'returnOnAssets', passed: false, value: 0.031, years: 4 },
-    { test: 'buyback', passed: false, value: -6400000, years: 4 }
+    { test: 'debt', passed: null, reason: 'financial' },
+    { test: 'returnOnCapital', passed: false, value: 0.0612, average: 0.1235, years: 4 },
+    { test: 'profitable', passed: false, value: 3, years: 4 }
   ] })
   assert.equal(checklistView(null), null)
   const asset = { symbol: 'TM', name: 'Toyota', kind: 'stock', currency: 'USD' }

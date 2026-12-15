@@ -29,12 +29,10 @@ export interface CardContent {
 export const CARD_CHECKS: Record<CheckKey, string> = {
   earningsYield: 'Earns more than bonds',
   ownerEarningsYield: 'Owner earnings beat bonds',
-  lowDebt: 'Debt below equity',
+  debt: 'Debt it can carry',
   returnOnEquity: 'Return on equity 15%+',
-  returnOnAssets: 'Return on assets 7%+',
-  profitable: 'Profitable every year',
-  revenueGrowing: 'Revenue growing',
-  buyback: 'Shares bought back'
+  returnOnCapital: 'Return on capital 15%+',
+  profitable: 'Profitable every year'
 }
 
 const times = (value: number): string => `${value.toFixed(2)}x`

@@ -29,9 +29,11 @@ function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
     ['Capital spending', (y) => big(y.capitalExpenditures, currency), 'Spent on buildings and equipment, to maintain the business and to grow it'],
     ['To maintain it, estimated', (y) => big(y.maintenanceSpending, currency), 'Capital spending less the estimated spending to grow: the plant and equipment each dollar of sales needs, on average over these years, times the year\'s growth in sales. Never less than depreciation. Unknown for the oldest year shown, which has no year before.'],
     ['Return on equity', (y) => percent(y.returnOnEquity), `Net income${oneTime} over the owners' equity`],
-    ['Return on assets', (y) => percent(y.returnOnAssets), `Net income${oneTime} over everything the company owns, however it is paid for`],
-    ['Net margin', (y) => percent(y.netMargin), `Net income${oneTime} over revenue`],
+    ['Return on invested capital', (y) => percent(y.returnOnCapital), 'Operating earnings less tax over debt plus equity: what all the money in the business earns, so a return on equity built on debt or on buybacks shows here'],
+    ['Gross margin', (y) => percent(y.grossMargin), 'Gross profit over revenue. Your guide looks for 40% or more year after year, with high-volume retail as the exception; compare with close rivals'],
+    ['Net margin', (y) => percent(y.netMargin), `Net income${oneTime} over revenue. Your guide looks for 15% or more year after year, lower in high-volume retail`],
     ['Debt to equity', (y) => times(y.debtToEquity)],
+    ['Interest cover', (y) => times(y.interestCover), 'Operating earnings over interest: how many times the business earns what it pays on its debt'],
     ['Bought back', (y) => big(y.boughtBack, currency), 'Shares bought back less shares issued; below zero, more issued']
   ]
   return el('div', { class: 'owner-scroll' }, el('table', { class: 'data-table owner-years' },
@@ -76,43 +78,40 @@ const UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = {
   financial: 'Not for banks and insurers',
   figures: 'Not enough figures'
 }
-const yearsText = (years: number | null | undefined): string => (years ? ` over ${years} years` : '')
 
 // The figure a test used, or why it is unknown.
-export function checkFigure(test: CheckTest, currency: string): string {
+export function checkFigure(test: CheckTest): string {
   if (test.owing) return 'Equity below zero'
   const value = test.value ?? null
   if (value === null) return UNKNOWN[test.reason ?? 'figures']
   switch (test.key) {
     case 'earningsYield':
     case 'ownerEarningsYield': return test.against === null || test.against === undefined ? percent(value) : `${percent(value)} vs ${percent(test.against)}`
-    case 'lowDebt': return times(value)
+    // The cover only matters between 0.5 and 1.5.
+    case 'debt': return value < 0.5 || value > 1.5 ? times(value) : test.cover === null || test.cover === undefined ? `${times(value)}, interest cover unknown` : `${times(value)}, interest covered ${test.cover.toFixed(1)}x`
     case 'returnOnEquity':
-    case 'returnOnAssets': return test.years ? `${percent(value)} average` : `${percent(value)} today`
+    case 'returnOnCapital': return test.years ? `lowest ${percent(value)}, average ${percent(test.average ?? null)}` : `${percent(value)} today`
     case 'profitable': return `${value} of ${test.years} years`
-    case 'revenueGrowing': return `${percent(value, { signed: true })} since ${test.since}`
-    case 'buyback': return value >= 0 ? `${big(value, currency)} net${yearsText(test.years)}` : `${big(-value, currency)} more issued${yearsText(test.years)}`
   }
 }
 
 const GROUPS: Array<[string, CheckTest['key'][]]> = [
   ['Price', ['earningsYield', 'ownerEarningsYield']],
-  ['Business', ['lowDebt', 'returnOnEquity', 'returnOnAssets', 'profitable', 'revenueGrowing', 'buyback']]
+  ['Business', ['returnOnEquity', 'returnOnCapital', 'debt', 'profitable']]
 ]
 
-// The eight tests first in The business: what each asks, whether it passed
+// The six tests first in The business: what each asks, whether it passed
 // (a filled mark), failed (an empty one) or is unknown (a dash), and the
 // figure it used. Facts, not a verdict: no colour for good or bad.
 function checklistBlock(view: OwnerView): HTMLElement | string {
   const list = view.checklist
   if (!list) return ''
-  const currency = view.figures?.currency ?? view.currency
   const word = (passed: boolean | null): string => (passed === true ? 'Passed' : passed === false ? 'Failed' : 'Unknown')
   const mark = (passed: boolean | null): string => (passed === true ? 'pass' : passed === false ? 'fail' : 'unknown')
   const row = (test: CheckTest): HTMLElement => el('li', { class: `check-row check-row--${mark(test.passed)}` },
     el('span', { class: 'check-mark', 'aria-hidden': 'true' }),
     el('span', { class: 'check-test' }, el('span', { class: 'visually-hidden', text: `${word(test.passed)}: ` }), CHECK_LABELS[test.key]),
-    el('span', { class: 'check-figure', text: checkFigure(test, currency) }))
+    el('span', { class: 'check-figure', text: checkFigure(test) }))
   const byKey = new Map(list.tests.map((test) => [test.key, test]))
   return el('div', { class: 'owner-checklist' },
     el('h3', { class: 'owner-label', text: `Checklist: ${list.passed} of ${list.tests.length}` }),
