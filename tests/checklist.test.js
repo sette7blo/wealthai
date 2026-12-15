@@ -66,6 +66,30 @@ test('return on assets fails a high return on a thin layer of equity, and skips 
   assert.deepEqual([results(checklist(insurer, {}, 0.04)).lowDebt, results(checklist(insurer, {}, 0.04)).returnOnAssets], [false, false])
 })
 
+test('each test gives the figure it used, or why it is unknown', () => {
+  const years = businessYears([
+    { periodEnd: '2025-12-31', figures: { revenue: 1200, netIncome: 240, equity: 1000, totalAssets: 2000, longTermDebt: 300, stockIssuedOrBought: -50 } },
+    { periodEnd: '2024-12-31', figures: { revenue: 1100, netIncome: -20, equity: 1000, totalAssets: 1900, stockIssuedOrBought: 20 } },
+    { periodEnd: '2023-12-31', figures: { revenue: 1000, netIncome: 180, equity: 1000 } }
+  ])
+  const byKey = (list) => Object.fromEntries(list.tests.map(({ key, ...rest }) => [key, rest]))
+  const tests = byKey(checklist(years, { earningsYield: 0.06, ownerEarningsYield: null }, 0.042))
+  assert.deepEqual(tests.earningsYield, { passed: true, value: 0.06, against: 0.042 })
+  assert.deepEqual(tests.ownerEarningsYield, { passed: null, value: null, against: 0.042, reason: 'figures' })
+  assert.deepEqual(tests.lowDebt, { passed: true, value: 0.3 })
+  assert.equal(tests.returnOnEquity.years, 3)
+  assert.equal(tests.returnOnAssets.years, 2)
+  assert.deepEqual(tests.profitable, { passed: false, value: 2, years: 3 })
+  assert.deepEqual([tests.revenueGrowing.passed, Math.round(tests.revenueGrowing.value * 100), tests.revenueGrowing.since], [true, 20, '2023'])
+  assert.deepEqual(tests.buyback, { passed: true, value: 30, years: 2 })
+  // No bond yield; a bank; equity below zero.
+  assert.equal(byKey(checklist(years, { earningsYield: 0.06 }, null)).earningsYield.reason, 'bond')
+  const bank = byKey(checklist(years, {}, 0.042, 'Financials'))
+  assert.deepEqual([bank.lowDebt, bank.returnOnAssets], [{ passed: null, reason: 'financial' }, { passed: null, reason: 'financial' }])
+  const owing = byKey(checklist(businessYears([{ periodEnd: '2025-12-31', figures: { netIncome: 1, equity: -5 } }]), {}, 0.042))
+  assert.deepEqual([owing.lowDebt, owing.returnOnEquity], [{ passed: false, value: null, owing: true }, { passed: false, value: null, owing: true }])
+})
+
 test('the watchlist sorts by tests passed, then earnings yield, with the bond yield it used', () => {
   const strong = { source: 'nasdaq', currency: 'USD', current: { marketValue: 2000 }, years: [
     { periodEnd: '2025-12-31', figures: { revenue: 120, netIncome: 30, equity: 100, longTermDebt: 10, operatingCashFlow: 40, capitalExpenditures: -5, stockIssuedOrBought: -5 } },

@@ -447,7 +447,10 @@ watched asset, the price and the day's change, your value estimate and the
 margin of safety (9.10), the earnings yield, P/E and return on equity (9.10),
 the dividend yield (the last 12 months of dividends per unit over the price),
 the next earnings date, whether it is held, and a checklist of eight tests
-of the business and its price, each passed, failed or unknown (`null`):
+of the business and its price, each passed, failed or unknown (`null`),
+with what it measured (`value`; `against` the bond yield, `years` used,
+`since` the first fiscal year, `owing` for equity below zero) and, when
+unknown, why (`reason`: `bond`, `financial` or `figures`):
 
 1. Earnings yield above the US 10-year Treasury yield (Yahoo's `^TNX`,
    once a day with a full refresh; a failure keeps the last one; the
@@ -705,9 +708,11 @@ reason in your words, then your value per share with its margin of safety,
 shown as written, with an edit button in the panel's heading that changes
 both in one sheet, and an invitation to write each while it is empty; for an asset with no units held (watched or sold) the
 same panel is why you would buy it, the case written before buying, kept
-when you buy. Then for a stock the business (9.10: the years, the
-checklist's eight results with the Treasury yield they used (9.11), the
-per-share figures, the earnings owned), for an ETF or fund what it holds;
+when you buy. Then for a stock the business (9.10: first the checklist
+(9.11), its price tests and business tests apart, each the test, a filled
+mark for passed, an empty one for failed or a dash for unknown, and the
+figure it used or why it is unknown, beside the test or, on a phone, under
+it; then the years, the per-share figures, the earnings owned), for an ETF or fund what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
 all with a hover readout, where prices come from and Set a price, and for
 an asset with a source each price you set, by day, with Remove; each

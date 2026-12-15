@@ -96,7 +96,21 @@ export const getWatchlist = async (): Promise<WatchRow[]> => (await request<{ ro
 
 // Eight tests of a business and its price; passed is null when unknown.
 export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'lowDebt' | 'returnOnEquity' | 'returnOnAssets' | 'profitable' | 'revenueGrowing' | 'buyback'
-export interface Checklist { passed: number, tests: Array<{ key: CheckKey, passed: boolean | null }> }
+// What a test measured: the yield, ratio, average, revenue change or net
+// amount bought back (in the figures' currency); against: the bond yield;
+// years: how many it used; since: the first fiscal year; owing: equity below
+// zero; reason: why it is unknown.
+export interface CheckTest {
+  key: CheckKey
+  passed: boolean | null
+  value?: number | null
+  against?: number | null
+  years?: number | null
+  since?: string
+  owing?: boolean
+  reason?: 'bond' | 'financial' | 'figures'
+}
+export interface Checklist { passed: number, tests: CheckTest[] }
 export const CHECK_LABELS: Record<CheckKey, string> = {
   earningsYield: 'Earns more than a 10-year Treasury pays',
   ownerEarningsYield: 'Owner earnings beat a 10-year Treasury',

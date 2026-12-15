@@ -20,25 +20,38 @@ export function checklist(years, now, bondYield, sector = null) {
   const incomes = years.map((year) => year.normalizedIncome ?? year.netIncome).filter(known)
   const returns = years.map((year) => year.returnOnEquity).filter(known)
   const onAssets = years.map((year) => year.returnOnAssets).filter(known)
-  const revenues = years.map((year) => year.revenue).filter(known)
+  const withRevenue = years.filter((year) => known(year.revenue))
   const bought = years.map((year) => year.boughtBack).filter(known)
+  const noBond = !known(bondYield)
+  // Each test: passed (or null), what it measured, and why it is unknown.
+  const yieldTest = (value) => ({ passed: above(value, bondYield), value: known(value) ? value : null, against: noBond ? null : bondYield, reason: noBond ? 'bond' : 'figures' })
+  const debtNow = latest ? latest.debtToEquity : now?.debtToEquity
+  const roeAverage = returns.length >= 2 ? average(returns) : !latest && known(now?.returnOnEquity) ? now.returnOnEquity : null
   const results = {
-    earningsYield: above(now?.earningsYield, bondYield),
-    ownerEarningsYield: above(now?.ownerEarningsYield, bondYield),
+    earningsYield: yieldTest(now?.earningsYield),
+    ownerEarningsYield: yieldTest(now?.ownerEarningsYield),
     // Owing more than it owns fails; without equity, debt says nothing.
     // Without years (TMX's current figures only), today's ratios.
-    lowDebt: financial ? null : !latest ? (known(now?.debtToEquity) ? now.debtToEquity < 1 : null)
-      : known(latest.equity) && latest.equity <= 0 ? false : known(latest.debtToEquity) ? latest.debtToEquity < 1 : null,
-    returnOnEquity: owing ? false : returns.length >= 2 ? average(returns) >= 0.15
-      : !latest && known(now?.returnOnEquity) ? now.returnOnEquity >= 0.15 : null,
+    lowDebt: financial ? { passed: null, reason: 'financial' }
+      : latest && known(latest.equity) && latest.equity <= 0 ? { passed: false, value: null, owing: true }
+        : { passed: known(debtNow) ? debtNow < 1 : null, value: known(debtNow) ? debtNow : null },
+    returnOnEquity: owing ? { passed: false, value: null, owing: true }
+      : { passed: known(roeAverage) ? roeAverage >= 0.15 : null, value: roeAverage, years: returns.length >= 2 ? returns.length : null },
     // What the whole business earns, however it is financed: a high return on
     // equity on a thin layer of it fails here.
-    returnOnAssets: financial || onAssets.length < 2 ? null : average(onAssets) >= 0.07,
-    profitable: incomes.length >= 2 ? incomes.every((value) => value > 0) : null,
+    returnOnAssets: financial ? { passed: null, reason: 'financial' }
+      : onAssets.length < 2 ? { passed: null, value: null }
+        : { passed: average(onAssets) >= 0.07, value: average(onAssets), years: onAssets.length },
+    profitable: incomes.length >= 2 ? { passed: incomes.every((value) => value > 0), value: incomes.filter((value) => value > 0).length, years: incomes.length } : { passed: null, value: null },
     // Newest first: the last year's revenue over the first year's.
-    revenueGrowing: revenues.length >= 2 ? revenues[0] > revenues.at(-1) : null,
-    buyback: bought.length ? bought.reduce((sum, value) => sum + value, 0) > 0 : null
+    revenueGrowing: withRevenue.length >= 2 && withRevenue.at(-1).revenue > 0
+      ? { passed: withRevenue[0].revenue > withRevenue.at(-1).revenue, value: withRevenue[0].revenue / withRevenue.at(-1).revenue - 1, since: withRevenue.at(-1).periodEnd.slice(0, 4) }
+      : { passed: withRevenue.length >= 2 ? withRevenue[0].revenue > withRevenue.at(-1).revenue : null, value: null },
+    buyback: bought.length ? { passed: bought.reduce((sum, value) => sum + value, 0) > 0, value: bought.reduce((sum, value) => sum + value, 0), years: bought.length } : { passed: null, value: null }
   }
-  const tests = CHECKLIST.map((key) => ({ key, passed: results[key] }))
+  const tests = CHECKLIST.map((key) => {
+    const { passed, reason, ...measured } = results[key]
+    return { key, passed, ...measured, ...(passed === null ? { reason: reason ?? 'figures' } : {}) }
+  })
   return { passed: tests.filter((test) => test.passed === true).length, tests }
 }

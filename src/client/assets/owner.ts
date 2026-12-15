@@ -6,7 +6,7 @@ import { el } from '../shared/dom.js'
 import { amount, pct } from '../shared/figures.js'
 import { factList } from './fact-list.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { CHECK_LABELS, FIGURE_SOURCES, getOwnerView, type BusinessYear, type FigureSource, type OwnerView } from '../shared/owner-api.js'
+import { CHECK_LABELS, FIGURE_SOURCES, getOwnerView, type BusinessYear, type CheckTest, type FigureSource, type OwnerView } from '../shared/owner-api.js'
 import { openAdviser } from '../shared/adviser-api.js'
 import { updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
@@ -44,8 +44,8 @@ function figuresBlock(view: OwnerView): HTMLElement {
   const now = f.current
   const c = f.currency
   return el('div', { class: 'owner-figures' },
-    f.years.length ? yearsTable(f.years, c) : '',
     checklistBlock(view),
+    f.years.length ? yearsTable(f.years, c) : '',
     factList([
       { label: 'Earnings per share', value: money(now.eps, c, { isPrice: true }), sub: now.priceEarnings ? `the price is ${now.priceEarnings.toFixed(1)} times this` : now.epsWithoutOneTimeItems ? 'before one-time items' : null,
         info: `The company's yearly profit divided by its shares${now.epsWithoutOneTimeItems ? ', leaving out one-time gains and losses such as a gain on debt' : ''}. The price over it (the P/E) is how many years of today's profit the price pays for.` },
@@ -69,20 +69,55 @@ function figuresBlock(view: OwnerView): HTMLElement {
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
 }
 
-// The eight tests, each passed, failed or unknown, with the bond yield they
-// were set against. Facts, not a verdict: no colour for good or bad.
+const UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = {
+  bond: 'Treasury yield not known yet',
+  financial: 'Not for banks and insurers',
+  figures: 'Not enough figures'
+}
+const yearsText = (years: number | null | undefined): string => (years ? ` over ${years} years` : '')
+
+// The figure a test used, or why it is unknown.
+export function checkFigure(test: CheckTest, currency: string): string {
+  if (test.owing) return 'Equity below zero'
+  const value = test.value ?? null
+  if (value === null) return UNKNOWN[test.reason ?? 'figures']
+  switch (test.key) {
+    case 'earningsYield':
+    case 'ownerEarningsYield': return test.against === null || test.against === undefined ? percent(value) : `${percent(value)} vs ${percent(test.against)}`
+    case 'lowDebt': return times(value)
+    case 'returnOnEquity':
+    case 'returnOnAssets': return test.years ? `${percent(value)} average` : `${percent(value)} today`
+    case 'profitable': return `${value} of ${test.years} years`
+    case 'revenueGrowing': return `${percent(value, { signed: true })} since ${test.since}`
+    case 'buyback': return value >= 0 ? `${big(value, currency)} net${yearsText(test.years)}` : `${big(-value, currency)} more issued${yearsText(test.years)}`
+  }
+}
+
+const GROUPS: Array<[string, CheckTest['key'][]]> = [
+  ['Price', ['earningsYield', 'ownerEarningsYield']],
+  ['Business', ['lowDebt', 'returnOnEquity', 'returnOnAssets', 'profitable', 'revenueGrowing', 'buyback']]
+]
+
+// The eight tests first in The business: what each asks, whether it passed
+// (a filled mark), failed (an empty one) or is unknown (a dash), and the
+// figure it used. Facts, not a verdict: no colour for good or bad.
 function checklistBlock(view: OwnerView): HTMLElement | string {
   const list = view.checklist
   if (!list) return ''
-  const word = (passed: boolean | null): string => (passed === true ? 'Yes' : passed === false ? 'No' : 'Unknown')
+  const currency = view.figures?.currency ?? view.currency
+  const word = (passed: boolean | null): string => (passed === true ? 'Passed' : passed === false ? 'Failed' : 'Unknown')
+  const mark = (passed: boolean | null): string => (passed === true ? 'pass' : passed === false ? 'fail' : 'unknown')
+  const row = (test: CheckTest): HTMLElement => el('li', { class: `check-row check-row--${mark(test.passed)}` },
+    el('span', { class: 'check-mark', 'aria-hidden': 'true' }),
+    el('span', { class: 'check-test' }, el('span', { class: 'visually-hidden', text: `${word(test.passed)}: ` }), CHECK_LABELS[test.key]),
+    el('span', { class: 'check-figure', text: checkFigure(test, currency) }))
+  const byKey = new Map(list.tests.map((test) => [test.key, test]))
   return el('div', { class: 'owner-checklist' },
     el('h3', { class: 'owner-label', text: `Checklist: ${list.passed} of ${list.tests.length}` }),
-    el('ul', {}, ...list.tests.map((test) => el('li', {},
-      el('span', { class: `check-result${test.passed === null ? ' check-result--unknown' : ''}`, text: word(test.passed) }),
-      el('span', { text: CHECK_LABELS[test.key] })))),
-    el('p', { class: 'field-hint', text: view.bondYield
-      ? `The 10-year Treasury yields ${percent(view.bondYield.value)} (${shortDate(view.bondYield.date)}). The yearly tests use the years above, without one-time items; an unknown test does not count. No test can tell whether an advantage will last: that is for why you own it.`
-      : 'The 10-year Treasury yield is not known yet, so the first two tests are unknown. The yearly tests use the years above, without one-time items. No test can tell whether an advantage will last: that is for why you own it.' }))
+    ...GROUPS.map(([name, keys]) => el('div', { class: 'check-group' },
+      el('h4', { class: 'check-group-name', text: name }),
+      el('ul', {}, ...keys.map((key) => byKey.get(key)).filter((test): test is CheckTest => !!test).map(row)))),
+    el('p', { class: 'field-hint', text: `${view.bondYield ? `Against the 10-year Treasury yield of ${percent(view.bondYield.value)} on ${shortDate(view.bondYield.date)}. ` : ''}The yearly tests use the fiscal years below, without one-time items; an unknown test does not count. No test can tell whether an advantage will last: that is for why you own it.` }))
 }
 
 function shareCountNote(source: FigureSource, shares: number | null, perReceipt: number | null): string {
