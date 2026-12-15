@@ -196,6 +196,12 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     return map
   }
 
+  // Earnings dates estimated by Nasdaq's data vendor, not set by the
+  // company: "assetId:date".
+  function estimatedEarnings() {
+    return new Set(dividends.allEarnings().filter((row) => row.source === 'nasdaq-estimate').map((row) => `${Number(row.asset_id)}:${row.date}`))
+  }
+
   // Once a day; a failure keeps the last known yield.
   async function refreshBondYield(errors) {
     if (!providers.bondYield) return
@@ -351,5 +357,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   // asset id -> a TSX ETF's split from the market, with why it is not used.
   const marketSplits = () => fundSplits.all()
 
-  return { refresh, follow, reprice, status, search, describe, announcements, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, companyFigures, marketSplits, bondYield }
+  return { refresh, follow, reprice, status, search, describe, announcements, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, estimatedEarnings, companyFigures, marketSplits, bondYield }
 }

@@ -97,6 +97,8 @@ export interface DividendRecord {
   past: Array<{ exDate: string, payDate: string | null, perUnit: number, currency: string, units: number, status: 'recorded' | 'owed' | 'dismissed' | 'not-held' | 'coming', owed: OwedDividend[] }>
   coming: Array<{ exDate: string, payDate: string | null, perUnit: number, currency: string, estimated: boolean }>
   earnings: string[]
+  // The first of earnings is estimated by Nasdaq's data vendor, not set by the company.
+  nextEarningsEstimated?: boolean
 }
 
 export const getDividendRecord = (assetId: number): Promise<DividendRecord> => request(`/api/income/assets/${assetId}`)

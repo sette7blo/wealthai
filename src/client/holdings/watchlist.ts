@@ -87,7 +87,8 @@ function row(entry: WatchRow, navigate: (path: string) => void): HTMLElement {
     earningsCell(entry),
     el('td', { class: 'num col-wide', text: percent(entry.returnOnEquity) }),
     el('td', { class: 'num col-wide', text: entry.dividendYield === null ? '' : percent(entry.dividendYield) }),
-    el('td', { class: 'num col-wide', text: entry.nextEarnings ? shortDate(entry.nextEarnings) : '' }))
+    el('td', { class: 'num col-wide' }, entry.nextEarnings ? shortDate(entry.nextEarnings) : '',
+      entry.nextEarnings && entry.nextEarningsEstimated ? el('span', { class: 'cell-sub', text: 'estimated', title: 'Estimated by Nasdaq\'s data vendor from the company\'s past dates; the company has not set it yet' }) : ''))
   tr.addEventListener('click', (event) => {
     if ((event.target as Element).closest('a')) return
     navigate(href)

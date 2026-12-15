@@ -74,7 +74,7 @@ export function dividendRecordSection(assetId: number, onRecord: (due: OwedDivid
           sub: lastFull ? `${money(lastFull.perUnit, record.currency ?? '', { isPrice: true })} a unit in ${lastFull.year}` : null },
         { label: 'Next ex-date', value: next ? shortDate(next.exDate) : 'None expected',
           sub: next ? `${money(next.perUnit, next.currency, { isPrice: true })} a unit${next.payDate ? `, paid ${shortDate(next.payDate)}` : ''}${next.estimated ? ', estimated' : ''}` : null },
-        ...(nextResults ? [{ label: 'Next results', value: shortDate(nextResults) }] : [])
+        ...(nextResults ? [{ label: 'Next results', value: `${shortDate(nextResults)}${record.nextEarningsEstimated ? ', estimated' : ''}` }] : [])
       ]),
       record.years.length ? el('div', { class: 'owner-scroll' }, yearsTable(record)) : '',
       yours.length ? el('h3', { class: 'record-title', text: 'Your payments' }) : '',

@@ -85,3 +85,31 @@ test('the watchlist puts what earns most for its price first, a loss after, no f
     assert.equal(rows[2].marginOfSafety, null)
   })
 })
+
+test('a US stock reporting beyond four weeks takes Nasdaq\'s next date, marked when estimated', () => {
+  const calls = []
+  const base = providers(calls)
+  base.events.earningsDate = async (ticker) => {
+    calls.push({ source: 'earningsDate', id: ticker })
+    return ticker === 'TM' ? { date: isoDays(50), estimated: true } : null
+  }
+  return withApp({ providers: base }, async ({ ok, server }) => {
+    for (const providerId of ['AAPL', 'TM']) {
+      const asset = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId })).asset
+      await ok('PATCH', `/api/assets/${asset.id}`, { watched: true })
+    }
+    await server.refreshMarketData()
+    // AAPL is in the four-week calendar: no per-stock lookup.
+    assert.deepEqual(calls.filter((call) => call.source === 'earningsDate').map((call) => call.id), ['TM'])
+    const rows = (await ok('GET', '/api/portfolio/watchlist')).rows
+    const bySymbol = Object.fromEntries(rows.map((row) => [row.asset.symbol, row]))
+    assert.equal(bySymbol.AAPL.nextEarnings, isoDays(3))
+    assert.equal(bySymbol.AAPL.nextEarningsEstimated, false)
+    assert.equal(bySymbol.TM.nextEarnings, isoDays(50))
+    assert.equal(bySymbol.TM.nextEarningsEstimated, true)
+    const tm = bySymbol.TM.asset.id
+    assert.equal((await ok('GET', `/api/income/assets/${tm}`)).nextEarningsEstimated, true)
+    const calendar = await ok('GET', `/api/income/calendar?from=${isoDays(0)}&to=${isoDays(60)}`)
+    assert.ok(calendar.entries.some((entry) => entry.symbol === 'TM' && entry.type === 'earnings' && entry.estimated))
+  })
+})

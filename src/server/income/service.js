@@ -11,7 +11,7 @@ import { dividendRecord } from './record.js'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const EPSILON = 1e-9
 
-export function createIncomeService(db, { accountRows, assetRows, transactionRows, holdings, dividendEvents, earningsDates, fxTable, baseCurrency, today }) {
+export function createIncomeService(db, { accountRows, assetRows, transactionRows, holdings, dividendEvents, earningsDates, estimatedEarnings = () => new Set(), fxTable, baseCurrency, today }) {
   const dismissedRepository = createDismissedDividendRepository(db)
 
   const assetsById = () => new Map(assetRows().map((asset) => [asset.id, asset]))
@@ -105,6 +105,8 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     const assets = assetsById()
     const events = dividendEvents()
     const earnings = earningsDates()
+    const estimated = estimatedEarnings()
+    const guess = (assetId, date) => (estimated.has(`${assetId}:${date}`) ? { estimated: true } : {})
     const transactions = transactionRows().filter(inScope(accountId))
     const held = new Map(portfolio.holdings.map((holding) => [holding.asset.id, holding]))
     const byAsset = new Map()
@@ -131,7 +133,7 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
         if (event.exDate >= start && event.exDate <= end) entries.push({ type: 'ex', date: event.exDate, ...base })
         if (event.payDate && event.payDate >= start && event.payDate <= end) entries.push({ type: 'pay', date: event.payDate, exDate: event.exDate, ...base })
       }
-      for (const date of earnings.get(assetId) ?? []) if (date >= day && date >= start && date <= end) entries.push({ type: 'earnings', date, ...asset(assetId), watched: true })
+      for (const date of earnings.get(assetId) ?? []) if (date >= day && date >= start && date <= end) entries.push({ type: 'earnings', date, ...asset(assetId), ...guess(assetId, date), watched: true })
     }
 
     for (const [assetId, list] of events) {
@@ -149,7 +151,7 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     }
     for (const [assetId, dates] of earnings) {
       if (!held.has(assetId)) continue
-      for (const date of dates) if (date >= start && date <= end) entries.push({ type: 'earnings', date, ...asset(assetId) })
+      for (const date of dates) if (date >= start && date <= end) entries.push({ type: 'earnings', date, ...asset(assetId), ...guess(assetId, date) })
     }
     for (const t of transactions) {
       if (t.type !== 'dividend' || t.date < start || t.date > end) continue
@@ -176,7 +178,9 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     })
     const accounts = accountsById()
     for (const entry of record.past) entry.owed = entry.owed.filter((due) => accounts.has(due.accountId) && !accounts.get(due.accountId).archived)
-    return { assetId, symbol: asset.symbol, ...record }
+    // The next results date, when Nasdaq's data vendor only estimates it.
+    const nextEarningsEstimated = record.earnings.length > 0 && estimatedEarnings().has(`${assetId}:${record.earnings[0]}`)
+    return { assetId, symbol: asset.symbol, ...record, nextEarningsEstimated }
   }
 
   return { suggestions: suggestionList, dismiss, summary, calendar, assetRecord }
