@@ -174,6 +174,15 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   sector and region weights of the ones followed are kept, with the day they
   were fetched. Adding such an ETF, or trading one, fetches it at once while
   it has none.
+- Announcements (10.3), when a stock's page asks: TMX Money's latest
+  releases for the symbol (TSX and TSX Venture as TMX writes them, a US
+  listing with `:US`; other exchanges, funds, coins and manual prices have
+  none), 60 asked, at most 12 kept: one release sent on several wires kept
+  once; law firms' solicitations left out by their wording; for a US listing
+  only releases naming the company in their first five words (another firm's
+  release mentions it later). Kept in memory for six hours; a failure answers
+  the last ones fetched. Headlines are kept as written, never summarised or
+  judged.
 - Watching an asset refreshes it at once; for a US stock the next full
   refresh also runs the earnings calendar again, for its date.
 - A failing source never stops the others. The last full run is kept with its
@@ -749,6 +758,14 @@ received or still to be paid, or a Record button that opens the transaction
 sheet filled in (`GET /api/income/assets/:id`). The business's figures under
 its years are a short list too; return on equity and debt to equity are in
 the years, and listed only when there are none.
+
+From the company, for a stock (6, `GET /api/assets/:id/announcements`):
+its latest releases on the newswires, newest first, five shown and all on
+request, each the headline as written opening the release at TMX Money in a
+new tab, with its date and wire. Without any, it says none were found among
+the latest; with market data off, that they are not fetched; on a failure,
+that they could not be fetched. Not market news or commentary: what the
+company says about itself.
 
 The header's star watches the asset or stops watching it (9.11). An asset
 not held but watched leads back to the Watchlist.

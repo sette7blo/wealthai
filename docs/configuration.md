@@ -47,6 +47,8 @@ through the Frankfurter API. A stock's country comes from Wikidata and its
 sector from Nasdaq's public company profile, looked up once per stock.
 Dividends come with Yahoo's prices; pay dates, upcoming dividends and earnings
 dates come weekly from TMX Money (TSX listings) and Nasdaq (US listings),
-both keyless, and so do company figures, monthly; nothing needs configuring. Logos
+both keyless, and so do company figures, monthly; a stock's own announcements
+come from TMX Money when its page is opened, kept six hours; nothing needs
+configuring. Logos
 are fetched once by the server (site icons through Google's favicon service,
 coin images from CoinGecko) and kept in the database.

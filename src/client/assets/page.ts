@@ -16,6 +16,7 @@ import { getIncomeSummary } from '../shared/income-api.js'
 import { listConversations, openAdviser } from '../shared/adviser-api.js'
 import { errorText, openEditAsset, openSetMer, openSetPrice } from './asset-sheets.js'
 import { dividendRecordSection } from './dividend-record.js'
+import { announcementsSection } from './announcements.js'
 import { ownerSections } from './owner.js'
 import { positionPanel } from './position.js'
 import { factSheetSection } from './fact-sheet.js'
@@ -153,6 +154,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
           accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, onSaved: load,
           preset: { accountId: due.accountId, assetId: due.assetId, type: 'dividend', date: due.date, amount: due.amount, fee: due.withheld || undefined, currency: due.currency }
         })),
+        announcementsSection(asset),
         chartPanel(asset, priceSource(asset, () => openSetPrice(asset, load), load)),
         position.accounts.length > 1 ? el('section', { class: 'panel' },
           el('div', { class: 'panel-head' }, el('h2', { text: 'By account' })),

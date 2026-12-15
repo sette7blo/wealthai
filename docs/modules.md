@@ -33,6 +33,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | GET | `/api/assets/:id/logo` | the stored logo image; 404 when none |
 | GET, POST | `/api/assets/:id/prices` | `?from=`; POST sets a manual close |
 | DELETE | `/api/assets/:id/prices/:date` | |
+| GET | `/api/assets/:id/announcements` | a stock's latest releases from TMX Money (6) |
 | GET | `/api/market-data/search` | `?source=yahoo|coingecko&q=` |
 | GET | `/api/market-data/status` | |
 | POST | `/api/market-data/refresh` | |

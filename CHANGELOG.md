@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- From the company, on a stock's page: its latest releases on the newswires (results, dividends, appointments, deals), headlines as written, each opening the release at TMX Money. Toronto and US listings; one release sent on several wires shows once, and law firms' class-action notices and other companies' releases are left out. Not market news or commentary.
+
 ## [v0.7.0] - 2026-12-15
 
 ### Added
