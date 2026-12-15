@@ -129,6 +129,19 @@ export function resultsView(periods, history, { amounts }) {
   }
 }
 
+// The owner's checklist (instruction.md 9.11): each test with its result and
+// the figure it used; nulls left out to keep the answer short.
+export function checklistView(list) {
+  if (!list) return null
+  return {
+    passed: list.passed,
+    of: list.tests.length,
+    tests: list.tests.map(({ key, passed, value, ...rest }) => Object.fromEntries(Object.entries({
+      test: key, passed, value: key === 'profitable' || key === 'buyback' ? value : round(value), ...rest
+    }).filter(([name, entry]) => name === 'passed' || (entry !== null && entry !== undefined))))
+  }
+}
+
 export function ownerView(owner, holding, firstBuy, { amounts }) {
   return {
     ...assetFacts(owner.asset),
@@ -136,6 +149,8 @@ export function ownerView(owner, holding, firstBuy, { amounts }) {
     currency: owner.currency,
     marginOfSafety: round(owner.marginOfSafety),
     figures: owner.figures,
+    checklist: checklistView(owner.checklist),
+    treasuryYield: round(owner.bondYield?.value),
     position: holding
       ? {
           weight: round(holding.weight),
@@ -213,7 +228,8 @@ export function watchlistView(watchlist) {
     returnOnEquity: round(row.returnOnEquity),
     priceEarnings: round(row.priceEarnings, 2),
     dividendYield: round(row.dividendYield),
-    nextEarnings: row.nextEarnings
+    nextEarnings: row.nextEarnings,
+    checklist: checklistView(row.checklist)
   }))
 }
 

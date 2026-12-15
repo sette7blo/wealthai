@@ -16,6 +16,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - The watchlist checklist has an eighth test, return on assets of 7% or more on average: what the whole business earns, however it is paid for. A high return on equity from a thin layer of equity no longer passes on its own, as with Lenovo (about 3% on its assets). Banks and insurers skip the debt and assets tests, which say nothing about them, and the asset's figures show return on assets for each year.
 - The checklist leads an asset's business figures, price tests apart from business tests, each with the figure it used: Toyota's return on equity fails at a 10.7% average, its revenue passes at +14.1% since 2023. An unknown test says why, such as a bank or insurer, or a Treasury yield not known yet.
 - A stock's share card can carry its checklist: how many of the eight tests it passes and which, beside your words and the price. Off by default in the share sheet.
+- The Adviser reads the checklist: on a business and on the watchlist, each test with its result and figure, in the order the watchlist shows. Asked why a stock leads the list, it can say which tests it passes and which it fails.
 
 ## [v0.6.0] - 2026-12-14
 
