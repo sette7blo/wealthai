@@ -107,3 +107,10 @@
 .stack > div:empty { display: none; }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .eyebrow { color: var(--color-muted); font-size: var(--text-meta); font-weight: var(--weight-medium); }
+
+/* A test's result, as on a marked school test. */
+.check-box { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--color-border-strong); border-radius: 3px; flex: none; align-self: center; }
+.check-box svg { stroke-width: 3; }
+.check-box--pass { color: var(--color-success); }
+.check-box--fail { color: var(--color-danger); }
+.check-box--unknown { color: var(--color-muted); border-color: var(--color-border-input); }

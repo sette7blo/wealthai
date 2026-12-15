@@ -787,8 +787,9 @@ both in one sheet, and an invitation to write each while it is empty; for an ass
 same panel is why you would buy it, the case written before buying, kept
 when you buy. Then for a stock the business (9.10: first the checklist
 (9.11), headed by how far it gets, then the business stage and the price
-stage in that order, each with its result and its tests, each the test, a filled
-mark for passed, an empty one for failed or a dash for unknown, and the
+stage in that order, each with its result and its tests, each the test, a box
+marked as on a school test (a green check for passed, a red X for failed,
+a grey dash for unknown), and the
 figure it used or why it is unknown, beside the test or, on a phone, under
 it; then the years, the per-share figures, the earnings owned), for an ETF or fund what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
@@ -810,8 +811,8 @@ one row and the last facts give way until every line under a figure fits.
 Then the date, where the figures come from and "My notes, not advice". Your words
 and your value can be left out. A stock's checklist (9.11) can be put on,
 off by default: how far it gets ("Business passes, price does not"), then
-each stage with its result and its tests by a short name with a filled,
-empty or dashed mark, down the right in place of the facts, your
+each stage with its result and its tests by a short name with the same
+marked box, down the right in place of the facts, your
 words (at most four lines with the price) and the price beside it. Nothing about your money is on it: no units,
 cost, value held or account. The text for the post is ready, with the
 cashtag, or your own words; the share menu takes both, and where there is
@@ -903,9 +904,11 @@ the total. Earnings dates are on each asset's page and the watchlist.
 
 ### 10.9 Watchlist (`/watchlist`)
 
-The watchlist (9.11): each asset with its price, its checklist (Passes: "Both", "Business
-only", "Stops at business" or "Business unknown", with the test where it
-stops or how many are unknown under it; each stage and test on hover) and the earnings
+The watchlist (9.11): each asset with its price, its checklist (Tests: "Business" and
+"Price", each with one box summing up its tests: a green check when every
+test passes, a red X when every test fails, a grey dash when some pass and
+some do not or are unknown; a test not judged for a bank or insurer left
+out; hover a box for each test, its result and its figure) and the earnings
 yield with P/E on wide screens ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
 price has under it how far it is below or above (your value on hover), below

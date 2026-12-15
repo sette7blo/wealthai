@@ -155,14 +155,3 @@ export function funnelText(list: Checklist): string {
   if (business.passed === null) return 'Business unknown'
   return price.passed === true ? 'Business and price pass' : price.passed === false ? 'Business passes, price does not' : 'Business passes, price unknown'
 }
-
-// Where it stops: the first test failed in the first stage not passed, or
-// how many are unknown there. Null when both pass.
-export function funnelStop(list: Checklist): string | null {
-  const stage = list.stages.find((entry) => entry.passed !== true)
-  if (!stage) return null
-  const failed = stage.tests.find((test) => test.passed === false)
-  if (failed) return SHORT_CHECKS[failed.key]
-  const unknown = stage.tests.filter((test) => test.passed === null && test.reason !== 'financial').length
-  return `${unknown} unknown`
-}

@@ -45,6 +45,29 @@ function statRow(g: CanvasRenderingContext2D, stats: Stat[], top: number, max: n
 // The checklist down the right: the count, then each test with a filled
 // mark for passed, an empty one for failed, a dash for unknown.
 const CHECK_WIDTH = 380
+// A box marked like a school test: a green check, an X, or a dash.
+function checkBoxMark(g: CanvasRenderingContext2D, passed: boolean | null, x: number, top: number): void {
+  const size = 20
+  g.lineWidth = 2
+  g.strokeStyle = passed === null ? C.baseline : C.muted
+  g.beginPath()
+  g.roundRect(x, top, size, size, 3)
+  g.stroke()
+  g.lineWidth = 3
+  g.lineCap = 'round'
+  g.lineJoin = 'round'
+  g.strokeStyle = passed === true ? C.gain : passed === false ? C.loss : C.muted
+  g.beginPath()
+  if (passed === true) {
+    g.moveTo(x + 4.5, top + 10.5); g.lineTo(x + 8.5, top + 14.5); g.lineTo(x + 15.5, top + 6)
+  } else if (passed === false) {
+    g.moveTo(x + 6, top + 6); g.lineTo(x + 14, top + 14); g.moveTo(x + 14, top + 6); g.lineTo(x + 6, top + 14)
+  } else {
+    g.moveTo(x + 6, top + 10); g.lineTo(x + 14, top + 10)
+  }
+  g.stroke()
+}
+
 function checklistPanel(g: CanvasRenderingContext2D, list: NonNullable<CardContent['checklist']>, top: number): void {
   const x = W - X - CHECK_WIDTH
   g.font = font(700, 24)
@@ -55,19 +78,7 @@ function checklistPanel(g: CanvasRenderingContext2D, list: NonNullable<CardConte
     text(g, `${stage.label}: ${result}`, x, y, { font: font(600, 20), color: C.muted })
     y += 30
     for (const test of stage.tests) {
-      const cy = y - 8
-      g.strokeStyle = test.passed === null ? C.muted : C.text
-      g.fillStyle = C.text
-      g.lineWidth = 2.5
-      if (test.passed === null) {
-        g.fillStyle = C.muted
-        g.fillRect(x + 1, cy - 1, 16, 2.5)
-      } else {
-        g.beginPath()
-        g.arc(x + 9, cy, 8, 0, Math.PI * 2)
-        if (test.passed) g.fill()
-        else g.stroke()
-      }
+      checkBoxMark(g, test.passed, x, y - 18)
       g.font = font(500, 22)
       text(g, fitText(g, test.label, CHECK_WIDTH - 32), x + 32, y, { font: font(500, 22), color: test.passed === null ? C.muted : C.text })
       y += 30

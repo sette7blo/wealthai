@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { byMargin, byYield } from '../../src/client/holdings/watchlist.js'
-import type { WatchRow } from '../../src/client/shared/owner-api.js'
+import { byMargin, byYield, stageMark } from '../../src/client/holdings/watchlist.js'
+import type { CheckTest, WatchRow } from '../../src/client/shared/owner-api.js'
 
 const row = (symbol: string, marginOfSafety: number | null): WatchRow => ({ asset: { symbol }, marginOfSafety } as WatchRow)
 
@@ -14,4 +14,15 @@ test('by your value: deepest discount first, then above it, then no value in the
 test('by earnings yield: most first, a loss after every profit, then none in the order given', () => {
   const rows = [['BCE', 0.111], ['VFV', null], ['TRZ', -1.4], ['TM', 0.091], ['XMR', null]].map(([symbol, earningsYield]) => ({ asset: { symbol }, earningsYield } as WatchRow))
   assert.deepEqual(byYield(rows).map((entry) => entry.asset.symbol), ['BCE', 'TM', 'TRZ', 'VFV', 'XMR'])
+})
+
+test('a stage sums up as a check when every test passes, an X when every test fails, else a dash', () => {
+  const tests = (...passed: Array<boolean | null>): CheckTest[] => passed.map((value) => ({ key: 'debt', passed: value }))
+  assert.equal(stageMark(tests(true, true, true)), true)
+  assert.equal(stageMark(tests(false, false)), false)
+  assert.equal(stageMark(tests(true, false)), null)
+  assert.equal(stageMark(tests(false, null)), null)
+  // A test not judged for a bank or insurer is left out.
+  assert.equal(stageMark([...tests(true, true), { key: 'debt', passed: null, reason: 'financial' }]), true)
+  assert.equal(stageMark([{ key: 'debt', passed: null, reason: 'financial' }]), null)
 })
