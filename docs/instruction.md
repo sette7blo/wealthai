@@ -425,7 +425,14 @@ guide's two stages and each test:
   items, plus depreciation and amortization, less the capital spending
   needed to maintain the business, estimated as below, plus or minus the
   change in working capital; starting from income keeps stock-based pay a
-  cost; unknown without depreciation or the change in working capital),
+  cost; unknown without depreciation or the change in working capital; for
+  a company outside the United States, taken to report under IFRS 16, less
+  lease principal paid too, since its rent is depreciation added back and
+  principal paid under financing: estimated as Yahoo's lease principal due
+  within a year at the year's start, or at its end for the oldest year;
+  shown as "Lease payments, estimated"; a Canadian company reporting under
+  US GAAP has its rent taken off twice, the cautious side; none for a US
+  company, or when the country or the figure is unknown),
   capital spending and the part of it that maintains the business,
   depreciation, the change in working capital (Yahoo's figure, or the sum
   of Nasdaq's "Accounts Receivable", "Changes in Inventories", "Other

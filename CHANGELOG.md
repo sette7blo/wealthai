@@ -25,6 +25,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Fixed
 
+- Owner earnings take lease payments off for companies outside the United States, which report under IFRS: there rent shows up as depreciation (added back) and lease principal paid under financing, so it dropped out. Estimated from the lease principal due within a year, and shown in the years table. Transat's owner earnings yield falls from 111.7% to a loss. Every stock's yearly figures are fetched again after upgrading.
 - A receipt traded over the counter (Enel's ENLAY, Leonardo's FINMY) gets its country, sector, website and logo through a listing of the same name elsewhere, and from its country its home listing's share count, earnings yield and dividends. Such stocks already added are looked up again after upgrading.
 
 ## [v0.7.0] - 2026-12-15

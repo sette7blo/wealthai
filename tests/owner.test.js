@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createFinancialsProvider, withOneTimeItems, parseNasdaqFinancials, parseNasdaqMarketValue, parseNasdaqShares, parseTmxQuote, parseYahooFinancials, thousands } from '../src/server/market-data/financials.js'
-import { businessYears, currentFigures, maintenanceSpending, marginOfSafety } from '../src/server/portfolio/owner.js'
+import { businessYears, currentFigures, maintenanceSpending, marginOfSafety, withLeases } from '../src/server/portfolio/owner.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const close = (a, b) => Math.abs(a - b) < 1e-9
@@ -391,4 +391,24 @@ test('Nasdaq\'s working capital rows add up to one change', () => {
   assert.equal(year.figures.workingCapitalChange, 20000)
   const point = (raw) => [{ asOfDate: '2025-12-31', periodType: '12M', currencyCode: 'USD', reportedValue: { raw } }]
   assert.equal(parseYahooFinancials({ timeseries: { result: [{ meta: { type: ['annualChangeInWorkingCapital'] }, annualChangeInWorkingCapital: point(-20) }] } }).years[0].figures.workingCapitalChange, -20)
+})
+
+test('an IFRS reporter\'s lease principal comes off owner earnings; a US company\'s does not', () => {
+  const figures = { source: 'yahoo', currency: 'CAD', years: [
+    { periodEnd: '2025-12-31', figures: { revenue: 1000, netIncome: 100, equity: 500, capitalExpenditures: -50, depreciation: 80, workingCapitalChange: 0, leasesDue: 30 } },
+    { periodEnd: '2024-12-31', figures: { revenue: 1000, netIncome: 100, equity: 500, capitalExpenditures: -50, depreciation: 80, workingCapitalChange: 0, leasesDue: 25 } }
+  ] }
+  // Outside the US: the principal due at the year's start (the year before's 25);
+  // the oldest year shown, with none before, its own (25).
+  const [last, first] = businessYears(withLeases(figures, 'Canada').years)
+  assert.deepEqual([last.leasePayments, last.ownerEarnings], [25, 100 + 80 - 50 - 25])
+  assert.deepEqual([first.leasePayments, first.ownerEarnings], [25, 100 + 80 - 50 - 25])
+  // US GAAP: rent is already a cost; an unknown country is not guessed.
+  for (const country of ['United States', null]) {
+    const [us] = businessYears(withLeases(figures, country).years)
+    assert.deepEqual([us.leasePayments, us.ownerEarnings], [null, 130])
+  }
+  // Read from Yahoo's current lease obligation.
+  const point = (raw) => [{ asOfDate: '2025-12-31', periodType: '12M', currencyCode: 'CAD', reportedValue: { raw } }]
+  assert.equal(parseYahooFinancials({ timeseries: { result: [{ meta: { type: ['annualCurrentCapitalLeaseObligation'] }, annualCurrentCapitalLeaseObligation: point(177) }] } }).years[0].figures.leasesDue, 177)
 })

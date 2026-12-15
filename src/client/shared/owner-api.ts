@@ -17,6 +17,8 @@ export interface BusinessYear {
   depreciation: number | null
   // Cash freed (above zero) or tied up (below zero) in working capital.
   workingCapitalChange: number | null
+  // Lease principal paid, estimated; only for IFRS reporters.
+  leasePayments: number | null
   ownerEarnings: number | null
   boughtBack: number | null
   returnOnEquity: number | null
