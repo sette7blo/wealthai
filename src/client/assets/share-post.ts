@@ -6,7 +6,8 @@ import { FIGURE_SOURCES, type CheckKey, type OwnerView } from '../shared/owner-a
 import type { DividendRecord } from '../shared/income-api.js'
 import type { Asset } from '../shared/wealth-api.js'
 
-export interface CardFact { label: string, value: string }
+// `sub` is a short line under the value, such as the years an average spans.
+export interface CardFact { label: string, value: string, sub?: string }
 
 export interface CardContent {
   symbol: string
@@ -38,7 +39,12 @@ export const CARD_CHECKS: Record<CheckKey, string> = {
 
 const times = (value: number): string => `${value.toFixed(2)}x`
 
-// Up to three facts: a stock's business, a fund's fee and yield; a coin none.
+// A stock's business over the years shown, up to four facts: what it earns
+// for the price (owner earnings under it), its return on equity on average,
+// its debt, and how many years it made money. Not a growth rate: one from the
+// first year to the last depends on the ends (Toyota's earnings fell two
+// years running inside "+8.7% a year"). A fund's fee and yield, three; a coin
+// none.
 export function cardFacts(asset: Pick<Asset, 'kind' | 'currency' | 'mer'>, view: Pick<OwnerView, 'price' | 'figures'>, record: Pick<DividendRecord, 'years'> | null): CardFact[] {
   const facts: CardFact[] = []
   // The last full year's dividends per unit; the year under way is partial.
@@ -46,19 +52,22 @@ export function cardFacts(asset: Pick<Asset, 'kind' | 'currency' | 'mer'>, view:
   const dividendYield = perUnit && view.price ? perUnit / view.price : null
   if (asset.kind === 'stock' && view.figures) {
     const now = view.figures.current
-    const years = view.figures.years.filter((year) => year.revenue !== null)
-    if (now.earningsYield !== null) facts.push({ label: 'Earnings yield', value: percent(now.earningsYield) })
-    const roe = view.figures.years[0]?.returnOnEquity ?? now.returnOnEquity
-    if (roe !== null) facts.push({ label: 'Return on equity', value: percent(roe) })
-    const debt = view.figures.years[0]?.debtToEquity ?? now.debtToEquity
-    if (debt !== null && Number.isFinite(debt)) facts.push({ label: 'Debt to equity', value: times(debt) })
-    // Years come newest first.
-    if (years.length >= 3 && facts.length < 3) {
-      const first = years[years.length - 1]
-      const last = years[0]
-      if (first.revenue! > 0) facts.push({ label: `Revenue since ${first.periodEnd.slice(0, 4)}`, value: percent(last.revenue! / first.revenue! - 1, { signed: true }) })
+    const years = view.figures.years
+    if (now.earningsYield !== null) {
+      facts.push({ label: 'Earnings yield', value: percent(now.earningsYield), ...(now.ownerEarningsYield !== null ? { sub: `owner earnings ${percent(now.ownerEarningsYield)}` } : {}) })
     }
-    if (dividendYield !== null && facts.length < 3) facts.push({ label: 'Dividend yield', value: percent(dividendYield) })
+    const roes = years.map((year) => year.returnOnEquity).filter((value): value is number => value !== null)
+    if (roes.length >= 2) facts.push({ label: 'Return on equity', value: percent(roes.reduce((a, b) => a + b, 0) / roes.length), sub: `${roes.length}-year average` })
+    else {
+      const roe = roes[0] ?? now.returnOnEquity
+      if (roe !== null) facts.push({ label: 'Return on equity', value: percent(roe) })
+    }
+    const debt = years[0]?.debtToEquity ?? now.debtToEquity
+    if (debt !== null && Number.isFinite(debt)) facts.push({ label: 'Debt to equity', value: times(debt) })
+    const incomes = years.map((year) => year.normalizedIncome ?? year.netIncome).filter((value): value is number => value !== null)
+    if (incomes.length >= 2) facts.push({ label: 'Profitable', value: `${incomes.filter((value) => value > 0).length} of ${incomes.length} years` })
+    if (dividendYield !== null && facts.length < 4) facts.push({ label: 'Dividend yield', value: percent(dividendYield) })
+    return facts.slice(0, 4)
   } else if (asset.kind === 'etf' || asset.kind === 'fund') {
     if (asset.mer !== null) facts.push({ label: 'Fee a year (MER)', value: `${asset.mer.toFixed(2)}%` })
     if (dividendYield !== null) facts.push({ label: 'Dividend yield', value: percent(dividendYield) })
@@ -108,7 +117,7 @@ export function postText(content: CardContent): string {
     content.value ? `My value ${content.value}${content.margin ? `: the price is ${content.margin.gap} ${content.margin.below ? 'below' : 'above'} it` : ''}.` : ''
   ].filter(Boolean).join(' ')
   if (prices) parts.push(prices)
-  if (content.facts.length) parts.push(content.facts.map((fact) => `${fact.label} ${fact.value}.`).join(' '))
+  if (content.facts.length) parts.push(content.facts.map((fact) => `${fact.label} ${fact.value}${fact.sub ? ` (${fact.sub})` : ''}.`).join(' '))
   parts.push('My notes, not advice.')
   return parts.join('\n\n')
 }

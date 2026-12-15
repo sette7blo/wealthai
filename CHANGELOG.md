@@ -18,6 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 ### Changed
 
 - Owner earnings subtract only the capital spending estimated to maintain the business, not what is spent to grow it, so a company investing heavily (Amazon, Google) no longer looks as if it earns almost nothing. The years table shows capital spending and the part that maintains the business. The owner earnings test of the checklist uses the new figure, so some results change. Every stock's yearly figures are fetched again after upgrading.
+- A stock's share card shows its record over the years: the earnings yield with the owner earnings yield under it, return on equity averaged over the years, debt, and how many years it was profitable, in place of one year's figures and revenue growth.
 
 ## [v0.7.0] - 2026-12-15
 
