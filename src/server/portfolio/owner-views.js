@@ -2,9 +2,15 @@
 // and the company figures from market data. instruction.md 9.10.
 import { httpError } from '../shared/http.js'
 import { checklist, stagesPassed } from './checklist.js'
-import { businessYears, currentFigures, marginOfSafety } from './owner.js'
+import { businessYears, currentFigures, marginOfSafety, withLeases } from './owner.js'
 
-export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), bondYield = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
+export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), bondYield = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
+  // Each company's figures, lease payments kept only for IFRS reporters.
+  function companyFigures() {
+    const countries = new Map(assetRows().map(toAsset).map((asset) => [asset.id, asset.country]))
+    return new Map([...allFigures()].map(([id, figures]) => [id, withLeases(figures, countries.get(id))]))
+  }
+
   // A held stock's per-share figures, at today's price in the figures'
   // currency, and the owner's share of its earnings. instruction.md 9.10.
   function shareOfEarnings(holding, figures, fx, currency) {

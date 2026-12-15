@@ -41,5 +41,14 @@ export const FIGURE_MIGRATIONS = [
       // capital: every stock's yearly figures are fetched again.
       db.exec('DELETE FROM financial_checks')
     }
+  },
+  {
+    version: 22,
+    name: 'lease payments',
+    up(db) {
+      // Owner earnings take lease principal off for IFRS reporters: every
+      // stock's yearly figures are fetched again.
+      db.exec('DELETE FROM financial_checks')
+    }
   }
 ]

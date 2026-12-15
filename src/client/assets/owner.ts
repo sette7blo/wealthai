@@ -25,9 +25,12 @@ function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
     ...(years.some((y) => y.normalizedIncome !== null)
       ? [['Before one-time items', (y: BusinessYear) => big(y.normalizedIncome, currency), 'Net income without one-time gains and losses, such as a gain on debt or a write-off'] as [string, (year: BusinessYear) => string, string]]
       : []),
-    ['Owner earnings, estimated', (y) => big(y.ownerEarnings, currency), 'Buffett\'s, as your guide writes it: income before one-time items, plus depreciation, less the capital spending estimated to maintain the business (not to grow it), plus or minus the change in working capital. Shares paid to staff stay a cost'],
+    ['Owner earnings, estimated', (y) => big(y.ownerEarnings, currency), 'Buffett\'s, as your guide writes it: income before one-time items, plus depreciation, less the capital spending estimated to maintain the business (not to grow it), plus or minus the change in working capital, less lease payments where rent is not already a cost. Shares paid to staff stay a cost'],
     ['Depreciation', (y) => big(y.depreciation, currency), 'Depreciation and amortization: charged against income without cash leaving that year'],
     ['Working capital', (y) => big(y.workingCapitalChange, currency), 'Cash freed from (above zero) or tied up in (below zero) stock, unpaid customer bills and supplier bills over the year'],
+    ...(years.some((y) => y.leasePayments !== null)
+      ? [['Lease payments, estimated', (y: BusinessYear) => big(y.leasePayments, currency), 'Lease principal paid, taken off owner earnings: this company reports under IFRS (outside the United States), where rent is not a cost in income. Estimated as the lease principal due within a year at the year\'s start'] as [string, (year: BusinessYear) => string, string]]
+      : []),
     ['Capital spending', (y) => big(y.capitalExpenditures, currency), 'Spent on buildings and equipment, to maintain the business and to grow it'],
     ['To maintain it, estimated', (y) => big(y.maintenanceSpending, currency), 'Capital spending less the estimated spending to grow: the plant and equipment each dollar of sales needs, on average over these years, times the year\'s growth in sales. Never less than depreciation. Unknown for the oldest year shown, which has no year before.'],
     ['Return on equity', (y) => percent(y.returnOnEquity), `Net income${oneTime} over the owners' equity`],

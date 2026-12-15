@@ -117,6 +117,8 @@ const YAHOO_TYPES = {
   annualTaxProvision: 'incomeTax',
   annualReconciledDepreciation: 'depreciation',
   annualChangeInWorkingCapital: 'workingCapitalChange',
+  // Lease principal due within a year, on the balance sheet.
+  annualCurrentCapitalLeaseObligation: 'leasesDue',
   annualNetCommonStockIssuance: 'netCommonIssued',
   annualIssuanceOfCapitalStock: 'stockIssued',
   annualRepurchaseOfCapitalStock: 'stockBought'

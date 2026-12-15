@@ -5,8 +5,12 @@
 //   before one-time items, plus depreciation and amortization, less the
 //   capital spending needed to maintain the business, plus or minus the
 //   change in working capital (cash freed added, cash tied up taken off).
-//   Starting from income, stock-based pay stays a cost. Unknown without
-//   depreciation or the change in working capital. Maintenance spending is
+//   Starting from income, stock-based pay stays a cost. Under IFRS 16 rent
+//   is depreciation of leased assets (added back) and lease principal paid
+//   under financing (never capital spending), so it would drop out: for an
+//   IFRS reporter the lease principal paid is taken off too, estimated as
+//   the principal due within a year at the year's start (see withLeases).
+//   Unknown without depreciation or the change in working capital. Maintenance spending is
 //   estimated as Greenwald does:
 //   plant and equipment per dollar of sales, averaged over the years, times
 //   the year's growth in sales is spending to grow; the rest maintains it,
@@ -73,8 +77,9 @@ export function businessYears(years = []) {
     const income = f.normalizedIncome ?? f.netIncome
     const debt = (f.longTermDebt ?? 0) + (f.shortTermDebt ?? 0)
     const maintenance = maintenanceSpending(f, sorted[index + 1]?.figures, perSales)
+    const leases = leasePayments(f, sorted[index + 1]?.figures)
     const ownerEarnings = Number.isFinite(income) && Number.isFinite(f.depreciation) && Number.isFinite(f.workingCapitalChange) && maintenance !== null
-      ? income + Math.abs(f.depreciation) - maintenance + f.workingCapitalChange
+      ? income + Math.abs(f.depreciation) - maintenance + f.workingCapitalChange - (leases ?? 0)
       : null
     return {
       periodEnd,
@@ -88,6 +93,7 @@ export function businessYears(years = []) {
       maintenanceSpending: maintenance,
       depreciation: Number.isFinite(f.depreciation) ? Math.abs(f.depreciation) : null,
       workingCapitalChange: f.workingCapitalChange ?? null,
+      leasePayments: leases,
       ownerEarnings,
       boughtBack: f.stockIssuedOrBought === undefined ? null : -f.stockIssuedOrBought,
       returnOnEquity: ratio(income, f.equity),
@@ -98,6 +104,22 @@ export function businessYears(years = []) {
       debtToEquity: f.longTermDebt === undefined && f.shortTermDebt === undefined ? null : ratio(debt, f.equity)
     }
   })
+}
+
+// Lease principal paid in a year, estimated: the principal due within a year
+// at its start (the year before's), else at its end. Null without either.
+function leasePayments(f, before) {
+  const due = Number.isFinite(before?.leasesDue) ? before.leasesDue : f.leasesDue
+  return Number.isFinite(due) ? Math.abs(due) : null
+}
+
+// The figures with lease payments kept only for an IFRS reporter, taken as
+// a company outside the United States: under US GAAP rent is already a cost
+// in income. A Canadian company reporting under US GAAP has its rent taken
+// off twice, the cautious side. Unknown country: none taken off.
+export function withLeases(figures, country) {
+  if (!figures || (country && country !== 'United States')) return figures
+  return { ...figures, years: figures.years.map(({ figures: { leasesDue, ...rest }, ...year }) => ({ ...year, figures: rest })) }
 }
 
 // Per-share figures at a price in the figures' currency.
