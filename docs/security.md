@@ -16,7 +16,8 @@ Not trusted:
 
 - the browser with any secret;
 - answers from market-data sources (Yahoo Finance, CoinGecko, Frankfurter,
-  Wikidata, Nasdaq, TMX Money, site icons); only symbols are sent, TMX's
+  Wikidata, Nasdaq, TMX Money, site icons); only symbols are sent, and a
+  stock's company name to Yahoo's search for a receipt's home listing; TMX's
   query carries the ticker as a JSON string; Wikidata queries are built from ticker
   characters only; logo images are fetched only from fixed image hosts, follow
   redirects only to them, are capped at 256 KB, kept only when their bytes are

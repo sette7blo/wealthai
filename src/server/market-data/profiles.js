@@ -4,8 +4,12 @@
 // A TSX or TSX Venture share Nasdaq does not know takes its sector and site
 // from TMX Money. All free and keyless. A listing says nothing of the
 // country, so TMX gives none.
+// A receipt traded over the counter (Enel's ENLAY) is on neither Wikidata's
+// US exchanges nor Nasdaq: the company is found through a listing of the same
+// name that Yahoo's search gives (ENEL.MI), with Yahoo's sector.
 import { eventSource } from './events.js'
 import { fetchJson } from './fetch-json.js'
+import { nameKey } from './home-listing.js'
 
 // Wikidata asks for a client name that says what is calling.
 const AGENT = { 'User-Agent': 'wealthai (self-hosted portfolio tracker)' }
@@ -127,6 +131,20 @@ export function parseTmxProfile(answer) {
   return { sector: text(quote?.sector), website: site ? mainHost([/^https?:\/\//i.test(site) ? site : `https://${site}`]) : null }
 }
 
+const yahooSector = (quote) => (typeof quote?.sectorDisp === 'string' && quote.sectorDisp) || (typeof quote?.sector === 'string' && quote.sector) || null
+
+// Yahoo search results -> the stock's own quote, and up to three listings of
+// the same name on an exchange Wikidata knows, in Yahoo's order (the home
+// listing comes first). Another US ticker is not one: it is the same gap.
+export function namesakes(quotes, asset) {
+  const key = nameKey(asset.name)
+  if (!key) return { own: null, listings: [] }
+  const same = (quotes ?? []).filter((quote) => quote?.quoteType === 'EQUITY' && typeof quote.symbol === 'string' && nameKey(quote.longname || quote.shortname) === key)
+  const own = same.find((quote) => quote.symbol.toUpperCase() === String(asset.provider_id).toUpperCase()) ?? null
+  const listings = same.filter((quote) => quote !== own && quote.symbol.includes('.') && listing(quote.symbol)).slice(0, 3)
+  return { own, listings }
+}
+
 export function createProfileProvider(fetchImpl = fetch) {
   async function tmx(ticker) {
     const query = `{ getQuoteBySymbol(symbol: ${JSON.stringify(ticker)}, locale: "en") { sector website } }`
@@ -136,6 +154,18 @@ export function createProfileProvider(fetchImpl = fetch) {
   async function wikidata(asset, ticker) {
     const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(wikidataQuery(asset))}`
     return parseWikidata(await fetchJson(fetchImpl, 'Wikidata', url, { ...AGENT, Accept: 'application/sparql-results+json' }), ticker)
+  }
+
+  // The company behind a US ticker Wikidata does not know, through a
+  // listing of the same name elsewhere.
+  async function namesake(asset) {
+    const url = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(asset.name)}&quotesCount=15&newsCount=0`
+    const { own, listings } = namesakes((await fetchJson(fetchImpl, 'Yahoo Finance', url))?.quotes, asset)
+    for (const quote of listings) {
+      const company = await wikidata({ provider_id: quote.symbol, isin: null }, null)
+      if (company.country) return { ...company, sector: yahooSector(own) ?? yahooSector(quote) }
+    }
+    return { country: null, usTickers: [], website: null, sector: yahooSector(own) ?? yahooSector(listings[0]) }
   }
 
   async function nasdaq(ticker) {
@@ -148,7 +178,11 @@ export function createProfileProvider(fetchImpl = fetch) {
     if (asset.provider === 'yahoo' && asset.kind === 'etf') return { country: null, sector: null, website: issuerSite(asset.name) }
     const found = listing(asset.provider_id)
     if (asset.provider !== 'yahoo' || asset.kind !== 'stock' || (!found && !asset.isin)) return { country: null, sector: null, website: null }
-    const { country, usTickers, website } = await wikidata(asset, found?.ticker ?? null)
+    let { country, usTickers, website } = await wikidata(asset, found?.ticker ?? null)
+    let otherSector = null
+    if (found?.us && !asset.isin && asset.name && !country && !website && !usTickers.length) {
+      ({ country, usTickers, website, sector: otherSector } = await namesake(asset))
+    }
     const tickers = usTickers.length ? usTickers : found?.us ? [found.ticker] : []
     // Nasdaq misses some share classes (BRK.B but not BRK.A); try each.
     let site = website
@@ -165,7 +199,7 @@ export function createProfileProvider(fetchImpl = fetch) {
       const profile = await tmx(where.ticker)
       return { country, sector: profile.sector, website: site ?? profile.website }
     }
-    return { country, sector: null, website: site }
+    return { country, sector: otherSector, website: site }
   }
 
   return { lookup }

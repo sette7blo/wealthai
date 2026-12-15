@@ -127,7 +127,12 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   starts with (Vanguard, iShares, Harvest...), for its logo. A TSX or TSX
   Venture share Nasdaq does not know takes its sector,
   and its website when Wikidata has none, from TMX Money; it gets no country
-  from it. A stock is looked up once; a source that fails is tried again on the next refresh.
+  from it. A US ticker Wikidata does not know, as a receipt traded over the
+  counter (ENLAY, FINMY), is searched on Yahoo by its name: the first three
+  listings of the same name on an exchange Wikidata knows are looked up there
+  in Yahoo's order until one gives the company (Enel on Milan), and Yahoo's
+  sector is used when Nasdaq has none. Its country then makes it a foreign
+  receipt with a home listing. A stock is looked up once; a source that fails is tried again on the next refresh.
 - Dividends: Yahoo's chart answer carries each asset's past dividends per
   share by ex-date, so they are kept with every price fetch (split-adjusted,
   like the closes). Once a week, for each Yahoo stock or ETF with trades or

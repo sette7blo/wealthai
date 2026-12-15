@@ -329,6 +329,19 @@ export const MIGRATIONS = [
       // stock's yearly figures are fetched again at the next refresh.
       db.exec('DELETE FROM financial_checks')
     }
+  },
+  {
+    version: 19,
+    name: 'otc receipt profiles',
+    up(db) {
+      // A US-style ticker with no country may be a receipt traded over the
+      // counter, now found through its home listing: look it up again, with
+      // its yearly figures, which bring the home listing's share count.
+      db.exec(`
+        DELETE FROM financial_checks WHERE asset_id IN (SELECT id FROM assets WHERE provider = 'yahoo' AND kind = 'stock' AND country IS NULL AND instr(provider_id, '.') = 0);
+        UPDATE assets SET profile_checked_at = NULL WHERE provider = 'yahoo' AND kind = 'stock' AND country IS NULL AND instr(provider_id, '.') = 0;
+      `)
+    }
   }
 ]
 
