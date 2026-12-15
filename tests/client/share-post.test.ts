@@ -74,7 +74,7 @@ test('your words and your value are left out on request, in the card and the tex
 })
 
 test('the checklist is on the card only on request, by short names; the text is unchanged', () => {
-  const checklist = { passed: 1, tests: [{ key: 'earningsYield', passed: true }, { key: 'returnOnAssets', passed: false }, { key: 'lowDebt', passed: null }] } as OwnerView['checklist']
+  const checklist = { passed: 1, tests: [{ key: 'earningsYield', passed: true }, { key: 'returnOnCapital', passed: false }, { key: 'debt', passed: null }] } as OwnerView['checklist']
   const view = { price: 210, figures: null, marginOfSafety: null, checklist } as OwnerView
   const tm = asset({ symbol: 'TM', name: 'Toyota Motor Corporation' })
   const off = cardContent(tm, view, null, { held: true, words: false, value: false })
@@ -82,8 +82,8 @@ test('the checklist is on the card only on request, by short names; the text is 
   const on = cardContent(tm, view, null, { held: true, words: false, value: false, checklist: true })
   assert.deepEqual(on.checklist, { passed: 1, total: 3, tests: [
     { label: 'Earns more than bonds', passed: true },
-    { label: 'Return on assets 7%+', passed: false },
-    { label: 'Debt below equity', passed: null }
+    { label: 'Return on capital 15%+', passed: false },
+    { label: 'Debt it can carry', passed: null }
   ] })
   assert.equal(postText(on), postText(off))
   // No checklist (a fund or coin): nothing to show.

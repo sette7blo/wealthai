@@ -26,7 +26,7 @@ export function byYield(rows: WatchRow[]): WatchRow[] {
     .map(({ row }) => row)
 }
 
-// How many of the eight tests pass, and each test's result on hover.
+// How many of the six tests pass, and each test's result on hover.
 function checklistCell(row: WatchRow): HTMLElement {
   const list = row.checklist
   if (!list) return el('td', { class: 'num', text: '' })
@@ -116,7 +116,7 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
             el('thead', {}, el('tr', {},
               el('th', { scope: 'col', text: 'Asset' }),
               el('th', { scope: 'col', text: 'Price' }),
-              el('th', { scope: 'col', text: 'Passed', title: 'How many of eight tests of the business and its price it passes; hover a row for each test' }),
+              el('th', { scope: 'col', text: 'Passed', title: 'How many of six tests of the business and its price it passes; hover a row for each test' }),
               el('th', { scope: 'col', text: 'Earnings yield', title: 'A year of earnings per share over the price: what the business earns for each dollar you would pay' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Return on equity' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Yield', title: 'Dividend yield: the last 12 months of dividends per unit over the price' }),
@@ -126,7 +126,7 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
           ? 'Furthest below your value first, then above it, then those without one. Set or change your value on an asset\'s page.'
           : sort === 'yield'
             ? 'Most earned for the price first; anything without earnings figures (funds, coins, listings not covered) last. Set your own value on an asset\'s page to see, under the price, how far the price is below or above it.'
-            : 'Most tests passed first, then most earned for the price. The eight tests: earnings and owner earnings yields above a 10-year Treasury, debt below equity, return on equity of 15% or more, return on assets of 7% or more, profitable every year, revenue growing, and more shares bought back than issued. An unknown test does not count; banks and insurers skip the debt and assets tests. No test can tell whether an advantage will last: that is for why you own it. Each asset\'s page lists its results.' }))
+            : 'Most tests passed first, then most earned for the price. The six tests, from your Buffett guide: earnings and owner earnings yields above a 10-year Treasury; debt the business can carry; return on equity and on invested capital of 15% or more every year shown; profitable every year. An unknown test does not count; banks and insurers skip the debt and invested capital tests. No test can tell whether an advantage will last: that is for why you own it. Each asset\'s page lists its results.' }))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()

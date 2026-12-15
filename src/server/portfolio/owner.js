@@ -11,6 +11,10 @@
 //   both without one-time items when the year gives that figure;
 //   debt to equity: long- and short-term debt over equity. Unknown when
 //   equity or revenue is not above zero.
+// - Return on invested capital (the guide's check on a return on equity
+//   built on debt or on buybacks): operating earnings (EBIT) less tax at the
+//   year's rate, over debt plus equity. Interest cover: operating earnings
+//   over interest. Gross margin: gross profit over revenue.
 // - Bought back: shares bought less shares issued, from the cash flow.
 // - US figures give no share count: it is the market value over the price,
 //   and earnings per share the last year's net income over it.
@@ -41,6 +45,17 @@ export function maintenanceSpending(f, before, perSales) {
   return Math.min(spent, Math.max(spent - growth, Math.abs(f.depreciation)))
 }
 
+// The tax rate is the year's own; a loss before tax pays none.
+function returnOnCapital(f) {
+  if (!Number.isFinite(f.operatingEarnings) || !Number.isFinite(f.equity)) return null
+  const capital = f.equity + (f.longTermDebt ?? 0) + (f.shortTermDebt ?? 0)
+  if (!(capital > 0)) return null
+  const rate = Number.isFinite(f.pretaxIncome) && f.pretaxIncome > 0 && Number.isFinite(f.incomeTax)
+    ? Math.min(Math.max(f.incomeTax / f.pretaxIncome, 0), 1)
+    : f.operatingEarnings <= 0 || (Number.isFinite(f.pretaxIncome) && f.pretaxIncome <= 0) ? 0 : null
+  return rate === null ? null : f.operatingEarnings * (1 - rate) / capital
+}
+
 const plantPerSales = (years) => {
   const ratios = years.map(({ figures: f }) => ratio(f.plantAndEquipment, f.revenue)).filter((value) => value !== null)
   return ratios.length ? ratios.reduce((a, b) => a + b, 0) / ratios.length : null
@@ -67,7 +82,9 @@ export function businessYears(years = []) {
       ownerEarnings,
       boughtBack: f.stockIssuedOrBought === undefined ? null : -f.stockIssuedOrBought,
       returnOnEquity: ratio(income, f.equity),
-      returnOnAssets: ratio(income, f.totalAssets),
+      returnOnCapital: returnOnCapital(f),
+      interestCover: Number.isFinite(f.operatingEarnings) && Number.isFinite(f.interestExpense) && f.interestExpense !== 0 ? f.operatingEarnings / Math.abs(f.interestExpense) : null,
+      grossMargin: ratio(f.grossProfit, f.revenue),
       netMargin: ratio(income, f.revenue),
       debtToEquity: f.longTermDebt === undefined && f.shortTermDebt === undefined ? null : ratio(debt, f.equity)
     }

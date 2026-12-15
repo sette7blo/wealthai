@@ -423,10 +423,17 @@ verdict; the checklist (9.11) counts tests passed and shows each one:
   (1986 letter: operating cash flow less the capital spending needed to
   maintain the business, estimated as below), capital spending and the part
   of it that maintains the business, return on equity
-  (net income over equity), return on assets (net income over total
-  assets), net margin (over revenue), debt to equity (long- and short-term
-  debt over equity), and stock bought back less issued. Ratios over a base
-  not above zero are unknown. Return on equity, return on assets and net
+  (net income over equity), return on invested capital (operating
+  earnings, EBIT, less tax at the year's rate, over debt plus equity; a loss
+  before tax pays none), gross margin (gross profit over revenue), net margin
+  (over revenue), debt to equity (long- and short-term debt over equity),
+  interest cover (operating earnings over interest), and stock bought back
+  less issued. Gross profit, operating earnings, interest, income before tax
+  and income tax come from the same source as the year's other figures
+  (Nasdaq's "Gross Profit", "Earnings Before Interest and Tax", "Interest
+  Expense", "Earnings Before Tax" and "Income Tax"; Yahoo's gross profit,
+  EBIT, interest expense, pretax income and tax provision). Ratios over a base
+  not above zero are unknown. Return on equity and net
   margin use net income without one-time items when the year has it. A year
   with no revenue, net income or equity is not shown.
 - Spending to maintain the business (Greenwald's estimate): plant and
@@ -472,33 +479,42 @@ asset on it or takes it off; `GET /api/portfolio/watchlist` gives, for each
 watched asset, the price and the day's change, your value estimate and the
 margin of safety (9.10), the earnings yield, P/E and return on equity (9.10),
 the dividend yield (the last 12 months of dividends per unit over the price),
-the next earnings date, whether it is held, and a checklist of eight tests
-of the business and its price, each passed, failed or unknown (`null`),
-with what it measured (`value`; `against` the bond yield, `years` used,
-`since` the first fiscal year, `owing` for equity below zero) and, when
-unknown, why (`reason`: `bond`, `financial` or `figures`):
+the next earnings date, whether it is held, and a checklist of six tests
+of the business and its price, from the owner's Buffett guide, each passed,
+failed or unknown (`null`), with what it measured (`value`; `against` the
+bond yield, `average` and `years` for a yearly return, `cover` the interest
+cover, `owing` for equity below zero) and, when unknown, why (`reason`:
+`bond`, `financial` or `figures`):
 
 1. Earnings yield above the US 10-year Treasury yield (Yahoo's `^TNX`,
    once a day with a full refresh; a failure keeps the last one; the
    answer gives the one used as `bondYield`).
 2. Owner earnings yield above the same yield.
-3. Debt below equity (debt to equity under 1) in the last year; equity not
+3. Debt it can carry, in the last year: debt to equity below 0.5 passes;
+   from 0.5 to 1.5 it passes when operating earnings cover interest 4 times
+   or more, and is unknown without the cover; above 1.5 fails; equity not
    above zero fails.
-4. Return on equity of 15% or more on average over the years shown; a year
-   with equity not above zero fails it.
-5. Return on assets of 7% or more on average over the years shown (at
-   least two): what the whole business earns, however it is paid for, so a
-   high return on a thin layer of equity fails it.
+4. Return on equity of 15% or more in every year shown (at least two; the
+   figure is the lowest year, with the average); a year with equity not
+   above zero fails it.
+5. Return on invested capital of 15% or more in every year shown (at least
+   two): operating earnings less tax over debt plus equity, so a return on
+   equity built on debt, or on buybacks shrinking equity, fails here.
 6. Profitable every year shown (at least two).
-7. Revenue growing: the last year's above the first year's shown.
-8. More shares bought back than issued over the years shown.
+
+Revenue and shares bought back are in the years table, not tests: the
+guide has no test of them, and whether shares were bought back cheaply
+cannot be told from the figures. Margins are shown each year against the
+guide's benchmarks (gross 40%, net 15%, lower in high-volume retail), not
+tested: the guide compares them with close rivals.
 
 The yearly tests use income before one-time items. Without years (TMX's
-current figures only), tests 3 and 4 use today's ratios and test 5 is
-unknown. For a company in the Financials sector, tests 3 and 5 are unknown:
-borrowing is how a bank or insurer works. No test can tell whether an
-advantage will last; the hints say so and point to why you own it. A test without the
-figures it needs is unknown and does not count: the count is of tests
+current figures only), tests 3 and 4 use today's ratios (test 3 is unknown
+from 0.5 to 1.5, without the cover) and test 5 is unknown. For a company in
+the Financials sector, tests 3 and 5 are unknown: borrowing is how a bank
+or insurer works. No test can tell whether an advantage will last; the hints
+say so and point to why you own it. A test without the figures it needs is
+unknown and does not count: the count is of tests
 passed, with no weights and no verdict, and the asset page (10.3) lists each
 result. Sorted by tests passed, most first, then by the earnings yield,
 highest first (a loss after every profit); assets without company figures
@@ -762,7 +778,7 @@ fund's are its fee and dividend yield. With your words the figures share
 one row and the last facts give way until every line under a figure fits.
 Then the date, where the figures come from and "My notes, not advice". Your words
 and your value can be left out. A stock's checklist (9.11) can be put on,
-off by default: "Passes 5 of 8 tests" and each test by a short name with a
+off by default: "Passes 4 of 6 tests" and each test by a short name with a
 filled, empty or dashed mark, down the right in place of the facts, your
 words (at most four lines with the price) and the price beside it. Nothing about your money is on it: no units,
 cost, value held or account. The text for the post is ready, with the
@@ -855,7 +871,7 @@ the total. Earnings dates are on each asset's page and the watchlist.
 
 ### 10.9 Watchlist (`/watchlist`)
 
-The watchlist (9.11): each asset with its price, its checklist (Passed "5/8",
+The watchlist (9.11): each asset with its price, its checklist (Passed "4/6",
 with how many are unknown on wide screens; each test's result on hover) and the earnings
 yield with P/E on wide screens ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
