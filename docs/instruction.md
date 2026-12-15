@@ -420,9 +420,15 @@ Buffett's questions about a business, answered with its figures, never with a
 verdict; the checklist (9.11) counts tests passed and shows each one:
 
 - Per fiscal year, newest first: revenue, net income, owner earnings
-  (1986 letter: operating cash flow less the capital spending needed to
-  maintain the business, estimated as below), capital spending and the part
-  of it that maintains the business, return on equity
+  (1986 letter, as the owner's guide writes it: income before one-time
+  items, plus depreciation and amortization, less the capital spending
+  needed to maintain the business, estimated as below, plus or minus the
+  change in working capital; starting from income keeps stock-based pay a
+  cost; unknown without depreciation or the change in working capital),
+  capital spending and the part of it that maintains the business,
+  depreciation, the change in working capital (Yahoo's figure, or the sum
+  of Nasdaq's "Accounts Receivable", "Changes in Inventories", "Other
+  Operating Activities" and "Liabilities" cash flow rows), return on equity
   (net income over equity), return on invested capital (operating
   earnings, EBIT, less tax at the year's rate, over debt plus equity; a loss
   before tax pays none), gross margin (gross profit over revenue), net margin

@@ -14,6 +14,9 @@ export interface BusinessYear {
   capitalExpenditures: number | null
   // Of capital spending, the part estimated to maintain the business.
   maintenanceSpending: number | null
+  depreciation: number | null
+  // Cash freed (above zero) or tied up (below zero) in working capital.
+  workingCapitalChange: number | null
   ownerEarnings: number | null
   boughtBack: number | null
   returnOnEquity: number | null

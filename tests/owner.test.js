@@ -31,7 +31,7 @@ const US = {
   currency: 'USD',
   years: [
     { periodEnd: '2024-12-31', figures: { revenue: 800, netIncome: -10, equity: 400, operatingCashFlow: 90, capitalExpenditures: -40 } },
-    { periodEnd: '2025-12-31', figures: { revenue: 1000, netIncome: 100, equity: 500, longTermDebt: 200, operatingCashFlow: 150, capitalExpenditures: -50, stockIssuedOrBought: -20 } }
+    { periodEnd: '2025-12-31', figures: { revenue: 1000, netIncome: 100, equity: 500, longTermDebt: 200, operatingCashFlow: 150, capitalExpenditures: -50, depreciation: 30, workingCapitalChange: 20, stockIssuedOrBought: -20 } }
   ],
   current: { marketValue: 2000 }
 }
@@ -317,10 +317,10 @@ test('earnings per share leave out one-time items when the year gives income wit
 })
 
 test('owner earnings subtract only the spending to maintain the business', () => {
-  const year = (periodEnd, revenue, plant, capex, depreciation) => ({ periodEnd, figures: { revenue, netIncome: 10, equity: 100, plantAndEquipment: plant, operatingCashFlow: 200, capitalExpenditures: -capex, depreciation } })
+  const year = (periodEnd, revenue, plant, capex, depreciation) => ({ periodEnd, figures: { revenue, netIncome: 10, equity: 100, plantAndEquipment: plant, operatingCashFlow: 200, capitalExpenditures: -capex, depreciation, workingCapitalChange: -5 } })
   // Plant per dollar of sales: 0.5 every year. 2025 grew 100: 50 to grow, 70 to maintain.
   const [grew, fell, oldest] = businessYears([year('2023-12-31', 400, 200, 60, 40), year('2024-12-31', 300, 150, 60, 40), year('2025-12-31', 400, 200, 120, 30)])
-  assert.ok(close(grew.maintenanceSpending, 70) && close(grew.ownerEarnings, 130))
+  assert.ok(close(grew.maintenanceSpending, 70) && close(grew.ownerEarnings, -35))
   // Sales fell: all of it maintains the business.
   assert.equal(fell.maintenanceSpending, 60)
   // The oldest year has no year before: unknown, not all of it beside estimates.
@@ -366,4 +366,29 @@ test('gross profit, operating earnings, interest and tax are read from both sour
   const series = (type, raw) => ({ meta: { type: [type] }, [type]: point(raw) })
   const yahoo = parseYahooFinancials({ timeseries: { result: [series('annualGrossProfit', 400), series('annualEBIT', 300), series('annualInterestExpense', 10), series('annualPretaxIncome', 290), series('annualTaxProvision', 70)] } })
   assert.deepEqual(yahoo.years[0].figures, { grossProfit: 400, operatingEarnings: 300, interestExpense: 10, pretaxIncome: 290, incomeTax: 70 })
+})
+
+test('owner earnings by the guide: income + depreciation - maintenance +/- working capital', () => {
+  const one = (figures) => businessYears([{ periodEnd: '2025-12-31', figures: { revenue: 1000, netIncome: 100, equity: 500, capitalExpenditures: -50, depreciation: 30, workingCapitalChange: 20, ...figures } }])[0]
+  // No plant figures: all capital spending maintains it. 100 + 30 - 50 + 20.
+  assert.equal(one({}).ownerEarnings, 100)
+  // Income before one-time items, not net income; cash tied up is taken off.
+  assert.equal(one({ normalizedIncome: 80, workingCapitalChange: -40 }).ownerEarnings, 20)
+  // Stock-based pay is already in income: cash from operations is not used.
+  assert.equal(one({ operatingCashFlow: 999 }).ownerEarnings, 100)
+  // Without depreciation or the change in working capital: unknown.
+  assert.equal(one({ depreciation: undefined }).ownerEarnings, null)
+  assert.equal(one({ workingCapitalChange: undefined }).ownerEarnings, null)
+})
+
+test('Nasdaq\'s working capital rows add up to one change', () => {
+  const table = (rows) => ({ headers: { value1: 'Period Ending:', value2: '12/31/2025' }, rows: rows.map(([label, a]) => ({ value1: label, value2: a })) })
+  const [year] = parseNasdaqFinancials({ data: {
+    incomeStatementTable: table([['Total Revenue', '$1,000']]),
+    balanceSheetTable: table([]),
+    cashFlowTable: table([['Accounts Receivable', '-$30'], ['Changes in Inventories', '--'], ['Other Operating Activities', '$5'], ['Liabilities', '$45'], ['Net Income Adjustments', '$99']])
+  } })
+  assert.equal(year.figures.workingCapitalChange, 20000)
+  const point = (raw) => [{ asOfDate: '2025-12-31', periodType: '12M', currencyCode: 'USD', reportedValue: { raw } }]
+  assert.equal(parseYahooFinancials({ timeseries: { result: [{ meta: { type: ['annualChangeInWorkingCapital'] }, annualChangeInWorkingCapital: point(-20) }] } }).years[0].figures.workingCapitalChange, -20)
 })

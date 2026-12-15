@@ -1,8 +1,13 @@
 // The owner's view of a company: its figures over the years, what they say
 // about the business, and the owner's share of its earnings. Pure; no score
 // and no value of Wealthai's own. instruction.md 9.10.
-// - Owner earnings (Buffett, 1986): operating cash flow less the capital
-//   spending needed to maintain the business, estimated as Greenwald does:
+// - Owner earnings (Buffett, 1986, as the owner's guide writes it): income
+//   before one-time items, plus depreciation and amortization, less the
+//   capital spending needed to maintain the business, plus or minus the
+//   change in working capital (cash freed added, cash tied up taken off).
+//   Starting from income, stock-based pay stays a cost. Unknown without
+//   depreciation or the change in working capital. Maintenance spending is
+//   estimated as Greenwald does:
 //   plant and equipment per dollar of sales, averaged over the years, times
 //   the year's growth in sales is spending to grow; the rest maintains it,
 //   never less than depreciation (or all capital spending, if less). A
@@ -68,7 +73,9 @@ export function businessYears(years = []) {
     const income = f.normalizedIncome ?? f.netIncome
     const debt = (f.longTermDebt ?? 0) + (f.shortTermDebt ?? 0)
     const maintenance = maintenanceSpending(f, sorted[index + 1]?.figures, perSales)
-    const ownerEarnings = Number.isFinite(f.operatingCashFlow) && maintenance !== null ? f.operatingCashFlow - maintenance : null
+    const ownerEarnings = Number.isFinite(income) && Number.isFinite(f.depreciation) && Number.isFinite(f.workingCapitalChange) && maintenance !== null
+      ? income + Math.abs(f.depreciation) - maintenance + f.workingCapitalChange
+      : null
     return {
       periodEnd,
       revenue: f.revenue ?? null,
@@ -79,6 +86,8 @@ export function businessYears(years = []) {
       operatingCashFlow: f.operatingCashFlow ?? null,
       capitalExpenditures: f.capitalExpenditures === undefined ? null : Math.abs(f.capitalExpenditures),
       maintenanceSpending: maintenance,
+      depreciation: Number.isFinite(f.depreciation) ? Math.abs(f.depreciation) : null,
+      workingCapitalChange: f.workingCapitalChange ?? null,
       ownerEarnings,
       boughtBack: f.stockIssuedOrBought === undefined ? null : -f.stockIssuedOrBought,
       returnOnEquity: ratio(income, f.equity),
