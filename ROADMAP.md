@@ -28,9 +28,9 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** `v0.6.0` (2026-12-14).
+**Released:** `v0.7.0` (2026-12-15).
 
-**Next:** `v0.7.0`: #9 (reports and the yearly letter) first, then #8 (asset news) and #10 (alerts), all `needs-spec`.
+**Next:** `v0.8.0`: #9 (reports and the yearly letter) first, then #8 (asset news) and #10 (alerts), all `needs-spec`.
 
 ## Sequence
 
@@ -42,7 +42,8 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 | `v0.4.0` | The Adviser: an AI chat over the read-only services that thinks like Buffett, with page focus and kept conversations; test my thesis; ETF sector and country from fact sheets | released |
 | `v0.5.0` | The UX pass in Buffett's spirit (Overview, Holdings, asset page, Income, watchlist by earnings yield), the S&P 500 with dividends as benchmark, accounts in totals, cash conversion, dividends by what was received, a fund's MER, the chart share image | released |
 | `v0.6.0` | Why you own it as text, a share card of an asset, yearly figures from Yahoo for every TSX listing, earnings without one-time items, ADR dividends and share count from the home listing, the watchlist checklist of seven tests | released |
-| `v0.7.0` | Generated reports (PDF or share card), a yearly letter to the owner, asset news, price and allocation alerts | next |
+| `v0.7.0` | The checklist's eighth test, return on assets, with banks and insurers judged apart; the checklist first on an asset's page with the figure behind each test; the checklist on a share card; the Adviser reads it | released |
+| `v0.8.0` | Generated reports (PDF or share card), a yearly letter to the owner, asset news, price and allocation alerts | next |
 | later | SEC EDGAR history with an optional contact email | waiting |
 
 ## Product principles
