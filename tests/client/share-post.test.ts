@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { cardContent, cardFacts, cashtag, postText } from '../../src/client/assets/share-post.js'
+import { cardContent, cardFacts, cardFigure, cashtag, checklistFacts, postText } from '../../src/client/assets/share-post.js'
 import { funnelText, type Checklist, type OwnerView } from '../../src/client/shared/owner-api.js'
 import type { Asset } from '../../src/client/shared/wealth-api.js'
+import type { DividendRecord } from '../../src/client/shared/income-api.js'
 
 const year = (periodEnd: string, revenue: number, returnOnEquity = 0.2, debtToEquity = 0.4) => ({ periodEnd, revenue, returnOnEquity, debtToEquity } as OwnerView['figures'] extends infer F ? F extends { years: Array<infer Y> } ? Y : never : never)
 const figures = (years: ReturnType<typeof year>[]) => ({ source: 'nasdaq', currency: 'USD', price: 250, years, current: { earningsYield: 0.031, returnOnEquity: 0.25, debtToEquity: 0.5 } } as OwnerView['figures'])
@@ -75,17 +76,17 @@ test('your words and your value are left out on request, in the card and the tex
 
 test('the checklist is on the card only on request, as the funnel\'s stages; the text is unchanged', () => {
   const checklist = { stages: [
-    { key: 'business', passed: true, tests: [{ key: 'returnOnEquity', passed: true }, { key: 'debt', passed: true }] },
-    { key: 'price', passed: false, tests: [{ key: 'earningsYield', passed: false }, { key: 'belowValue', passed: null }] }
+    { key: 'business', passed: true, tests: [{ key: 'returnOnEquity', passed: true, value: 0.25, average: 0.273, years: 4 }, { key: 'debt', passed: true, value: 0.17 }] },
+    { key: 'price', passed: false, tests: [{ key: 'earningsYield', passed: false, value: 0.02, against: 0.0486 }, { key: 'belowValue', passed: null, value: null, reason: 'value' }] }
   ] } as OwnerView['checklist']
   const view = { price: 210, figures: null, marginOfSafety: null, checklist } as OwnerView
   const tm = asset({ symbol: 'TM', name: 'Toyota Motor Corporation' })
   const off = cardContent(tm, view, null, { held: true, words: false, value: false })
   assert.equal(off.checklist, null)
   const on = cardContent(tm, view, null, { held: true, words: false, value: false, checklist: true })
-  assert.deepEqual(on.checklist, { heading: 'Business passes, price does not', stages: [
-    { label: 'Business', passed: true, tests: [{ label: 'Return on equity 15%+', passed: true }, { label: 'Debt it can carry', passed: true }] },
-    { label: 'Price', passed: false, tests: [{ label: 'Earns more than bonds', passed: false }, { label: 'Below my value', passed: null }] }
+  assert.deepEqual(on.checklist, { stages: [
+    { label: 'Business', passed: true, tests: [{ label: 'Return on equity 15%+', passed: true, figure: 'lowest 25.0%' }, { label: 'Debt it can carry', passed: true, figure: '0.17x' }] },
+    { label: 'Price', passed: false, tests: [{ label: 'Earns more than bonds', passed: false, figure: '2.0% vs 4.9%' }, { label: 'Below my value', passed: null, figure: 'no value set' }] }
   ] })
   assert.equal(postText(on), postText(off))
   // No checklist (a fund or coin): nothing to show.
@@ -96,4 +97,22 @@ test('the funnel reads as how far it gets', () => {
   const list = (business: boolean | null, price: boolean | null): Checklist => ({ stages: [{ key: 'business', passed: business, tests: [] }, { key: 'price', passed: price, tests: [] }] })
   assert.deepEqual([list(true, true), list(true, false), list(true, null), list(false, true), list(null, true)].map(funnelText),
     ['Business and price pass', 'Business passes, price does not', 'Business passes, price unknown', 'Business does not pass', 'Business unknown'])
+})
+
+test('a test\'s figure on the card is short, or says why it is unknown', () => {
+  assert.equal(cardFigure({ key: 'returnOnCapital', passed: false, value: 0.045, average: 0.058, years: 4 }), 'lowest 4.5%')
+  assert.equal(cardFigure({ key: 'returnOnEquity', passed: true, value: 0.2 }), '20.0% today')
+  assert.equal(cardFigure({ key: 'profitable', passed: false, value: 3, years: 4 }), '3 of 4 years')
+  assert.equal(cardFigure({ key: 'belowValue', passed: true, value: 0.123 }), '12.3% below')
+  assert.equal(cardFigure({ key: 'debt', passed: null, reason: 'financial' }), 'not for financials')
+  assert.equal(cardFigure({ key: 'returnOnEquity', passed: false, value: null, owing: true }), 'equity below zero')
+})
+
+test('with the checklist, the card shows the figures its tests do not', () => {
+  const year = { grossMargin: 0.128, netMargin: 0.03, interestCover: 85.5 }
+  const view = { price: 100, figures: { current: { priceEarnings: 49.42 }, years: [year] } } as unknown as OwnerView
+  const record = { years: [{ perUnit: 0.5, partial: false }] } as unknown as DividendRecord
+  assert.deepEqual(checklistFacts(view, record).map((fact) => [fact.label, fact.value]), [['P/E', '49.4x'], ['Dividend yield', '0.5%'], ['Gross margin', '12.8%'], ['Net margin', '3.0%']])
+  // Without a dividend or P/E, interest cover fills in.
+  assert.deepEqual(checklistFacts({ ...view, figures: { ...view.figures, current: { priceEarnings: null } } } as unknown as OwnerView, null).map((fact) => fact.label), ['Gross margin', 'Net margin', 'Interest cover'])
 })
