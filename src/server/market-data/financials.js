@@ -26,6 +26,10 @@ const ROWS = {
   cashFlowTable: { 'Net Cash Flow-Operating': 'operatingCashFlow', 'Capital Expenditures': 'capitalExpenditures', 'Depreciation': 'depreciation', 'Sale and Purchase of Stock': 'stockIssuedOrBought' }
 }
 
+// Nasdaq splits the change in working capital into these cash flow rows;
+// their sum is Yahoo's single figure (checked on Amazon, Costco, Disney).
+const WORKING_CAPITAL_ROWS = new Set(['Accounts Receivable', 'Changes in Inventories', 'Other Operating Activities', 'Liabilities'])
+
 // "$716,924,000" -> 716924000000; "-$2,722,000" -> negative; "--" -> null.
 export function thousands(value) {
   const text = String(value ?? '').trim()
@@ -51,6 +55,13 @@ export function parseNasdaqFinancials(answer) {
         const value = thousands(row[year.key])
         if (value !== null) year.figures[field] = value
       }
+    }
+  }
+  for (const row of data.cashFlowTable?.rows ?? []) {
+    if (!WORKING_CAPITAL_ROWS.has(String(row?.value1 ?? '').trim())) continue
+    for (const year of years) {
+      const value = thousands(row[year.key])
+      if (value !== null) year.figures.workingCapitalChange = (year.figures.workingCapitalChange ?? 0) + value
     }
   }
   return years.filter((year) => Object.keys(year.figures).length).map(({ periodEnd, figures }) => ({ periodEnd, figures }))
@@ -105,6 +116,7 @@ const YAHOO_TYPES = {
   annualPretaxIncome: 'pretaxIncome',
   annualTaxProvision: 'incomeTax',
   annualReconciledDepreciation: 'depreciation',
+  annualChangeInWorkingCapital: 'workingCapitalChange',
   annualNetCommonStockIssuance: 'netCommonIssued',
   annualIssuanceOfCapitalStock: 'stockIssued',
   annualRepurchaseOfCapitalStock: 'stockBought'

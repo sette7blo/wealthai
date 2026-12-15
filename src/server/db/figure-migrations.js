@@ -32,5 +32,14 @@ export const FIGURE_MIGRATIONS = [
       // interest and tax: every stock's yearly figures are fetched again.
       db.exec('DELETE FROM financial_checks')
     }
+  },
+  {
+    version: 21,
+    name: 'working capital',
+    up(db) {
+      // Owner earnings now start from income and need the change in working
+      // capital: every stock's yearly figures are fetched again.
+      db.exec('DELETE FROM financial_checks')
+    }
   }
 ]
