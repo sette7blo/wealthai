@@ -19,7 +19,8 @@ const SUFFIXES = {
   Sweden: ['ST'], Switzerland: ['SW'], Taiwan: ['TW', 'TWO'], Thailand: ['BK'], 'United Kingdom': ['L']
 }
 
-const nameKey = (name) => String(name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+// A company's name by its letters and digits: "Leonardo SpA" is "Leonardo S.p.a.".
+export const nameKey = (name) => String(name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
 // The receipt's price over the home price, in dollars, to a whole number of
 // shares per receipt (or receipts per share) within 5%; else null.

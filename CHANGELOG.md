@@ -20,6 +20,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Owner earnings subtract only the capital spending estimated to maintain the business, not what is spent to grow it, so a company investing heavily (Amazon, Google) no longer looks as if it earns almost nothing. The years table shows capital spending and the part that maintains the business. The owner earnings test of the checklist uses the new figure, so some results change. Every stock's yearly figures are fetched again after upgrading.
 - A stock's share card shows its record over the years: the earnings yield with the owner earnings yield under it, return on equity averaged over the years, debt, and how many years it was profitable, in place of one year's figures and revenue growth.
 
+### Fixed
+
+- A receipt traded over the counter (Enel's ENLAY, Leonardo's FINMY) gets its country, sector, website and logo through a listing of the same name elsewhere, and from its country its home listing's share count, earnings yield and dividends. Such stocks already added are looked up again after upgrading.
+
 ## [v0.7.0] - 2026-12-15
 
 ### Added

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { createProfileProvider, issuerSite, listing, parseNasdaq, parseTmxProfile, parseWikidata, wikidataQuery } from '../src/server/market-data/profiles.js'
+import { createProfileProvider, issuerSite, listing, namesakes, parseNasdaq, parseTmxProfile, parseWikidata, wikidataQuery } from '../src/server/market-data/profiles.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const row = (item, values = {}) => ({ item: { value: item }, ...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, { value }])) })
@@ -114,4 +114,44 @@ test('an ETF takes its issuer\'s site from its name, and nothing else', async ()
   assert.equal(issuerSite('ARKK Innovation'), null)
   const fetchImpl = async () => { throw new Error('no lookup for an ETF') }
   assert.deepEqual(await createProfileProvider(fetchImpl).lookup({ provider: 'yahoo', kind: 'etf', provider_id: 'HHIS.TO', name: 'Harvest Diversified High Income Shares ETF' }), { country: null, sector: null, website: 'harvestportfolios.com' })
+})
+
+const quote = (symbol, longname, sectorDisp) => ({ symbol, quoteType: 'EQUITY', longname, sectorDisp })
+const LEONARDO = [quote('LDO.MI', 'Leonardo S.p.a.', 'Industrials'), quote('FINMY', 'Leonardo S.p.a.', 'Industrials'), quote('FMNB.MU', 'Leonardo SpA', 'Industrials'),
+  quote('FINMF', 'Leonardo S.p.a.', 'Industrials'), quote('LDO.VI', 'Leonardo S.p.a.'), quote('0ONG.IL', 'Leonardo S.p.a.'), quote('LDOS', 'Leidos Holdings, Inc.', 'Industrials')]
+
+test('an OTC receipt\'s namesakes: same letters, an exchange Wikidata knows, Yahoo\'s order', () => {
+  const { own, listings } = namesakes(LEONARDO, { provider_id: 'FINMY', name: 'Leonardo S.p.a.' })
+  assert.equal(own.symbol, 'FINMY')
+  // FINMF is another US ticker; FMNB.MU's exchange is not in the table; LDOS is another company.
+  assert.deepEqual(listings.map((entry) => entry.symbol), ['LDO.MI', 'LDO.VI', '0ONG.IL'])
+  assert.deepEqual(namesakes(LEONARDO, { provider_id: 'XYZ', name: 'Other Company' }), { own: null, listings: [] })
+})
+
+test('a US ticker Wikidata does not know is found through its home listing', async () => {
+  const asked = []
+  const fetchImpl = async (url) => {
+    const query = url.includes('wikidata') ? decodeURIComponent(url.split('query=')[1]) : ''
+    asked.push(url.includes('wikidata') ? `wikidata ${query.match(/VALUES \?t \{ "([^"]+)"/)?.[1]}` : url.includes('search') ? 'yahoo search' : url.includes('nasdaq') ? 'nasdaq' : url)
+    const body = url.includes('search')
+      ? { quotes: LEONARDO }
+      : url.includes('wikidata')
+        ? { results: { bindings: query.includes('"LDO"') ? [row('Q1', { countryLabel: 'Italy', site: 'https://www.leonardo.com/' })] : [] } }
+        : { data: null, status: { bCodeMessage: [{ errorMessage: 'Symbol not exists.' }] } }
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+  const profile = await createProfileProvider(fetchImpl).lookup({ provider: 'yahoo', kind: 'stock', provider_id: 'FINMY', isin: null, name: 'Leonardo S.p.a.' })
+  assert.deepEqual(profile, { country: 'Italy', sector: 'Industrials', website: 'leonardo.com' })
+  assert.deepEqual(asked.slice(0, 3), ['wikidata FINMY', 'yahoo search', 'wikidata LDO'])
+})
+
+test('a US stock Wikidata knows makes no search', async () => {
+  const asked = []
+  const fetchImpl = async (url) => {
+    asked.push(url.includes('search') ? 'search' : 'other')
+    const body = url.includes('wikidata') ? { results: { bindings: [row('Q2', { countryLabel: 'United States', usTicker: 'AAPL' })] } } : { data: { CompanyDescription: { value: '' }, Sector: { value: 'Technology' } } }
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+  await createProfileProvider(fetchImpl).lookup({ provider: 'yahoo', kind: 'stock', provider_id: 'AAPL', isin: null, name: 'Apple Inc.' })
+  assert.ok(!asked.includes('search'))
 })
