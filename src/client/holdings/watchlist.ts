@@ -7,7 +7,7 @@ import { errorText } from '../assets/asset-sheets.js'
 import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { CHECK_LABELS, STAGE_NAMES, funnelText, getWatchlist, type WatchRow } from '../shared/owner-api.js'
+import { CHECK_LABELS, STAGE_NAMES, funnelText, getWatchlist, type CheckTest, type WatchRow } from '../shared/owner-api.js'
 import { checkBox, checkFigure, resultWord } from '../shared/check-box.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { segmented } from '../shared/sheet.js'
@@ -27,15 +27,28 @@ export function byYield(rows: WatchRow[]): WatchRow[] {
     .map(({ row }) => row)
 }
 
-// Each test as a box marked like a school test, the business then the
-// price; hover a box for the test and its figure.
+// Each stage summed up in one box: a green check when every test passes,
+// an X when every test fails, a dash when some pass and some do not or
+// are unknown (a test not judged for a bank or insurer left out). Hover a
+// box for each test and its figure.
+export function stageMark(tests: CheckTest[]): boolean | null {
+  const judged = tests.filter((test) => test.reason !== 'financial').map((test) => test.passed)
+  if (!judged.length) return null
+  return judged.every((passed) => passed === true) ? true : judged.every((passed) => passed === false) ? false : null
+}
+
 function checklistCell(row: WatchRow): HTMLElement {
   const list = row.checklist
   if (!list) return el('td', { text: '' })
   return el('td', { class: 'check-cell', 'aria-label': `Tests: ${funnelText(list)}` },
-    ...list.stages.map((stage) => el('span', { class: 'check-stage' },
-      el('span', { class: 'check-stage-name', text: STAGE_NAMES[stage.key] }),
-      el('span', { class: 'check-boxes' }, ...stage.tests.map((test) => checkBox(test.passed, `${CHECK_LABELS[test.key]}: ${resultWord(test.passed).toLowerCase()}, ${checkFigure(test)}`))))))
+    ...list.stages.map((stage) => {
+      const mark = stageMark(stage.tests)
+      const title = [`${STAGE_NAMES[stage.key]}: ${mark === true ? 'every test passes' : mark === false ? 'every test fails' : 'some pass, some do not'}`,
+        ...stage.tests.map((test) => `${resultWord(test.passed)}: ${CHECK_LABELS[test.key]}, ${checkFigure(test)}`)].join('\n')
+      return el('span', { class: 'check-stage', title },
+        el('span', { class: 'check-stage-name', text: STAGE_NAMES[stage.key] }),
+        checkBox(mark, title))
+    }))
 }
 
 // By your value: the deepest discount first, then above it, then no value
@@ -117,7 +130,7 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
             el('thead', {}, el('tr', {},
               el('th', { scope: 'col', text: 'Asset' }),
               el('th', { scope: 'col', text: 'Price' }),
-              el('th', { scope: 'col', text: 'Tests', title: 'Your guide\'s tests, the business then the price: a green check passed, an X failed, a dash unknown. Hover a box for the test and its figure' }),
+              el('th', { scope: 'col', text: 'Tests', title: 'Your guide\'s two stages, the business then the price: a green check when every test in it passes, an X when every test fails, a dash when some pass and some do not. Hover a box for each test and its figure' }),
               el('th', { scope: 'col', text: 'Earnings yield', title: 'A year of earnings per share over the price: what the business earns for each dollar you would pay' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Return on equity' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Yield', title: 'Dividend yield: the last 12 months of dividends per unit over the price' }),

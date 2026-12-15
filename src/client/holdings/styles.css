@@ -13,15 +13,15 @@
   .holdings-table th, .holdings-table td { padding-left: 4px; padding-right: 4px; }
   .holdings-table th:last-child, .holdings-table td:last-child { padding-right: 0; }
   .holdings-panel { padding: 4px 8px 4px 12px; }
-  .watch-table .check-sub, .watch-table .check-stage-name { display: none; }
-  .watch-table .check-box { width: 14px; height: 14px; border-radius: 2px; }
-  .watch-table .check-box svg { width: 11px; height: 11px; }
-  .watch-table .check-boxes { gap: 2px; }
+  .watch-table .check-sub { display: none; }
+  .watch-table .check-stage { gap: 4px; }
+  .watch-table .check-stage-name { font-size: 11.5px; }
+  .watch-table .check-box { width: 16px; height: 16px; }
+  .watch-table .check-box svg { width: 12px; height: 12px; }
   .watch-table thead th { white-space: normal; }
 }
 .holdings-cash tbody tr { cursor: default; }
 .check-cell { white-space: nowrap; }
-.check-stage { display: flex; align-items: center; gap: 8px; }
+.check-stage { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .check-stage + .check-stage { margin-top: 4px; }
-.check-stage-name { width: 58px; color: var(--color-muted); font-size: var(--text-meta); }
-.check-boxes { display: flex; gap: 3px; }
+.check-stage-name { color: var(--color-muted); font-size: var(--text-meta); }

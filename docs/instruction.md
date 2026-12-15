@@ -904,10 +904,11 @@ the total. Earnings dates are on each asset's page and the watchlist.
 
 ### 10.9 Watchlist (`/watchlist`)
 
-The watchlist (9.11): each asset with its price, its checklist (Tests: a row of marked
-boxes for the business's four tests over a row for the price's three, named
-"Business" and "Price" on wide screens; hover a box for the test, its
-result and its figure) and the earnings
+The watchlist (9.11): each asset with its price, its checklist (Tests: "Business" and
+"Price", each with one box summing up its tests: a green check when every
+test passes, a red X when every test fails, a grey dash when some pass and
+some do not or are unknown; a test not judged for a bank or insurer left
+out; hover a box for each test, its result and its figure) and the earnings
 yield with P/E on wide screens ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
 price has under it how far it is below or above (your value on hover), below
