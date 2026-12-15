@@ -129,16 +129,19 @@ export function resultsView(periods, history, { amounts }) {
   }
 }
 
-// The owner's checklist (instruction.md 9.11): each test with its result and
-// the figure it used; nulls left out to keep the answer short.
+// The owner's checklist (instruction.md 9.11): the two stages, each with
+// its result and its tests' results and figures; nulls left out to keep the
+// answer short.
 export function checklistView(list) {
   if (!list) return null
   return {
-    passed: list.passed,
-    of: list.tests.length,
-    tests: list.tests.map(({ key, passed, value, ...rest }) => Object.fromEntries(Object.entries({
-      test: key, passed, value: key === 'profitable' ? value : round(value), ...rest, ...(rest.average !== undefined ? { average: round(rest.average) } : {}), ...(rest.cover !== undefined ? { cover: round(rest.cover) } : {})
-    }).filter(([name, entry]) => name === 'passed' || (entry !== null && entry !== undefined))))
+    stages: list.stages.map((stage) => ({
+      stage: stage.key,
+      passed: stage.passed,
+      tests: stage.tests.map(({ key, passed, value, ...rest }) => Object.fromEntries(Object.entries({
+        test: key, passed, value: key === 'profitable' ? value : round(value), ...rest, ...(rest.average !== undefined ? { average: round(rest.average) } : {}), ...(rest.cover !== undefined ? { cover: round(rest.cover) } : {})
+      }).filter(([name, entry]) => name === 'passed' || (entry !== null && entry !== undefined))))
+    }))
   }
 }
 

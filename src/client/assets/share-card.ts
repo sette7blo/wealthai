@@ -24,7 +24,7 @@ export function openAssetShare(asset: Asset, held: boolean): void {
   const words = check('Include my words', asset.thesis?.trim() ? 'Why you ' + (held ? 'own it' : 'would buy it') + ', as you wrote it.' : 'Nothing written yet.', Boolean(asset.thesis?.trim()))
   const value = check('Include my value', asset.valueEstimate !== null ? 'Your value per share, against the price.' : 'No value set yet.', asset.valueEstimate !== null)
   // Off by default: the card is your case first.
-  const checks = check('Include the checklist', 'How many of the six tests it passes, and which.', false)
+  const checks = check('Include the checklist', 'How far it gets through your guide\'s two stages, and each test.', false)
   words.input.disabled = !asset.thesis?.trim()
   value.input.disabled = asset.valueEstimate === null
   const tag = cashtag(asset.symbol)

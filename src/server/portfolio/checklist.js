@@ -1,11 +1,17 @@
 // Buffett's tests of a business and its price, as the owner's guide puts
-// them, each passed, failed or unknown (null) when the figures it needs are
-// missing. A count of tests passed, not a verdict: the owner reads which ones
-// and decides. instruction.md 9.11. Pure.
+// them: a funnel of two stages, the business then its price, each test
+// passed, failed or unknown (null) when the figures it needs are missing. A
+// stage passes when every test passes, fails when any fails, and is unknown
+// otherwise; a test not judged for a bank or insurer is left out of it. The
+// owner's tests, not a verdict. instruction.md 9.11. Pure.
 // years: businessYears (newest first, income before one-time items);
 // now: currentFigures; bondYield: the 10-year Treasury yield, or null;
-// sector: the asset's GICS sector.
-export const CHECKLIST = ['earningsYield', 'ownerEarningsYield', 'debt', 'returnOnEquity', 'returnOnCapital', 'profitable']
+// sector: the asset's GICS sector; margin: the margin of safety against the
+// owner's value, or null.
+export const STAGES = [
+  ['business', ['returnOnEquity', 'returnOnCapital', 'debt', 'profitable']],
+  ['price', ['earningsYield', 'ownerEarningsYield', 'belowValue']]
+]
 
 // Return on equity and on invested capital: this much every year shown.
 export const RETURN_FLOOR = 0.15
@@ -28,7 +34,7 @@ function everyYear(values) {
   return { passed: lowest >= RETURN_FLOOR, value: lowest, average: average(values), years: values.length }
 }
 
-export function checklist(years, now, bondYield, sector = null) {
+export function checklist(years, now, bondYield, sector = null, margin = null) {
   // Borrowing is how a bank or insurer works: debt and capital say nothing of it.
   const financial = sector === 'Financials'
   const latest = years[0] ?? null
@@ -63,11 +69,27 @@ export function checklist(years, now, bondYield, sector = null) {
     // What all the capital earns, debt included: a high return on equity
     // that comes from debt or from buybacks shrinking equity fails here.
     returnOnCapital: financial ? { passed: null, reason: 'financial' } : everyYear(onCapital),
+    belowValue: known(margin) ? { passed: margin > 0, value: margin } : { passed: null, value: null, reason: 'value' },
     profitable: incomes.length >= 2 ? { passed: incomes.every((value) => value > 0), value: incomes.filter((value) => value > 0).length, years: incomes.length } : { passed: null, value: null }
   }
-  const tests = CHECKLIST.map((key) => {
+  const test = (key) => {
     const { passed, reason, ...measured } = results[key]
     return { key, passed, ...measured, ...(passed === null ? { reason: reason ?? 'figures' } : {}) }
-  })
-  return { passed: tests.filter((test) => test.passed === true).length, tests }
+  }
+  return {
+    stages: STAGES.map(([key, keys]) => {
+      const tests = keys.map(test)
+      const judged = tests.filter((entry) => entry.reason !== 'financial').map((entry) => entry.passed)
+      const passed = judged.includes(false) ? false : judged.every((entry) => entry === true) ? true : null
+      return { key, passed, tests }
+    })
+  }
+}
+
+// How far a business gets: 2 through both stages, 1 the business only,
+// 0 neither, -1 without a checklist.
+export function stagesPassed(list) {
+  if (!list) return -1
+  const [business, price] = list.stages
+  return business.passed !== true ? 0 : price.passed === true ? 2 : 1
 }

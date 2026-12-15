@@ -1,21 +1,50 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { checklist } from '../src/server/portfolio/checklist.js'
+import { checklist, stagesPassed } from '../src/server/portfolio/checklist.js'
 import { businessYears } from '../src/server/portfolio/owner.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
-const results = (list) => Object.fromEntries(list.tests.map((test) => [test.key, test.passed]))
+const all = (list) => list.stages.flatMap((stage) => stage.tests)
+const results = (list) => Object.fromEntries(all(list).map((test) => [test.key, test.passed]))
+const stages = (list) => Object.fromEntries(list.stages.map((stage) => [stage.key, stage.passed]))
 
 // A year with what the business tests need; debt and interest optional.
 const year = (periodEnd, { revenue = 1000, netIncome = 200, equity = 1000, debt, ebit = 300, interest = 10, pretax = 290, tax = 70, ...rest } = {}) =>
   ({ periodEnd, figures: { revenue, netIncome, equity, ...(debt === undefined ? {} : { longTermDebt: debt }), operatingEarnings: ebit, interestExpense: interest, pretaxIncome: pretax, incomeTax: tax, ...rest } })
 
-test('a strong business passes all six tests, in the guide\'s order', () => {
+test('a strong business at a fair price passes both stages, in the guide\'s order', () => {
   const years = businessYears([year('2025-12-31', { debt: 300 }), year('2024-12-31', { debt: 300 }), year('2023-12-31')])
-  const list = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042)
-  assert.equal(list.passed, 6)
-  assert.deepEqual(list.tests.map((t) => t.key), ['earningsYield', 'ownerEarningsYield', 'debt', 'returnOnEquity', 'returnOnCapital', 'profitable'])
+  const list = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.2)
+  assert.deepEqual(list.stages.map((stage) => [stage.key, stage.passed, stage.tests.map((t) => t.key)]), [
+    ['business', true, ['returnOnEquity', 'returnOnCapital', 'debt', 'profitable']],
+    ['price', true, ['earningsYield', 'ownerEarningsYield', 'belowValue']]
+  ])
+  assert.equal(stagesPassed(list), 2)
+})
+
+test('a stage passes when every test passes, fails when any fails, and is unknown otherwise', () => {
+  const years = businessYears([year('2025-12-31', { debt: 100 }), year('2024-12-31', { debt: 100 })])
+  // Above your value: the price fails; the business still passes.
+  const dear = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, -0.1)
+  assert.deepEqual(stages(dear), { business: true, price: false })
+  assert.equal(stagesPassed(dear), 1)
+  // No value set: that test, and so the price, is unknown.
+  const unset = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042)
+  assert.deepEqual(all(unset).find((t) => t.key === 'belowValue'), { key: 'belowValue', passed: null, value: null, reason: 'value' })
+  assert.deepEqual(stages(unset), { business: true, price: null })
+  assert.equal(stagesPassed(unset), 1)
+  // One unknown business test (one year only) and no failure: unknown, and the funnel stops there.
+  const short = checklist(businessYears([year('2025-12-31', { debt: 100 })]), { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.2)
+  assert.deepEqual(stages(short), { business: null, price: true })
+  assert.equal(stagesPassed(short), 0)
+  // A failure beats an unknown.
+  const weak = checklist(businessYears([year('2025-12-31', { netIncome: 50 }), year('2024-12-31')]), {}, 0.042)
+  assert.equal(stages(weak).business, false)
+  assert.equal(stagesPassed(null), -1)
+  // A bank or insurer: debt and invested capital are left out, so it can pass.
+  const bank = checklist(businessYears([year('2025-12-31', { debt: 5000 }), year('2024-12-31', { debt: 5000 })]), {}, 0.04, 'Financials')
+  assert.equal(stages(bank).business, true)
 })
 
 test('return on invested capital: operating earnings less the year\'s tax, over debt plus equity', () => {
@@ -34,7 +63,7 @@ test('return on invested capital: operating earnings less the year\'s tax, over 
 })
 
 test('every year must reach 15%: the lowest year is the figure, with the average', () => {
-  const byKey = (list) => Object.fromEntries(list.tests.map(({ key, ...rest }) => [key, rest]))
+  const byKey = (list) => Object.fromEntries(all(list).map(({ key, ...rest }) => [key, rest]))
   const dip = byKey(checklist(businessYears([year('2025-12-31', { netIncome: 200 }), year('2024-12-31', { netIncome: 140 })]), {}, 0.04))
   assert.deepEqual(dip.returnOnEquity, { passed: false, value: 0.14, average: 0.17, years: 2 })
   // One year is not enough; without years (TMX), today's return.
@@ -45,7 +74,7 @@ test('every year must reach 15%: the lowest year is the figure, with the average
 })
 
 test('debt: below 0.5 passes, up to 1.5 with interest covered 4 times, above fails', () => {
-  const debt = (ratio, cover) => checklist(businessYears([year('2025-12-31', { debt: ratio * 1000, ebit: cover === null ? 300 : cover * 10, interest: cover === null ? null : 10 })]), {}, 0.04).tests.find((t) => t.key === 'debt')
+  const debt = (ratio, cover) => checklist(businessYears([year('2025-12-31', { debt: ratio * 1000, ebit: cover === null ? 300 : cover * 10, interest: cover === null ? null : 10 })]), {}, 0.04).stages[0].tests.find((t) => t.key === 'debt')
   assert.deepEqual(debt(0.4, null), { key: 'debt', passed: true, value: 0.4, cover: null })
   assert.equal(debt(1.0, 5).passed, true)
   assert.equal(debt(1.0, 4).passed, true)
@@ -56,8 +85,8 @@ test('debt: below 0.5 passes, up to 1.5 with interest covered 4 times, above fai
   assert.equal(results(checklist([], { debtToEquity: 0.3 }, 0.04)).debt, true)
   assert.equal(results(checklist([], { debtToEquity: 1 }, 0.04)).debt, null)
   const bank = checklist(businessYears([year('2025-12-31', { debt: 5000 }), year('2024-12-31', { debt: 5000 })]), {}, 0.04, 'Financials')
-  assert.deepEqual(bank.tests.filter((t) => ['debt', 'returnOnCapital'].includes(t.key)), [{ key: 'debt', passed: null, reason: 'financial' }, { key: 'returnOnCapital', passed: null, reason: 'financial' }])
-  assert.deepEqual(checklist(businessYears([year('2025-12-31', { equity: -5 })]), {}, 0.04).tests.find((t) => t.key === 'debt'), { key: 'debt', passed: false, value: null, owing: true })
+  assert.deepEqual(all(bank).filter((t) => ['debt', 'returnOnCapital'].includes(t.key)), [{ key: 'returnOnCapital', passed: null, reason: 'financial' }, { key: 'debt', passed: null, reason: 'financial' }])
+  assert.deepEqual(checklist(businessYears([year('2025-12-31', { equity: -5 })]), {}, 0.04).stages[0].tests.find((t) => t.key === 'debt'), { key: 'debt', passed: false, value: null, owing: true })
 })
 
 test('one-time items and missing figures are judged as the tests say', () => {
@@ -67,17 +96,17 @@ test('one-time items and missing figures are judged as the tests say', () => {
     { periodEnd: '2024-10-31', figures: { revenue: 3300, netIncome: -114, normalizedIncome: -120, equity: -889 } }
   ])
   assert.deepEqual(results(checklist(owing, { earningsYield: -1.4, ownerEarningsYield: 0.86 }, 0.042)),
-    { earningsYield: false, ownerEarningsYield: true, debt: false, returnOnEquity: false, returnOnCapital: null, profitable: false })
+    { earningsYield: false, ownerEarningsYield: true, belowValue: null, debt: false, returnOnEquity: false, returnOnCapital: null, profitable: false })
   // No bond yield: the yields are unknown, and say why.
   const unknown = checklist(owing, { earningsYield: 0.1, ownerEarningsYield: 0.1 }, null)
-  assert.deepEqual(unknown.tests[0], { key: 'earningsYield', passed: null, value: 0.1, against: null, reason: 'bond' })
+  assert.deepEqual(all(unknown).find((t) => t.key === 'earningsYield'), { key: 'earningsYield', passed: null, value: 0.1, against: null, reason: 'bond' })
   assert.equal(results(checklist(businessYears([year('2025-12-31')]), {}, 0.04)).profitable, null)
 })
 
-test('the watchlist sorts by tests passed, then earnings yield, with the bond yield it used', () => {
+test('the watchlist sorts by how far through the funnel, then earnings yield, with the bond yield it used', () => {
   const strong = { source: 'nasdaq', currency: 'USD', current: { marketValue: 2000 }, years: [
-    { periodEnd: '2025-12-31', figures: { revenue: 120, netIncome: 30, equity: 100, longTermDebt: 10, operatingCashFlow: 40, capitalExpenditures: -5, stockIssuedOrBought: -5 } },
-    { periodEnd: '2024-12-31', figures: { revenue: 100, netIncome: 25, equity: 100 } }] }
+    { periodEnd: '2025-12-31', figures: { revenue: 120, netIncome: 30, equity: 100, longTermDebt: 10, operatingEarnings: 40, pretaxIncome: 38, incomeTax: 8, operatingCashFlow: 40, capitalExpenditures: -5, stockIssuedOrBought: -5 } },
+    { periodEnd: '2024-12-31', figures: { revenue: 100, netIncome: 25, equity: 100, operatingEarnings: 33, pretaxIncome: 32, incomeTax: 7 } }] }
   const cheap = { source: 'tmx', currency: 'CAD', years: [], current: { shares: 10, eps: 5, debtToEquity: 2 } }
   const providers = fakeProviders({
     closes: { AAPL: [{ date: '2026-12-07', close: 20 }], 'MFC.TO': [{ date: '2026-12-07', close: 20 }], 'VWCE.DE': [{ date: '2026-12-07', close: 100 }] },
@@ -93,11 +122,12 @@ test('the watchlist sorts by tests passed, then earnings yield, with the bond yi
     await server.refreshMarketData()
     const { rows, bondYield } = await ok('GET', '/api/portfolio/watchlist')
     assert.deepEqual(bondYield, { date: '2026-12-07', value: 0.042 })
-    // MFC earns 25% for its price but passes 1 test (its debt is 2x); AAPL earns 1.5% and passes 3:
-    // debt, return on equity and profitable (no operating earnings, so return on capital is unknown).
-    assert.deepEqual(rows.map((row) => [row.asset.symbol, row.checklist?.passed ?? null]), [['AAPL', 3], ['MFC.TO', 1], ['VWCE.DE', null]])
+    // MFC earns 25% for its price but its debt is 2x, so it stops at the
+    // business; AAPL earns 1.5% but its business passes, so it comes first.
+    const reached = (row) => row.checklist?.stages.map((stage) => stage.passed) ?? null
+    assert.deepEqual(rows.map((row) => [row.asset.symbol, reached(row)]), [['AAPL', [true, false]], ['MFC.TO', [false, null]], ['VWCE.DE', null]])
     const view = await ok('GET', `/api/portfolio/assets/${rows[0].asset.id}/owner`)
-    assert.equal(view.checklist.passed, 3)
+    assert.deepEqual(reached(view), [true, false])
     assert.deepEqual(view.bondYield, { date: '2026-12-07', value: 0.042 })
   })
 })

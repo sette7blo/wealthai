@@ -417,7 +417,8 @@ with dividends; Wealthai does the same with the chosen benchmark.
 ### 9.10 Owner's view
 
 Buffett's questions about a business, answered with its figures, never with a
-verdict; the checklist (9.11) counts tests passed and shows each one:
+verdict; the checklist (9.11) shows how far the business gets through the
+guide's two stages and each test:
 
 - Per fiscal year, newest first: revenue, net income, owner earnings
   (1986 letter, as the owner's guide writes it: income before one-time
@@ -485,47 +486,58 @@ asset on it or takes it off; `GET /api/portfolio/watchlist` gives, for each
 watched asset, the price and the day's change, your value estimate and the
 margin of safety (9.10), the earnings yield, P/E and return on equity (9.10),
 the dividend yield (the last 12 months of dividends per unit over the price),
-the next earnings date, whether it is held, and a checklist of six tests
-of the business and its price, from the owner's Buffett guide, each passed,
-failed or unknown (`null`), with what it measured (`value`; `against` the
-bond yield, `average` and `years` for a yearly return, `cover` the interest
-cover, `owing` for equity below zero) and, when unknown, why (`reason`:
-`bond`, `financial` or `figures`):
+the next earnings date, whether it is held, and the checklist: the owner's
+Buffett guide as a funnel of two stages, the business then its price
+(`stages`, each `{ key, passed, tests }`). Each test is passed, failed or
+unknown (`null`), with what it measured (`value`; `against` the bond yield,
+`average` and `years` for a yearly return, `cover` the interest cover,
+`owing` for equity below zero) and, when unknown, why (`reason`: `bond`,
+`financial`, `figures` or `value`). A stage passes when every test in it
+passes, fails when any fails, and is unknown otherwise; a test not judged
+for a bank or insurer is left out of its stage.
 
-1. Earnings yield above the US 10-year Treasury yield (Yahoo's `^TNX`,
-   once a day with a full refresh; a failure keeps the last one; the
-   answer gives the one used as `bondYield`).
-2. Owner earnings yield above the same yield.
+The business (`business`):
+
+1. Return on equity of 15% or more in every year shown (at least two; the
+   figure is the lowest year, with the average); a year with equity not
+   above zero fails it.
+2. Return on invested capital of 15% or more in every year shown (at least
+   two): operating earnings less tax over debt plus equity, so a return on
+   equity built on debt, or on buybacks shrinking equity, fails here.
 3. Debt it can carry, in the last year: debt to equity below 0.5 passes;
    from 0.5 to 1.5 it passes when operating earnings cover interest 4 times
    or more, and is unknown without the cover; above 1.5 fails; equity not
    above zero fails.
-4. Return on equity of 15% or more in every year shown (at least two; the
-   figure is the lowest year, with the average); a year with equity not
-   above zero fails it.
-5. Return on invested capital of 15% or more in every year shown (at least
-   two): operating earnings less tax over debt plus equity, so a return on
-   equity built on debt, or on buybacks shrinking equity, fails here.
-6. Profitable every year shown (at least two).
+4. Profitable every year shown (at least two).
+
+The price (`price`):
+
+5. Earnings yield above the US 10-year Treasury yield (Yahoo's `^TNX`,
+   once a day with a full refresh; a failure keeps the last one; the
+   answer gives the one used as `bondYield`).
+6. Owner earnings yield above the same yield.
+7. The price below your value (9.10): unknown, with `reason` `value`,
+   until you set one.
 
 Revenue and shares bought back are in the years table, not tests: the
 guide has no test of them, and whether shares were bought back cheaply
 cannot be told from the figures. Margins are shown each year against the
 guide's benchmarks (gross 40%, net 15%, lower in high-volume retail), not
-tested: the guide compares them with close rivals.
+tested: the guide compares them with close rivals. The guide's judgment
+questions (the advantage, whether you understand it, management) are left
+to why you own it, in your words.
 
 The yearly tests use income before one-time items. Without years (TMX's
-current figures only), tests 3 and 4 use today's ratios (test 3 is unknown
-from 0.5 to 1.5, without the cover) and test 5 is unknown. For a company in
-the Financials sector, tests 3 and 5 are unknown: borrowing is how a bank
+current figures only), tests 1 and 3 use today's ratios (test 3 is unknown
+from 0.5 to 1.5, without the cover) and test 2 is unknown. For a company in
+the Financials sector, tests 2 and 3 are not judged: borrowing is how a bank
 or insurer works. No test can tell whether an advantage will last; the hints
-say so and point to why you own it. A test without the figures it needs is
-unknown and does not count: the count is of tests
-passed, with no weights and no verdict, and the asset page (10.3) lists each
-result. Sorted by tests passed, most first, then by the earnings yield,
-highest first (a loss after every profit); assets without company figures
-last, by symbol. The owner's value needs a
-method most owners lack, so the list does not depend on it. The
+say so and point to why you own it. The checklist is the owner's tests in
+the guide's order, with no weights and no verdict, and the asset page
+(10.3) lists each result. Sorted by how far through the funnel each gets
+(both stages, the business only, then the rest), then by the earnings
+yield, highest first (a loss after every profit); assets without company
+figures last, by symbol. The
 income calendar (9.8) shows a watched asset's coming ex-dates, pay dates and
 earnings dates, marked as watched, without amounts and outside every total,
 when the whole portfolio is shown.
@@ -762,7 +774,8 @@ shown as written, with an edit button in the panel's heading that changes
 both in one sheet, and an invitation to write each while it is empty; for an asset with no units held (watched or sold) the
 same panel is why you would buy it, the case written before buying, kept
 when you buy. Then for a stock the business (9.10: first the checklist
-(9.11), its price tests and business tests apart, each the test, a filled
+(9.11), headed by how far it gets, then the business stage and the price
+stage in that order, each with its result and its tests, each the test, a filled
 mark for passed, an empty one for failed or a dash for unknown, and the
 figure it used or why it is unknown, beside the test or, on a phone, under
 it; then the years, the per-share figures, the earnings owned), for an ETF or fund what it holds;
@@ -784,8 +797,9 @@ fund's are its fee and dividend yield. With your words the figures share
 one row and the last facts give way until every line under a figure fits.
 Then the date, where the figures come from and "My notes, not advice". Your words
 and your value can be left out. A stock's checklist (9.11) can be put on,
-off by default: "Passes 4 of 6 tests" and each test by a short name with a
-filled, empty or dashed mark, down the right in place of the facts, your
+off by default: how far it gets ("Business passes, price does not"), then
+each stage with its result and its tests by a short name with a filled,
+empty or dashed mark, down the right in place of the facts, your
 words (at most four lines with the price) and the price beside it. Nothing about your money is on it: no units,
 cost, value held or account. The text for the post is ready, with the
 cashtag, or your own words; the share menu takes both, and where there is
@@ -877,8 +891,9 @@ the total. Earnings dates are on each asset's page and the watchlist.
 
 ### 10.9 Watchlist (`/watchlist`)
 
-The watchlist (9.11): each asset with its price, its checklist (Passed "4/6",
-with how many are unknown on wide screens; each test's result on hover) and the earnings
+The watchlist (9.11): each asset with its price, its checklist (Passes: "Both", "Business
+only", "Stops at business" or "Business unknown", with the test where it
+stops or how many are unknown under it; each stage and test on hover) and the earnings
 yield with P/E on wide screens ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
 price has under it how far it is below or above (your value on hover), below

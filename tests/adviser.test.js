@@ -222,18 +222,28 @@ test('a thesis test reads the stock\'s business with its thesis, and is refused 
 
 test('the business and watchlist answers carry the checklist, nulls left out', async () => {
   const { checklistView, ownerView, watchlistView } = await import('../src/server/adviser/views.js')
-  const list = { passed: 1, tests: [
-    { key: 'earningsYield', passed: true, value: 0.0821234, against: 0.0485 },
-    { key: 'debt', passed: null, reason: 'financial' },
-    { key: 'returnOnCapital', passed: false, value: 0.0612345, average: 0.1234567, years: 4 },
-    { key: 'profitable', passed: false, value: 3, years: 4 }
+  const list = { stages: [
+    { key: 'business', passed: false, tests: [
+      { key: 'debt', passed: null, reason: 'financial' },
+      { key: 'returnOnCapital', passed: false, value: 0.0612345, average: 0.1234567, years: 4 },
+      { key: 'profitable', passed: false, value: 3, years: 4 }
+    ] },
+    { key: 'price', passed: null, tests: [
+      { key: 'earningsYield', passed: true, value: 0.0821234, against: 0.0485 },
+      { key: 'belowValue', passed: null, value: null, reason: 'value' }
+    ] }
   ] }
   const view = checklistView(list)
-  assert.deepEqual(view, { passed: 1, of: 4, tests: [
-    { test: 'earningsYield', passed: true, value: 0.0821, against: 0.0485 },
-    { test: 'debt', passed: null, reason: 'financial' },
-    { test: 'returnOnCapital', passed: false, value: 0.0612, average: 0.1235, years: 4 },
-    { test: 'profitable', passed: false, value: 3, years: 4 }
+  assert.deepEqual(view, { stages: [
+    { stage: 'business', passed: false, tests: [
+      { test: 'debt', passed: null, reason: 'financial' },
+      { test: 'returnOnCapital', passed: false, value: 0.0612, average: 0.1235, years: 4 },
+      { test: 'profitable', passed: false, value: 3, years: 4 }
+    ] },
+    { stage: 'price', passed: null, tests: [
+      { test: 'earningsYield', passed: true, value: 0.0821, against: 0.0485 },
+      { test: 'belowValue', passed: null, reason: 'value' }
+    ] }
   ] })
   assert.equal(checklistView(null), null)
   const asset = { symbol: 'TM', name: 'Toyota', kind: 'stock', currency: 'USD' }

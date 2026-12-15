@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { cardContent, cardFacts, cashtag, postText } from '../../src/client/assets/share-post.js'
-import type { OwnerView } from '../../src/client/shared/owner-api.js'
+import { funnelStop, funnelText, type CheckKey, type Checklist, type OwnerView } from '../../src/client/shared/owner-api.js'
 import type { Asset } from '../../src/client/shared/wealth-api.js'
 
 const year = (periodEnd: string, revenue: number, returnOnEquity = 0.2, debtToEquity = 0.4) => ({ periodEnd, revenue, returnOnEquity, debtToEquity } as OwnerView['figures'] extends infer F ? F extends { years: Array<infer Y> } ? Y : never : never)
@@ -73,19 +73,35 @@ test('your words and your value are left out on request, in the card and the tex
   assert.doesNotMatch(bare, /Scale|My value/)
 })
 
-test('the checklist is on the card only on request, by short names; the text is unchanged', () => {
-  const checklist = { passed: 1, tests: [{ key: 'earningsYield', passed: true }, { key: 'returnOnCapital', passed: false }, { key: 'debt', passed: null }] } as OwnerView['checklist']
+test('the checklist is on the card only on request, as the funnel\'s stages; the text is unchanged', () => {
+  const checklist = { stages: [
+    { key: 'business', passed: true, tests: [{ key: 'returnOnEquity', passed: true }, { key: 'debt', passed: true }] },
+    { key: 'price', passed: false, tests: [{ key: 'earningsYield', passed: false }, { key: 'belowValue', passed: null }] }
+  ] } as OwnerView['checklist']
   const view = { price: 210, figures: null, marginOfSafety: null, checklist } as OwnerView
   const tm = asset({ symbol: 'TM', name: 'Toyota Motor Corporation' })
   const off = cardContent(tm, view, null, { held: true, words: false, value: false })
   assert.equal(off.checklist, null)
   const on = cardContent(tm, view, null, { held: true, words: false, value: false, checklist: true })
-  assert.deepEqual(on.checklist, { passed: 1, total: 3, tests: [
-    { label: 'Earns more than bonds', passed: true },
-    { label: 'Return on capital 15%+', passed: false },
-    { label: 'Debt it can carry', passed: null }
+  assert.deepEqual(on.checklist, { heading: 'Business passes, price does not', stages: [
+    { label: 'Business', passed: true, tests: [{ label: 'Return on equity 15%+', passed: true }, { label: 'Debt it can carry', passed: true }] },
+    { label: 'Price', passed: false, tests: [{ label: 'Earns more than bonds', passed: false }, { label: 'Below my value', passed: null }] }
   ] })
   assert.equal(postText(on), postText(off))
   // No checklist (a fund or coin): nothing to show.
   assert.equal(cardContent(tm, { ...view, checklist: null }, null, { held: true, words: false, value: false, checklist: true }).checklist, null)
+})
+
+test('the funnel reads as how far it gets and where it stops', () => {
+  const list = (business: boolean | null, price: boolean | null, tests: Array<{ key: CheckKey, passed: boolean | null, reason?: 'financial' }> = []): Checklist => ({ stages: [
+    { key: 'business', passed: business, tests: business === true ? [] : tests },
+    { key: 'price', passed: price, tests: business === true ? tests : [] }
+  ] })
+  assert.deepEqual([funnelText(list(true, true)), funnelStop(list(true, true))], ['Business and price pass', null])
+  assert.deepEqual([funnelText(list(true, false, [{ key: 'earningsYield', passed: true }, { key: 'belowValue', passed: false }])), funnelStop(list(true, false, [{ key: 'earningsYield', passed: true }, { key: 'belowValue', passed: false }]))], ['Business passes, price does not', 'Below your value'])
+  assert.equal(funnelText(list(true, null)), 'Business passes, price unknown')
+  assert.deepEqual([funnelText(list(false, true, [{ key: 'returnOnEquity', passed: false }])), funnelStop(list(false, true, [{ key: 'returnOnEquity', passed: false }]))], ['Business does not pass', 'Return on equity 15%+'])
+  // Unknown: how many, a test not judged for a bank left out.
+  const unknown = list(null, true, [{ key: 'returnOnEquity', passed: true }, { key: 'returnOnCapital', passed: null, reason: 'financial' }, { key: 'profitable', passed: null }])
+  assert.deepEqual([funnelText(unknown), funnelStop(unknown)], ['Business unknown', '1 unknown'])
 })
