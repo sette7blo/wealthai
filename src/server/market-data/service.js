@@ -11,7 +11,7 @@ import { httpError } from '../shared/http.js'
 import { gicsSector } from '../shared/sectors.js'
 import { eventSource, mergeEchoes } from './events.js'
 import { isoDate } from './fetch-json.js'
-import { createCompanyRefresh, EARNINGS_KEY } from './company-refresh.js'
+import { createCompanyRefresh, EARNINGS_KEY, UNLISTED_KEY } from './company-refresh.js'
 import { createFxTable } from './fx.js'
 
 const STATUS_KEY = 'marketData.lastRun'
@@ -202,6 +202,14 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     return new Set(dividends.allEarnings().filter((row) => row.source === 'nasdaq-estimate').map((row) => `${Number(row.asset_id)}:${row.date}`))
   }
 
+  // Stocks with no source for their earnings dates: listed where no source
+  // covers (not the US or Canada), or US stocks Nasdaq does not list (over
+  // the counter).
+  function earningsUnlisted() {
+    const unlisted = new Set(settings.getMany([UNLISTED_KEY])[UNLISTED_KEY] ?? [])
+    return new Set(listAssets().filter((asset) => asset.kind === 'stock' && (!eventSource(asset) || unlisted.has(asset.id))).map((asset) => asset.id))
+  }
+
   // Once a day; a failure keeps the last known yield.
   async function refreshBondYield(errors) {
     if (!providers.bondYield) return
@@ -357,5 +365,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   // asset id -> a TSX ETF's split from the market, with why it is not used.
   const marketSplits = () => fundSplits.all()
 
-  return { refresh, follow, reprice, status, search, describe, announcements, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, estimatedEarnings, companyFigures, marketSplits, bondYield }
+  return { refresh, follow, reprice, status, search, describe, announcements, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, estimatedEarnings, earningsUnlisted, companyFigures, marketSplits, bondYield }
 }

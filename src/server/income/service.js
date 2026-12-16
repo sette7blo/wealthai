@@ -11,7 +11,7 @@ import { dividendRecord } from './record.js'
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const EPSILON = 1e-9
 
-export function createIncomeService(db, { accountRows, assetRows, transactionRows, holdings, dividendEvents, earningsDates, estimatedEarnings = () => new Set(), fxTable, baseCurrency, today }) {
+export function createIncomeService(db, { accountRows, assetRows, transactionRows, holdings, dividendEvents, earningsDates, estimatedEarnings = () => new Set(), earningsUnlisted = () => new Set(), fxTable, baseCurrency, today }) {
   const dismissedRepository = createDismissedDividendRepository(db)
 
   const assetsById = () => new Map(assetRows().map((asset) => [asset.id, asset]))
@@ -90,6 +90,33 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
       }, 0)
     rows.sort((a, b) => (b.forwardBase ?? 0) - (a.forwardBase ?? 0))
     return { currency, asOf: day, holdings: rows, forwardBase, receivedBase, yield: valueBase > 0 && forwardBase !== null ? forwardBase / valueBase : null }
+  }
+
+  // The coming results of the stocks held (in the account, or the whole
+  // portfolio) and watched, soonest first; the ones without a date, and why.
+  function results({ accountId = null } = {}) {
+    const day = today()
+    const assets = assetsById()
+    const stock = (assetId) => assets.get(assetId)?.kind === 'stock'
+    const held = new Set(holdings({ accountId }).holdings.map((holding) => holding.asset.id).filter(stock))
+    // Held anywhere, so a stock held in another account is not called watched.
+    const heldAnywhere = new Set(accountRows().flatMap((account) => holdings({ accountId: account.id }).holdings.map((holding) => holding.asset.id)))
+    const watched = [...assets.values()].filter((asset) => asset.kind === 'stock' && asset.watched && !held.has(asset.id) && !heldAnywhere.has(asset.id)).map((asset) => asset.id)
+    const earnings = earningsDates()
+    const estimated = estimatedEarnings()
+    const unlisted = earningsUnlisted()
+    const rows = []
+    const undated = []
+    for (const assetId of [...held, ...watched]) {
+      const asset = assets.get(assetId)
+      const base = { assetId, symbol: asset.symbol, name: asset.name, held: held.has(assetId) }
+      const date = (earnings.get(assetId) ?? []).filter((value) => value >= day).sort()[0]
+      if (date) rows.push({ ...base, date, estimated: estimated.has(`${assetId}:${date}`) })
+      else undated.push({ ...base, reason: unlisted.has(assetId) ? 'noSource' : 'notAnnounced' })
+    }
+    rows.sort((a, b) => a.date.localeCompare(b.date) || a.symbol.localeCompare(b.symbol))
+    undated.sort((a, b) => a.symbol.localeCompare(b.symbol))
+    return { rows, undated }
   }
 
   // Ex-dates, payments, earnings and recorded dividends between two days.
@@ -183,5 +210,5 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     return { assetId, symbol: asset.symbol, ...record, nextEarningsEstimated }
   }
 
-  return { suggestions: suggestionList, dismiss, summary, calendar, assetRecord }
+  return { suggestions: suggestionList, dismiss, summary, calendar, results, assetRecord }
 }

@@ -191,4 +191,5 @@ test('Nasdaq\'s next earnings date: set by the company or estimated by its vendo
   assert.deepEqual(parseEarningsDate({ data: { reportText: 'Amazon.com, Inc. Common Stock is estimated to report earnings on  02/04/2027. The upcoming earnings date is derived from an algorithm.' } }), { date: '2027-02-04', estimated: true })
   assert.equal(parseEarningsDate({ data: { reportText: 'Our vendor, Zacks Investment Research, hasn\'t provided us with the upcoming earnings report date.' } }), null)
   assert.equal(parseEarningsDate({ data: null, status: { rCode: 400 } }), null)
+  assert.deepEqual(parseEarningsDate({ data: null, status: { rCode: 400, bCodeMessage: [{ code: 1001, errorMessage: 'Symbol not exists.' }] } }), { unlisted: true })
 })

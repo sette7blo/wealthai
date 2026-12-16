@@ -113,3 +113,19 @@ test('a US stock reporting beyond four weeks takes Nasdaq\'s next date, marked w
     assert.ok(calendar.entries.some((entry) => entry.symbol === 'TM' && entry.type === 'earnings' && entry.estimated))
   })
 })
+
+test('results list the coming dates of stocks held and watched, and why others have none', () => {
+  const calls = []
+  const base = providers(calls)
+  base.events.earningsDate = async (ticker) => (ticker === 'TM' ? { unlisted: true } : null)
+  return withApp({ providers: base }, async ({ ok, server }) => {
+    for (const providerId of ['AAPL', 'TM', 'MFC.TO']) {
+      const asset = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId })).asset
+      await ok('PATCH', `/api/assets/${asset.id}`, { watched: true })
+    }
+    await server.refreshMarketData()
+    const results = await ok('GET', '/api/income/results')
+    assert.deepEqual(results.rows.map((row) => [row.symbol, row.date, row.held, row.estimated]), [['AAPL', isoDays(3), false, false]])
+    assert.deepEqual(results.undated.map((row) => [row.symbol, row.reason]), [['MFC.TO', 'notAnnounced'], ['TM', 'noSource']])
+  })
+})
