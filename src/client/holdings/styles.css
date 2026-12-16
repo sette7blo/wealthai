@@ -5,6 +5,7 @@
 .holdings-spread { display: grid; gap: 14px; }
 .holdings-spread-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
 .holdings-spread-body { max-width: 720px; }
+.companies-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .holdings-spread-head h2 { margin: 0; font-size: var(--text-title); }
 .holdings-yield-sub { display: none; }
 @media (max-width: 719px) {
