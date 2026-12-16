@@ -774,7 +774,8 @@ it sits under the weight. After the cash, how it's spread, behind a small
 switch, for the account chosen: Companies (9.14, offered when a fund has
 holdings saved: each company with its direct share and its share through each
 fund, a fund not read yet opening its page, the funds' rest, and the part of
-each fund seen through), or the value by sector, country or currency (9.3),
+each fund seen through; the first ten, then how many more and their share,
+with Show all to list every one and Show fewer to fold them back), or the value by sector, country or currency (9.3),
 each offered when it has two groups or more. Under sector and country, the
 holdings with none set, each opening its page.
 
