@@ -154,6 +154,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     dividendEvents: () => marketDataService.dividendEvents(),
     earningsDates: () => marketDataService.earningsDates(),
     estimatedEarnings: () => marketDataService.estimatedEarnings(),
+    earningsUnlisted: () => marketDataService.earningsUnlisted(),
     fxTable: () => marketDataService.fxTable(),
     baseCurrency: () => profileService.getProfile().baseCurrency,
     today: clock

@@ -914,7 +914,20 @@ recorded dividends solid and payments to come dashed, each bar opening its
 month, then each month's total and payments: recorded, or to come with the
 ex-date (a dividend without a pay date yet counts on its ex-date). Last, by
 holding: each paying holding's yield, yield on cost and income per year, with
-the total. Earnings dates are on each asset's page and the watchlist.
+the total.
+
+A switch beside the account selector, Dividends or Results
+(`/income?view=results`), shows instead the coming results: the next earnings
+date of each stock held (in the account chosen, or the whole portfolio) or
+watched, by month, soonest first, with the weekday, the symbol and name
+opening its page, Held or Watched, and "estimated" when Nasdaq's data vendor
+guesses it (6); then the stocks without a date, in two lines: not announced
+yet, or no source for their dates (over the counter, which Nasdaq's lookup
+does not list, or listed outside the US and Canada). Earnings dates are also
+on each asset's page and the watchlist. API: `GET /api/income/results`
+(optional `?account=`) answers `{ rows: [{ assetId, symbol, name, held, date,
+estimated }], undated: [{ assetId, symbol, name, held, reason: notAnnounced |
+noSource }] }`.
 
 ### 10.9 Watchlist (`/watchlist`)
 

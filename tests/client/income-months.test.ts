@@ -3,6 +3,8 @@ import test from 'node:test'
 
 import { cashEntries, monthCash, monthKeys } from '../../src/client/overview/income-months.js'
 import type { CalendarEntry } from '../../src/client/shared/income-api.js'
+import { resultMonths } from '../../src/client/overview/income-results.js'
+import type { ResultDate } from '../../src/client/shared/income-api.js'
 
 const entry = (type: CalendarEntry['type'], date: string, amountBase: number | null, extra: Partial<CalendarEntry> = {}): CalendarEntry =>
   ({ type, date, assetId: 1, symbol: 'VCN.TO', name: null, amount: amountBase, amountBase, ...extra })
@@ -34,4 +36,10 @@ test('cash is what was recorded and what is still to be paid on what you hold', 
   assert.equal(months[1].known, false)
   assert.deepEqual([months[2].expected, months[3].expected], [4, 5])
   assert.ok(months.slice(4).every((month) => month.received === 0 && month.expected === 0 && month.known))
+})
+
+test('results group by month, soonest first, a day by symbol', () => {
+  const row = (symbol: string, date: string): ResultDate => ({ assetId: 1, symbol, name: symbol, held: false, date, estimated: false })
+  assert.deepEqual(resultMonths([row('TM', '2027-02-05'), row('TRZ', '2026-12-17'), row('AMZN', '2027-02-04'), row('AAPL', '2027-02-04')])
+    .map(([key, rows]) => [key, rows.map((entry) => entry.symbol)]), [['2026-12', ['TRZ']], ['2027-02', ['AAPL', 'AMZN', 'TM']]])
 })

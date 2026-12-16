@@ -11,6 +11,8 @@ import { isForeignReceipt, missingDividends } from './home-listing.js'
 const EVENT_DAYS = 7
 const EARNINGS_AHEAD_DAYS = 28
 export const EARNINGS_KEY = 'marketData.earningsSweep'
+// The US stocks Nasdaq does not list, from the last sweep: asset ids.
+export const UNLISTED_KEY = 'marketData.earningsUnlisted'
 // Company figures change quarterly: asked at most once a month per stock;
 // figures without a share count or market value, again the next day.
 const FINANCIAL_DAYS = 30
@@ -58,6 +60,7 @@ export function createCompanyRefresh({ providers, listAssets, dividends, financi
       errors.push({ assetId: null, symbol: 'Earnings calendar', message: error.message })
       return
     }
+    const unlisted = []
     for (const asset of us) {
       const dates = byTicker.get(eventSource(asset).ticker)
       let source = 'nasdaq'
@@ -66,14 +69,15 @@ export function createCompanyRefresh({ providers, listAssets, dividends, financi
       if (!dates.length && providers.events.earningsDate) {
         await pause(Math.min(pauseMs, 1000))
         const next = await providers.events.earningsDate(eventSource(asset).ticker).catch(() => null)
-        if (next && next.date >= today()) {
+        if (next?.unlisted) unlisted.push(asset.id)
+        else if (next && next.date >= today()) {
           dates.push(next.date)
           if (next.estimated) source = 'nasdaq-estimate'
         }
       }
       dividends.setEarnings(asset.id, dates, source, today())
     }
-    settings.setMany([[EARNINGS_KEY, today()]])
+    settings.setMany([[EARNINGS_KEY, today()], [UNLISTED_KEY, unlisted]])
   }
 
   // Each stock's business figures, monthly, for stocks held or watched.

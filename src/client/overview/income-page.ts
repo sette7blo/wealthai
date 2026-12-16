@@ -1,6 +1,7 @@
 // Income: the dividends to record, when any; then the year's cash in one
 // panel: the figure, a bar per month and each month's payments, coming or
-// received; then each paying holding's yield. instruction.md 10.8.
+// received; then each paying holding's yield. Or, switched to Results, the
+// coming earnings dates. instruction.md 10.8.
 import type { PageContext } from '../app/pages.js'
 import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { el } from '../shared/dom.js'
@@ -9,12 +10,15 @@ import { ApiError } from '../shared/http.js'
 import { money, percent } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { getDividendSuggestions, getIncomeCalendar, getIncomeSummary, type CalendarEntry, type IncomeSummary } from '../shared/income-api.js'
+import { getDividendSuggestions, getIncomeCalendar, getIncomeResults, getIncomeSummary, type CalendarEntry, type IncomeSummary } from '../shared/income-api.js'
 import { listAccounts } from '../shared/wealth-api.js'
 import { toRecordPanel } from './dividends-to-record.js'
 import { cashEntries, monthBars, monthCash, monthKeys, monthName, type Span } from './income-months.js'
+import { resultsPanel } from './income-results.js'
 
 const SPANS: Array<[Span, string]> = [['upcoming', 'Coming'], ['past', 'Received']]
+type IncomeView = 'dividends' | 'results'
+const VIEWS: Array<[IncomeView, string]> = [['dividends', 'Dividends'], ['results', 'Results']]
 const FREQUENCY: Record<number, string> = { 1: 'Yearly', 2: 'Twice a year', 4: 'Quarterly', 12: 'Monthly' }
 const HOLDINGS_INFO = 'Yield is the last 12 months of dividends per unit over today\'s price; on cost, over your average price. Per year is the usual payment times the units held now, at today\'s rates.'
 
@@ -76,7 +80,8 @@ function monthList(cash: CalendarEntry[], currency: string): HTMLElement[] {
 export function renderIncome(main: HTMLElement, context: PageContext): void {
   const state = {
     account: scopedAccount(context),
-    span: (context.query.get('span') === 'past' ? 'past' : 'upcoming') as Span
+    span: (context.query.get('span') === 'past' ? 'past' : 'upcoming') as Span,
+    view: (context.query.get('view') === 'results' ? 'results' : 'dividends') as IncomeView
   }
   const body = el('div', { class: 'income' }, loadingRegion('Loading income', 'income', skeleton({ height: 260 }), skeleton({ height: 320 })))
   main.append(pageHeading(context, { title: 'Income' }), body)
@@ -84,7 +89,8 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
   const url = (): string => {
     const params = new URLSearchParams()
     if (state.account) params.set('account', String(state.account))
-    if (state.span !== 'upcoming') params.set('span', state.span)
+    if (state.view === 'results') params.set('view', 'results')
+    else if (state.span !== 'upcoming') params.set('span', state.span)
     const text = params.toString()
     return text ? `/income?${text}` : '/income'
   }
@@ -99,7 +105,29 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
     return button
   }))
 
+  const viewSwitch = (): HTMLElement => el('div', { class: 'segmented income-view', role: 'group', 'aria-label': 'Show' }, ...VIEWS.map(([key, label]) => {
+    const button = el('button', { type: 'button', 'aria-pressed': String(key === state.view), text: label })
+    button.addEventListener('click', () => {
+      if (key === state.view) return
+      state.view = key
+      context.navigate(url(), { replace: true })
+    })
+    return button
+  }))
+
+  const selectorFor = (accounts: Awaited<ReturnType<typeof listAccounts>>): HTMLElement | '' => accountSelector(accounts, state.account, (id) => {
+    state.account = id
+    context.navigate(url(), { replace: true })
+  }) ?? ''
+
+  const loadResults = (): void => {
+    Promise.all([getIncomeResults(state.account), listAccounts()]).then(([results, accounts]) => {
+      body.replaceChildren(el('div', { class: 'income-top' }, selectorFor(accounts), viewSwitch()), resultsPanel(results))
+    }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Results could not be loaded.', loadResults)))
+  }
+
   const load = (): void => {
+    if (state.view === 'results') return loadResults()
     const today = new Date().toISOString().slice(0, 10)
     const keys = monthKeys(state.span, today)
     const from = `${keys[0]}-01`
@@ -109,10 +137,7 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
     // without a pay date.
     const range = state.span === 'past' ? { from, to: today } : { from, to: new Date(Date.UTC(lastYear, lastMonth, 60)).toISOString().slice(0, 10) }
     Promise.all([getIncomeSummary(state.account), getIncomeCalendar({ ...range, account: state.account }), listAccounts(), getDividendSuggestions(state.account)]).then(([summary, calendar, accounts, suggestions]) => {
-      const selector = accountSelector(accounts, state.account, (id) => {
-        state.account = id
-        context.navigate(url(), { replace: true })
-      }) ?? ''
+      const selector = el('div', { class: 'income-top' }, selectorFor(accounts), viewSwitch())
       const cash = cashEntries(calendar.entries, today).filter((entry) => entry.date >= from && entry.date <= end)
       if (state.span === 'past') cash.reverse()
       if (!summary.holdings.length && !cash.length && !suggestions.length && !(summary.receivedBase ?? 0)) {

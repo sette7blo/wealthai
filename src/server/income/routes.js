@@ -29,6 +29,7 @@ export function createIncomeRoutes(service) {
     if (url.pathname === '/api/income/suggestions') sendJson(res, 200, service.suggestions({ accountId }))
     else if (ASSET.test(url.pathname)) sendJson(res, 200, service.assetRecord(Number(ASSET.exec(url.pathname)[1])))
     else if (url.pathname === '/api/income/summary') sendJson(res, 200, service.summary({ accountId }))
+    else if (url.pathname === '/api/income/results') sendJson(res, 200, service.results({ accountId }))
     else if (url.pathname === '/api/income/calendar') {
       sendJson(res, 200, service.calendar({ accountId, from: url.searchParams.get('from') || null, to: url.searchParams.get('to') || null }))
     } else return false

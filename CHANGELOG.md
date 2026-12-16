@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- Income: a Results view beside Dividends lists the coming earnings dates of every stock you hold or watch, by month, marked held or watched and estimated, and says which have no date yet and why (not announced, or no source for over-the-counter listings).
 - Holdings: the Companies view of How it's spread can show every company, not only the first ten (Show all, Show fewer).
 - A fund's split can be read from the issuer's holdings spreadsheet (.xlsx or CSV), linked or uploaded, as well as from a PDF or web page: Harvest's monthly HHIS.xlsx gives all 20 holdings with their sectors, where the yearly fact sheet gave a top 10.
 - US stocks reporting more than four weeks out now show their next earnings date, from Nasdaq's per-stock lookup, marked "estimated" in the watchlist and on the stock page until the company sets it. Over-the-counter listings still have none.

@@ -63,6 +63,8 @@ export function parseEarningsDay(answer) {
 // null. "estimated to report" is its data vendor's guess from past dates;
 // "expected to report" is a date the company has set.
 export function parseEarningsDate(answer) {
+  // A symbol Nasdaq does not list (an over-the-counter stock): no source.
+  if ((answer?.status?.bCodeMessage ?? []).some((entry) => entry?.code === 1001)) return { unlisted: true }
   const match = /(estimated|expected)\*? to report earnings on\s+(\d{2})\/(\d{2})\/(\d{4})/.exec(String(answer?.data?.reportText ?? ''))
   return match ? { date: `${match[4]}-${match[2]}-${match[3]}`, estimated: match[1] === 'estimated' } : null
 }
