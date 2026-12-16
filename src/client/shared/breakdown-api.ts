@@ -54,5 +54,13 @@ export const deleteBreakdown = (assetId: number): Promise<void> =>
 export const readFactSheetLink = (assetId: number, url: string): Promise<Proposal> =>
   request<{ proposal: Proposal }>(`/api/assets/${assetId}/fact-sheet`, { method: 'POST', body: { url } }).then((data) => data.proposal)
 
-export const readFactSheetFile = (assetId: number, file: Blob): Promise<Proposal> =>
-  request<{ proposal: Proposal }>(`/api/assets/${assetId}/fact-sheet`, { method: 'POST', raw: file, headers: { 'Content-Type': 'application/pdf' } }).then((data) => data.proposal)
+// A PDF, an .xlsx or a CSV; a browser that names no type sends it as bytes.
+export function factSheetType(file: { name: string, type: string }): string {
+  if (/\.pdf$/i.test(file.name)) return 'application/pdf'
+  if (/\.xlsx$/i.test(file.name)) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  if (/\.csv$/i.test(file.name)) return 'text/csv'
+  return file.type || 'application/octet-stream'
+}
+
+export const readFactSheetFile = (assetId: number, file: File): Promise<Proposal> =>
+  request<{ proposal: Proposal }>(`/api/assets/${assetId}/fact-sheet`, { method: 'POST', raw: file, headers: { 'Content-Type': factSheetType(file) } }).then((data) => data.proposal)

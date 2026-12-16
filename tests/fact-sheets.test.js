@@ -7,6 +7,8 @@ import { checkUrl, isPublicAddress } from '../src/server/fact-sheets/fetch-docum
 import { allocation } from '../src/server/portfolio/allocation.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 import { makePdf, unicodeShow } from './helpers/pdf.js'
+import { makeXlsx } from './helpers/xlsx.js'
+import { sheetText } from '../src/server/fact-sheets/sheet-text.js'
 
 const AI = { AI_ENABLED: 'true', AI_API_KEY: 'xai-test-key-123456', AI_TEXT_MODEL: 'grok-test' }
 
@@ -55,6 +57,26 @@ test('broken or hostile PDFs give no text rather than an error', () => {
 
 test('a web page keeps its words, not its markup', () => {
   assert.equal(htmlText('<style>p{}</style><table><tr><td>Energy</td><td>4.0&#37;</td></tr><tr><td>Utilities&nbsp;&amp; more</td></tr></table>'), 'Energy 4.0%\nUtilities & more')
+})
+
+test('a holdings spreadsheet reads as rows of cells; dates as dates; a CSV as text', () => {
+  const rows = [
+    ['AS_OF_DATE', 'Name', 'Ticker', 'Weight', 'Sector'],
+    [46356, 'Harvest Amazon Enhanced High Income Shares ETF', 'AMHE CN', 7.3, 'Consumer Discretionary'],
+    [46356, 'Fonds & Co <A>', 'X', 2.05, 'Financials']
+  ]
+  const text = sheetText(makeXlsx(rows))
+  assert.equal(text, 'AS_OF_DATE | Name | Ticker | Weight | Sector\n2026-11-30 | Harvest Amazon Enhanced High Income Shares ETF | AMHE CN | 7.3 | Consumer Discretionary\n2026-11-30 | Fonds & Co <A> | X | 2.05 | Financials')
+  // Stored without compression, too.
+  assert.equal(sheetText(makeXlsx(rows, { store: true })), text)
+  const padded = [...rows, ...Array.from({ length: 12 }, (_, i) => [46356, `Holding ${i}`, 'T', 1, 'Energy'])]
+  assert.ok(documentText(makeXlsx(padded), 'application/octet-stream').includes('Holding 11'))
+  const csv = Buffer.from(`Name,Weight\n${Array.from({ length: 20 }, (_, i) => `Company number ${i},${i}.5`).join('\n')}`)
+  assert.ok(documentText(csv, 'application/octet-stream').startsWith('Name,Weight'))
+  // A zip that is not a spreadsheet, or a broken one, is refused, not crashed on.
+  assert.throws(() => sheetText(makeXlsx(rows, { sheetName: 'xl/other.xml' })), /not a spreadsheet/)
+  assert.throws(() => sheetText(makeXlsx(rows).subarray(0, 60)), /could not be read/)
+  assert.throws(() => documentText(Buffer.from([0, 1, 2, 3, 4, 5, 0, 7]), ''), /not a PDF, a spreadsheet or a web page/)
 })
 
 test('only public http(s) addresses are fetched', () => {
@@ -142,7 +164,7 @@ test('a fact sheet becomes a proposed split; only its text is sent; saving is th
     // An upload is read the same way.
     const upload = await fetch(`${base}${url}`, { method: 'POST', headers: { 'content-type': 'application/pdf' }, body: makePdf(SHEET) })
     assert.equal(upload.status, 200)
-    assert.equal((await upload.json()).proposal.source, 'Uploaded PDF')
+    assert.equal((await upload.json()).proposal.source, 'Uploaded file')
     assert.equal(requests.length, 2)
   })
 })
