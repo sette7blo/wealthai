@@ -1,6 +1,6 @@
 // An ETF or fund's split by sector and country and its largest holdings, on
 // its page. The owner reads them from the issuer's fact sheet with the
-// Adviser (a link or the PDF) or types them; nothing is saved until Save. The
+// Adviser (a link or a file) or types them; nothing is saved until Save. The
 // allocation spreads the fund's value over the split. instruction.md 9.13.
 import { el } from '../shared/dom.js'
 import { iconButton } from '../shared/page-chrome.js'
@@ -115,12 +115,12 @@ function showEditor(state: SectionState, draft: BreakdownInput & { mer?: number 
     el('div', { class: 'row' }, save, cancel, status))
 }
 
-// Link or PDF; the Adviser's proposal opens in the editor.
+// Link or file (PDF, spreadsheet); the Adviser's proposal opens in the editor.
 function reader(state: SectionState): HTMLElement {
-  const link = el('input', { class: 'input', type: 'url', placeholder: 'https://... the fact sheet\'s PDF or page', 'aria-label': 'Fact sheet link' })
+  const link = el('input', { class: 'input', type: 'url', placeholder: 'https://... the fact sheet, holdings file or page', 'aria-label': 'Fact sheet link' })
   const read = el('button', { type: 'button', class: 'button button--small button--primary', text: 'Read' })
-  const file = el('input', { type: 'file', accept: 'application/pdf,.pdf', class: 'visually-hidden', 'aria-label': 'Upload the fact sheet PDF' })
-  const upload = el('button', { type: 'button', class: 'button button--small', text: 'Upload a PDF' })
+  const file = el('input', { type: 'file', accept: 'application/pdf,.pdf,.xlsx,.csv,text/csv', class: 'visually-hidden', 'aria-label': 'Upload the fact sheet or holdings file' })
+  const upload = el('button', { type: 'button', class: 'button button--small', text: 'Upload a file' })
   const status = el('p', { class: 'settings-status', role: 'status' })
   const busy = (on: boolean): void => {
     read.disabled = on
@@ -152,7 +152,7 @@ function reader(state: SectionState): HTMLElement {
     const chosen = file.files?.[0]
     file.value = ''
     if (!chosen) return
-    if (chosen.size > MAX_UPLOAD_BYTES) { status.textContent = 'The PDF is larger than 10 MB.'; return }
+    if (chosen.size > MAX_UPLOAD_BYTES) { status.textContent = 'The file is larger than 10 MB.'; return }
     void run(() => readFactSheetFile(state.assetId, chosen))
   })
   return el('div', { class: 'split-reader' },
@@ -160,7 +160,7 @@ function reader(state: SectionState): HTMLElement {
       el('span', { class: 'owner-inline split-link' }, link, read)),
     el('div', { class: 'row' }, upload, file),
     status,
-    el('p', { class: 'field-hint', text: 'Only the fact sheet\'s text is sent to the Adviser, never your amounts. A PDF can be up to 10 MB.' }))
+    el('p', { class: 'field-hint', text: 'Only the fact sheet\'s text is sent to the Adviser, never your amounts. A PDF, .xlsx or CSV can be up to 10 MB.' }))
 }
 
 const UNUSED: Record<string, string> = {

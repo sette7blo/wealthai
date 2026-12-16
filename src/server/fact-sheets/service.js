@@ -28,13 +28,13 @@ const holdingRows = (list) => (Array.isArray(list) ? list : []).slice(0, 25)
 // ai: { streamChat } or null; profile(): { adviser }; getAsset(id);
 // cleanWeights(list, dimension): the names the breakdown will store.
 export function createFactSheetService({ ai, model, reasoningEffort, profile, getAsset, isFund, cleanWeights, fetchDocument }) {
-  async function propose(assetId, { url = null, pdf = null } = {}) {
+  async function propose(assetId, { url = null, file = null, type = '' } = {}) {
     if (!ai) throw httpError('The Adviser is not set up on this server', 503)
     if (!profile().adviser) throw httpError('The Adviser is off; turn it on in Settings', 409)
     const asset = getAsset(assetId)
     if (!isFund(asset)) throw httpError('Only an ETF or a fund has a fact sheet to read', 400)
     let text
-    if (pdf) text = documentText(pdf, 'application/pdf')
+    if (file) text = documentText(file, type)
     else {
       const fetched = await fetchDocument(url)
       text = documentText(fetched.bytes, fetched.type)
@@ -62,7 +62,7 @@ export function createFactSheetService({ ai, model, reasoningEffort, profile, ge
     return {
       asOf,
       mer: value.mer !== null && value.mer !== undefined && Number.isFinite(mer) && mer >= 0 && mer <= 10 ? mer : null,
-      source: url ? String(url).slice(0, 500) : 'Uploaded PDF',
+      source: url ? String(url).slice(0, 500) : 'Uploaded file',
       sectors: clean(value.sectors, 'sectors'),
       countries: clean(value.countries, 'countries'),
       holdings: holdingRows(value.holdings),

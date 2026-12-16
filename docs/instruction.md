@@ -619,11 +619,15 @@ Holdings are only the owner's.
   owner's split, and TMX's with `source`, `fetchedAt` and `reason` (`negative`,
   `other`, `total`, or null when it is used).
 
-The owner gives the fact sheet's link (a PDF or a web page) or uploads the
-PDF (10 MB at most) on the fund's page,
-`POST /api/assets/:id/fact-sheet` (JSON `{ url }`, or the PDF with
-`Content-Type: application/pdf`). The server fetches or reads it, keeps only
-its text (its own PDF reader: no dependency, no images, nothing run), and the
+The owner gives the fact sheet's link (a PDF, a web page, or the issuer's
+holdings spreadsheet, .xlsx or CSV, such as Harvest's monthly holdings file)
+or uploads the file (10 MB at most) on the fund's page,
+`POST /api/assets/:id/fact-sheet` (JSON `{ url }`, or the file with its
+`Content-Type`: `application/pdf`, the .xlsx type, `text/csv` or
+`application/octet-stream`). The server fetches or reads it, keeps only
+its text (its own PDF and spreadsheet readers: no dependency, no images,
+nothing run; a spreadsheet's first sheet only, its cells one row a line,
+day counts in a date column written as dates), and the
 Adviser returns sector weights in the 11 GICS names (anything else is
 "Other"), country weights, the largest holdings (up to 25, from the holdings
 table, with a ticker only when the text gives one; a fund built on one company,
@@ -855,7 +859,8 @@ the part of the fund they make up. The owner's shows its as-of date
 and source (marked when older than a year), with Edit and Clear (back to
 TMX's, if there is one). TMX's shows the day it was fetched, with Edit (to
 correct it as the owner's own). With the Adviser on, a link field and an
-Upload a PDF button read a fact sheet into the editor. Without a usable split
+Upload a file button (PDF, .xlsx or CSV) read a fact sheet or holdings file
+into the editor. Without a usable split
 it says the fund counts as Not set, and why TMX's is not used.
 
 ### 10.4 Activity (`/transactions`)
