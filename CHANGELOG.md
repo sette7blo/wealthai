@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- A stock's page can read a fiscal year from the company's annual report (PDF, up to 25 MB) when Yahoo Finance does not have it yet: the Adviser copies the year's figures from the financial statements, you check and correct each one, and the saved year counts at once in the years table, the checklist, per-share figures and the Adviser's answers, marked as from the report until the market data has that year. Only the statements' text is sent. PDFs locked only against editing, as many company reports are, can now be read here and as fund fact sheets.
 - Income: a Results view beside Dividends lists the coming earnings dates of every stock you hold or watch, by month, marked held or watched and estimated, and says which have no date yet and why (not announced, or no source for over-the-counter listings).
 - Holdings: the Companies view of How it's spread can show every company, not only the first ten (Show all, Show fewer).
 - A fund's split can be read from the issuer's holdings spreadsheet (.xlsx or CSV), linked or uploaded, as well as from a PDF or web page: Harvest's monthly HHIS.xlsx gives all 20 holdings with their sectors, where the yearly fact sheet gave a top 10.

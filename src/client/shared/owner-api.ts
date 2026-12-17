@@ -31,9 +31,9 @@ export interface BusinessYear {
   debtToEquity: number | null
 }
 
-export type FigureSource = 'nasdaq' | 'tmx' | 'yahoo'
+export type FigureSource = 'nasdaq' | 'tmx' | 'yahoo' | 'report'
 
-export const FIGURE_SOURCES: Record<FigureSource, string> = { nasdaq: 'Nasdaq', tmx: 'TMX Money', yahoo: 'Yahoo Finance' }
+export const FIGURE_SOURCES: Record<FigureSource, string> = { nasdaq: 'Nasdaq', tmx: 'TMX Money', yahoo: 'Yahoo Finance', report: 'the company\'s report' }
 
 export interface CurrentFigures {
   source: FigureSource
@@ -56,7 +56,8 @@ export interface OwnerView {
   asset: Asset
   price: number | null
   // currentSource: where the share count and current figures come from.
-  figures: { source: FigureSource, currentSource: FigureSource, currency: string, price: number | null, years: BusinessYear[], current: CurrentFigures } | null
+  // reportYears: fiscal years the owner read from the company's report.
+  figures: { source: FigureSource, currentSource: FigureSource, currency: string, reportYears: string[], price: number | null, years: BusinessYear[], current: CurrentFigures } | null
   valueEstimate: number | null
   valueEstimateDate: string | null
   marginOfSafety: number | null
@@ -157,3 +158,28 @@ export function funnelText(list: Checklist): string {
   if (business.passed === null) return 'Business unknown'
   return price.passed === true ? 'Business and price pass' : price.passed === false ? 'Business passes, price does not' : 'Business passes, price unknown'
 }
+
+// A fiscal year read from the company's annual report: full units, in its
+// currency, signed as the market data's are. instruction.md 9.10.
+export type ReportField = 'revenue' | 'grossProfit' | 'operatingEarnings' | 'interestExpense' | 'pretaxIncome' | 'incomeTax' |
+  'netIncome' | 'normalizedIncome' | 'totalAssets' | 'plantAndEquipment' | 'equity' | 'longTermDebt' | 'shortTermDebt' | 'leasesDue' |
+  'operatingCashFlow' | 'capitalExpenditures' | 'depreciation' | 'workingCapitalChange' | 'stockIssuedOrBought'
+
+export type ReportFigures = Partial<Record<ReportField, number>>
+
+export interface ReportYear { periodEnd: string, currency: string, figures: ReportFigures }
+
+// problem: why the year cannot be saved (the market data has it, or another
+// currency); derived: figures worked out rather than printed.
+export interface ReportProposal extends ReportYear { derived: ReportField[], note: string, problem: string | null, characters: number }
+
+export const MAX_REPORT_BYTES = 25 * 1024 * 1024
+
+export const readAnnualReport = (assetId: number, file: File): Promise<ReportProposal> =>
+  request<{ proposal: ReportProposal }>(`/api/assets/${assetId}/annual-report`, { method: 'POST', raw: file, headers: { 'Content-Type': 'application/pdf' } }).then((data) => data.proposal)
+
+export const saveReportYear = (assetId: number, year: ReportYear): Promise<ReportYear> =>
+  request<{ year: ReportYear }>(`/api/assets/${assetId}/report-years`, { method: 'POST', body: year }).then((data) => data.year)
+
+export const removeReportYear = (assetId: number, periodEnd: string): Promise<void> =>
+  request<void>(`/api/assets/${assetId}/report-years/${periodEnd}`, { method: 'DELETE' })

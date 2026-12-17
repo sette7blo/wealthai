@@ -177,7 +177,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   neither, the home listing's ordinary shares over the shares per receipt
   (Lenovo: 20); without one, per-share figures are left out. Per-share figures then come from the last
   fiscal year, as for US listings. A Yahoo failure leaves TMX's current
-  figures. A fetch replaces what was known; a listing with none is not asked
+  figures. A fetch replaces what was known, except a fiscal year read from the
+  company's report (9.10) that it does not have (no year ending within a
+  month of it) in the same currency; a listing with none is not asked
   again for a month.
 - ETF splits (9.13), once a week when a TSX or TSX Venture ETF is held or
   watched: one TMX Money request answers for every ETF listed in Canada; the
@@ -490,8 +492,32 @@ guide's two stages and each test:
   holdings left out are named: funds, and stocks without figures.
 - Margin of safety: one less the price over the owner's value estimate;
   negative when the price is above it.
-- `GET /api/portfolio/assets/:id/owner` gives the figures, the per-share
-  figures, the earnings owned, the estimate with its margin, and the thesis.
+- A fiscal year the market data does not have yet (a company reports weeks
+  before Yahoo has the year) can be read from the company's annual report or
+  year-end statements, with the Adviser on: `POST /api/assets/:id/annual-report`
+  takes the PDF (25 MB at most; one locked only against editing opens, one
+  needing a password is refused) and keeps the text of its financial
+  statements: the pages that open with a statement's heading (income,
+  financial position or balance sheet, cash flows, comprehensive income) and
+  the page after each, or all the text when fewer than two do. That text and
+  the company's name, never the owner's amounts, go to the Adviser, which
+  copies the latest fiscal year's figures as printed with their unit and
+  currency; the server scales them to full units, makes capital spending
+  negative and depreciation, interest and debt positive, and works out
+  operating earnings as income before tax plus interest when they are not
+  printed. A report about another company, or with no full fiscal year, is
+  refused; the proposal says when the year cannot be saved. Nothing is saved
+  until `POST /api/assets/:id/report-years { periodEnd, currency, figures }`:
+  a stock only, a year that has ended, revenue and net income given, in the
+  currency of the figures already kept, and not a year the market data has
+  (one ending within a month of it). It is kept with source `report`, counts
+  like a fetched year everywhere (years table, checklist, per-share figures,
+  look-through, the Adviser's `reportYears`), replaces a report year with
+  the same end, and gives way when the source has that year (6).
+  `DELETE /api/assets/:id/report-years/:periodEnd` removes one.
+- `GET /api/portfolio/assets/:id/owner` gives the figures (`reportYears`
+  naming the years read from a report), the per-share figures, the earnings
+  owned, the estimate with its margin, and the thesis.
 
 ### 9.11 Watchlist
 
@@ -799,7 +825,13 @@ stage in that order, each with its result and its tests, each the test, a box
 marked as on a school test (a green check for passed, a red X for failed,
 a grey dash for unknown), and the
 figure it used or why it is unknown, beside the test or, on a phone, under
-it; then the years, the per-share figures, the earnings owned), for an ETF or fund what it holds;
+it; then the years, a year read from the company's report marked "report"
+under it and named below the table with Remove fiscal year, the per-share
+figures, the earnings owned; with the Adviser on, Read an annual report
+uploads one and opens the year read in a sheet, amounts in millions of the
+report's currency, grouped as the statements are, each editable or left
+blank, with the Adviser's note, figures worked out marked, and why it
+cannot be saved when it cannot, until Save the year), for an ETF or fund what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
 all with a hover readout, where prices come from and Set a price, and for
 an asset with a source each price you set, by day, with Remove; each

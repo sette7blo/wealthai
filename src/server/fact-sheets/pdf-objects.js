@@ -4,6 +4,8 @@
 // are untrusted: every loop is bounded by the input and inflated data is capped.
 import zlib from 'node:zlib'
 
+import { createDecryptor } from './pdf-crypt.js'
+
 const MAX_INFLATED = 16 * 1024 * 1024
 // All streams of one document together: a file of many small bombs stops here.
 const MAX_DOCUMENT_INFLATED = 64 * 1024 * 1024
@@ -194,12 +196,16 @@ function unpredict(data, params) {
   return out
 }
 
-export function createDocument(bytes) {
+// maxInflated: all streams of the document together, decoded.
+const bytesOf = (value) => (value instanceof Uint8Array ? Buffer.from(value) : null)
+
+export function createDocument(bytes, { maxInflated = MAX_DOCUMENT_INFLATED } = {}) {
   const objects = new Map()
-  let budget = MAX_DOCUMENT_INFLATED
+  let budget = maxInflated
+  let decrypt = null
   const lexer = createLexer(bytes)
 
-  function readStream(dict, at) {
+  function readStream(dict, at, num, gen) {
     let start = at
     if (bytes[start] === 13) start += 1
     if (bytes[start] === 10) start += 1
@@ -210,7 +216,7 @@ export function createDocument(bytes) {
       end = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length).indexOf('endstream', start, 'latin1')
       if (end < 0) end = bytes.length
     }
-    return { dict, raw: bytes.subarray(start, end) }
+    return { dict, raw: bytes.subarray(start, end), num, gen }
   }
 
   // Every "n g obj" in the file, last definition wins (incremental updates).
@@ -222,7 +228,7 @@ export function createDocument(bytes) {
     lexer.skipSpace()
     const after = lexer.pos
     if (value instanceof Map && text.startsWith('stream', after)) {
-      const stream = readStream(value, after + 6)
+      const stream = readStream(value, after + 6, Number(match[1]), Number(match[2]))
       objects.set(Number(match[1]), stream)
       header.lastIndex = stream.raw.byteOffset - bytes.byteOffset + stream.raw.length
     } else {
@@ -240,6 +246,12 @@ export function createDocument(bytes) {
     const filters = [resolve(stream.dict.get('Filter'))].flat().filter(Boolean).map((filter) => resolve(filter)?.name)
     const params = [resolve(stream.dict.get('DecodeParms'))].flat().map((entry) => resolve(entry))
     let data = Buffer.from(stream.raw)
+    // Cross-reference streams are never encrypted; objects in an object
+    // stream were decrypted with it.
+    if (decrypt && stream.num !== undefined && resolve(stream.dict.get('Type'))?.name !== 'XRef') {
+      data = decrypt(data, stream.num, stream.gen)
+      if (!data) return (stream.decoded = null)
+    }
     for (const [index, filter] of filters.entries()) {
       if (filter === 'FlateDecode' || filter === 'Fl') data = inflate(data)
       else if (filter === 'ASCII85Decode' || filter === 'A85') data = ascii85(data)
@@ -254,23 +266,6 @@ export function createDocument(bytes) {
     }
     stream.decoded = data
     return data
-  }
-
-  // Objects packed inside object streams (PDF 1.5+).
-  for (const value of [...objects.values()]) {
-    if (!(value?.dict instanceof Map) || resolve(value.dict.get('Type'))?.name !== 'ObjStm') continue
-    const data = decode(value)
-    if (!data) continue
-    const count = resolve(value.dict.get('N')) ?? 0
-    const first = resolve(value.dict.get('First')) ?? 0
-    const inner = createLexer(data)
-    const entries = []
-    for (let i = 0; i < count && i < 100000; i += 1) entries.push([inner.token(), inner.token()])
-    for (const [num, offset] of entries) {
-      if (typeof num !== 'number' || typeof offset !== 'number' || objects.has(num)) continue
-      inner.pos = first + offset
-      objects.set(num, inner.object())
-    }
   }
 
   function trailer() {
@@ -289,6 +284,29 @@ export function createDocument(bytes) {
     return new Map()
   }
 
-  const info = trailer()
-  return { objects, resolve, decode, root: resolve(info.get('Root')), encrypted: info.has('Encrypt') }
+  // The trailer first: object streams may need decrypting before they are read.
+  let info = trailer()
+  let encrypted = info.has('Encrypt')
+  if (encrypted) {
+    decrypt = createDecryptor(resolve(info.get('Encrypt')), bytesOf(resolve(info.get('ID'))?.[0]))
+    encrypted = !decrypt
+  }
+  // Objects packed inside object streams (PDF 1.5+).
+  for (const value of [...objects.values()]) {
+    if (!(value?.dict instanceof Map) || resolve(value.dict.get('Type'))?.name !== 'ObjStm') continue
+    const data = decode(value)
+    if (!data) continue
+    const count = resolve(value.dict.get('N')) ?? 0
+    const first = resolve(value.dict.get('First')) ?? 0
+    const inner = createLexer(data)
+    const entries = []
+    for (let i = 0; i < count && i < 100000; i += 1) entries.push([inner.token(), inner.token()])
+    for (const [num, offset] of entries) {
+      if (typeof num !== 'number' || typeof offset !== 'number' || objects.has(num)) continue
+      inner.pos = first + offset
+      objects.set(num, inner.object())
+    }
+  }
+  if (!info.get('Root')) info = trailer()
+  return { objects, resolve, decode, root: resolve(info.get('Root')), encrypted }
 }

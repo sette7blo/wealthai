@@ -78,7 +78,7 @@ are never stored (ADR 002, ADR 003).
 | `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
 | `ai` | the AI provider client (streaming, tool calls) | none | |
 | `adviser` | conversations, the Adviser's tools and their allow-listed views | conversations | |
-| `fact-sheets` | fetching and reading a fact sheet (PDF or page) into a proposed split and holdings | none | |
+| `fact-sheets` | fetching and reading a fact sheet (PDF or page) into a proposed split and holdings, and a company's annual report into a proposed fiscal year | none | |
 | `backup` | backup and restore of the database file | none | |
 | `auth` | API keys and scopes | api-keys | |
 
@@ -100,7 +100,9 @@ Cross-feature needs are passed in by `app.js`:
 - `assets` gets the market's ETF splits from market data; the owner's split wins.
 - `portfolio` gets every fund's split in effect and saved holdings, to spread it in the allocation and see through it in the underlying view.
 - `fact-sheets` gets the AI client, the profile, the asset lookup and the
-  breakdown's name rules; it returns a proposal and saves nothing.
+  breakdown's name rules; it returns a proposal and saves nothing. Its
+  report reader also gets the company figures from market data, which
+  saves the year the owner checked.
 
 ## 7. Client
 

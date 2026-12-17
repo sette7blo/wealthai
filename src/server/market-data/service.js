@@ -2,7 +2,7 @@
 // read by the portfolio. A failing source never stops the others; its error
 // is kept in the status for Settings. instruction.md 6.
 import { createDividendRepository } from '../db/repositories/dividends.js'
-import { createFinancialsRepository } from '../db/repositories/financials.js'
+import { createFinancialsRepository, REPORT_SOURCE } from '../db/repositories/financials.js'
 import { createFundSplitRepository } from '../db/repositories/fund-splits.js'
 import { createFxRateRepository } from '../db/repositories/fx-rates.js'
 import { createPriceRepository } from '../db/repositories/prices.js'
@@ -13,6 +13,7 @@ import { eventSource, mergeEchoes } from './events.js'
 import { isoDate } from './fetch-json.js'
 import { createCompanyRefresh, EARNINGS_KEY, UNLISTED_KEY } from './company-refresh.js'
 import { createFxTable } from './fx.js'
+import { createReportYears } from './report-years.js'
 
 const STATUS_KEY = 'marketData.lastRun'
 export const BOND_KEY = 'marketData.bondYield'
@@ -151,27 +152,31 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   // Pay dates and upcoming dividends and earnings from the exchanges, for
   // assets that have trades, weekly. A failure is tried again next run.
   // Map assetId -> { source, currentSource, currency, years: [{ periodEnd,
-  // figures }] oldest first, current: figures }.
+  // figures }] oldest first, current: figures, reportYears: [periodEnd] the
+  // owner read from the company's report }.
   function companyFigures() {
     const map = new Map()
     for (const row of financials.all()) {
       const id = Number(row.asset_id)
-      if (!map.has(id)) map.set(id, { source: null, currentSource: null, currency: row.currency, years: [], current: {} })
+      if (!map.has(id)) map.set(id, { source: null, currentSource: null, currency: row.currency, years: [], current: {}, reportYears: [] })
       const entry = map.get(id)
       if (row.period_end === 'current') {
         entry.current[row.field] = row.value
         entry.currentSource ??= row.source
       } else {
-        entry.source ??= row.source
+        if (row.source === REPORT_SOURCE) {
+          if (!entry.reportYears.includes(row.period_end)) entry.reportYears.push(row.period_end)
+        } else entry.source ??= row.source
         let year = entry.years.find((item) => item.periodEnd === row.period_end)
         if (!year) entry.years.push(year = { periodEnd: row.period_end, figures: {} })
         year.figures[row.field] = row.value
       }
     }
-    // The source named is the years' one, else the current figures'.
-    for (const entry of map.values()) entry.source ??= entry.currentSource
+    // The source named is the fetched years' one, else the current figures'.
+    for (const entry of map.values()) entry.source ??= entry.currentSource ?? REPORT_SOURCE
     return map
   }
+
 
   // Map assetId -> [{ exDate, payDate, amount, currency, source }], oldest first.
   function dividendEvents() {
@@ -327,6 +332,8 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     }
   }
 
+  const { saveReportYear, removeReportYear } = createReportYears({ financials, companyFigures, requireAsset, today })
+
   function history(assetId, from) {
     requireAsset(assetId)
     if (from !== undefined && from !== null && !DATE.test(from)) throw httpError('from must be a date (YYYY-MM-DD)', 400)
@@ -365,5 +372,5 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   // asset id -> a TSX ETF's split from the market, with why it is not used.
   const marketSplits = () => fundSplits.all()
 
-  return { refresh, follow, reprice, status, search, describe, announcements, quotes, closes, fxTable, history, setPrice, removePrice, dividendEvents, earningsDates, estimatedEarnings, earningsUnlisted, companyFigures, marketSplits, bondYield }
+  return { refresh, follow, reprice, status, search, describe, announcements, quotes, closes, fxTable, history, setPrice, removePrice, saveReportYear, removeReportYear, dividendEvents, earningsDates, estimatedEarnings, earningsUnlisted, companyFigures, marketSplits, bondYield }
 }
