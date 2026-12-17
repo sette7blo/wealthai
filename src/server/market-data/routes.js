@@ -2,6 +2,7 @@ import { readJsonBody, sendJson } from '../shared/http.js'
 
 const PRICES = /^\/api\/assets\/(\d+)\/prices$/
 const ANNOUNCEMENTS = /^\/api\/assets\/(\d+)\/announcements$/
+const REPORT_YEAR = /^\/api\/assets\/(\d+)\/report-years(?:\/(\d{4}-\d{2}-\d{2}))?$/
 const PRICE = /^\/api\/assets\/(\d+)\/prices\/(\d{4}-\d{2}-\d{2})$/
 
 function methodNotAllowed(res) {
@@ -53,6 +54,24 @@ export function createMarketDataRoutes(service) {
       }
       if (req.method === 'POST') {
         sendJson(res, 201, { price: service.setPrice(assetId, await readJsonBody(req)) })
+        return true
+      }
+      return methodNotAllowed(res)
+    }
+
+    // A fiscal year read from the company's report: POST saves it, DELETE
+    // with its date removes it.
+    match = REPORT_YEAR.exec(path)
+    if (match) {
+      const assetId = Number(match[1])
+      if (req.method === 'POST' && !match[2]) {
+        sendJson(res, 201, { year: service.saveReportYear(assetId, await readJsonBody(req)) })
+        return true
+      }
+      if (req.method === 'DELETE' && match[2]) {
+        service.removeReportYear(assetId, match[2])
+        res.writeHead(204)
+        res.end()
         return true
       }
       return methodNotAllowed(res)

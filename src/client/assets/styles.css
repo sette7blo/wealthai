@@ -38,7 +38,7 @@
   .check-figure { grid-column: 2; text-align: left; color: var(--color-muted); font-size: var(--text-meta); }
 }
 .watch-button[aria-pressed="true"] svg { fill: currentColor; }
-.announcements { display: grid; gap: var(--space-3, 12px); }
+.announcements { display: grid; gap: var(--space-3); }
 .announcements[hidden] { display: none; }
 .announcement-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .announcement-list li { display: grid; gap: 2px; padding: 10px 0; }
@@ -106,3 +106,13 @@
 .record h2 { display: inline-flex; align-items: center; gap: 6px; }
 .record h2 .stat-info-button { margin: 0; }
 .asset-share-preview img { max-width: 480px; }
+
+/* A fiscal year read from the company's report, and its reader. */
+.owner-year--report { vertical-align: bottom; }
+.owner-year-source { display: block; font-size: var(--text-caption); font-weight: var(--weight-regular); color: var(--color-muted); }
+.report-years { display: grid; gap: var(--space-1); }
+.report-year-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
+.report-reader { display: grid; gap: var(--space-1); margin-top: var(--space-3); }
+.report-reader .field-hint, .report-reader .settings-status { margin: 0; }
+.report-form { display: grid; gap: var(--space-3); }
+.report-group { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-2); }

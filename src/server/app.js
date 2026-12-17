@@ -33,6 +33,7 @@ import { createAdviserService } from './adviser/service.js'
 import { createAdviserRoutes } from './adviser/routes.js'
 import { createFactSheetService } from './fact-sheets/service.js'
 import { createFactSheetRoutes } from './fact-sheets/routes.js'
+import { createReportReader } from './fact-sheets/report-reader.js'
 import { fetchDocument } from './fact-sheets/fetch-document.js'
 import { createBackupService } from './backup/service.js'
 import { createBackupRoutes } from './backup/routes.js'
@@ -172,6 +173,17 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     cleanWeights,
     fetchDocument: documentFetch
   })
+  // A company report's statements go to the AI; the owner saves the year
+  // it proposes through market data.
+  const reportReader = createReportReader({
+    ai,
+    model: config.ai.textModel,
+    reasoningEffort: config.ai.reasoningEffort,
+    profile: () => profileService.getProfile(),
+    getAsset: (id) => assetService.getAsset(id),
+    companyFigures: (id) => marketDataService.companyFigures().get(id) ?? null,
+    today: clock
+  })
   // The Adviser reads through these functions only; none of them writes.
   const adviserService = createAdviserService(db, {
     ai,
@@ -207,7 +219,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createPortfolioRoutes(portfolioService),
     createIncomeRoutes(incomeService),
     createAdviserRoutes(adviserService),
-    createFactSheetRoutes(factSheetService),
+    createFactSheetRoutes(factSheetService, reportReader),
     createBackupRoutes(createBackupService(db, { dataDir: config.server.dataDir }))
   ]
 

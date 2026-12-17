@@ -195,11 +195,11 @@ function contentText(doc, data, resources, fonts, depth, out) {
   }
 }
 
-function pages(doc) {
+function pages(doc, maxPages) {
   const found = []
   const seen = new Set()
   const walk = (node, inherited, depth) => {
-    if (!(node instanceof Map) || depth > 32 || found.length >= MAX_PAGES || seen.has(node)) return
+    if (!(node instanceof Map) || depth > 32 || found.length >= maxPages || seen.has(node)) return
     seen.add(node)
     const resources = doc.resolve(node.get('Resources')) ?? inherited
     const kids = doc.resolve(node.get('Kids'))
@@ -210,13 +210,15 @@ function pages(doc) {
   return found
 }
 
-// The PDF's text, or '' when it has none that can be read.
-export function pdfText(bytes) {
-  const doc = createDocument(bytes)
+// Each page's text, up to maxPages pages and maxText characters in all;
+// maxInflated caps the document's decoded streams together.
+export function pdfPages(bytes, { maxPages = MAX_PAGES, maxText = MAX_TEXT, maxInflated } = {}) {
+  const doc = createDocument(bytes, { maxInflated })
   if (doc.encrypted) throw Object.assign(new Error('The PDF is encrypted'), { statusCode: 422 })
   const fonts = new Map()
   const pageTexts = []
-  for (const { node, resources } of pages(doc)) {
+  let length = 0
+  for (const { node, resources } of pages(doc, maxPages)) {
     const contents = [doc.resolve(node.get('Contents'))].flat().map((part) => doc.resolve(part))
     const out = []
     for (const part of contents) {
@@ -224,13 +226,19 @@ export function pdfText(bytes) {
       if (data) contentText(doc, data, resources, fonts, 0, out)
       out.push('\n')
     }
-    pageTexts.push(out.join(''))
-    if (pageTexts.join('').length > MAX_TEXT) break
+    const text = out.join('')
+      .replace(/[^\S\n]+/g, ' ')
+      .replace(/ *\n */g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+    pageTexts.push(text)
+    length += text.length
+    if (length > maxText) break
   }
-  return pageTexts.join('\n\n')
-    .replace(/[^\S\n]+/g, ' ')
-    .replace(/ *\n */g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-    .slice(0, MAX_TEXT)
+  return pageTexts
+}
+
+// The PDF's text, or '' when it has none that can be read.
+export function pdfText(bytes) {
+  return pdfPages(bytes).join('\n\n').slice(0, MAX_TEXT)
 }

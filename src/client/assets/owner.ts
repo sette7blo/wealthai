@@ -13,12 +13,14 @@ import { errorText, field } from './asset-sheets.js'
 import { iconButton } from '../shared/page-chrome.js'
 import { openSheet } from '../shared/sheet.js'
 import { checkBox, checkFigure } from '../shared/check-box.js'
+import { reportReader, reportYearsNote } from './report-year.js'
 
 // Company figures are public: they stay visible in privacy mode.
 const big = (value: number | null, currency: string): string => money(value, currency, { compact: true, isPrice: true })
 const times = (value: number | null): string => (value === null || !Number.isFinite(value) ? '—' : `${value.toFixed(2)}x`)
 
-function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
+// reportYears: the fiscal years read from the company's report, marked.
+function yearsTable(years: BusinessYear[], currency: string, reportYears: string[] = []): HTMLElement {
   const oneTime = years.some((y) => y.normalizedIncome !== null) ? ' before one-time items' : ''
   const rows: Array<[string, (year: BusinessYear) => string, string?]> = [
     ['Revenue', (y) => big(y.revenue, currency)],
@@ -43,19 +45,22 @@ function yearsTable(years: BusinessYear[], currency: string): HTMLElement {
     ['Bought back', (y) => big(y.boughtBack, currency), 'Shares bought back less shares issued; below zero, more issued']
   ]
   return el('div', { class: 'owner-scroll' }, el('table', { class: 'data-table owner-years' },
-    el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Fiscal year' }), ...years.map((year) => el('th', { scope: 'col', text: year.periodEnd.slice(0, 4) })))),
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Fiscal year' }), ...years.map((year) => reportYears.includes(year.periodEnd)
+      ? el('th', { scope: 'col', class: 'owner-year--report', title: 'Read from the company\'s report' }, year.periodEnd.slice(0, 4), el('span', { class: 'owner-year-source', text: 'report' }))
+      : el('th', { scope: 'col', text: year.periodEnd.slice(0, 4) })))),
     el('tbody', {}, ...rows.map(([label, value, hint]) => el('tr', {},
       el('th', { scope: 'row', text: label, title: hint ?? null }),
       ...years.map((year) => el('td', { class: 'num', text: value(year) })))))))
 }
 
-function figuresBlock(view: OwnerView): HTMLElement {
+function figuresBlock(view: OwnerView, reload: () => void): HTMLElement {
   const f = view.figures!
   const now = f.current
   const c = f.currency
   return el('div', { class: 'owner-figures' },
     checklistBlock(view),
-    f.years.length ? yearsTable(f.years, c) : '',
+    f.years.length ? yearsTable(f.years, c, f.reportYears) : '',
+    reportYearsNote(view.asset.id, f.reportYears, reload),
     factList([
       { label: 'Earnings per share', value: money(now.eps, c, { isPrice: true }), sub: now.priceEarnings ? `the price is ${now.priceEarnings.toFixed(1)} times this` : now.epsWithoutOneTimeItems ? 'before one-time items' : null,
         info: `The company's yearly profit divided by its shares${now.epsWithoutOneTimeItems ? ', leaving out one-time gains and losses such as a gain on debt' : ''}. The price over it (the P/E) is how many years of today's profit the price pays for.` },
@@ -75,8 +80,14 @@ function figuresBlock(view: OwnerView): HTMLElement {
         info: 'Your share of this company\'s yearly profit, whether it pays it to you or keeps it. What it keeps should grow the business, and your shares with it.' }] : [])
     ]),
     el('p', { class: 'field-hint', text: f.years.length
-      ? `From ${FIGURE_SOURCES[f.source]}: the last ${f.years.length} fiscal years, in ${c}. ${now.epsWithoutOneTimeItems ? `Earnings per share leave out one-time items${f.source === 'yahoo' ? '' : ', as Yahoo Finance counts them'}. ` : ''}${shareCountNote(f.currentSource, now.shares, now.sharesPerReceipt)}`
+      ? `${fetchedYears(f.years.length - f.reportYears.length, f.source, c)} ${now.epsWithoutOneTimeItems ? `Earnings per share leave out one-time items${f.source === 'yahoo' ? '' : ', as Yahoo Finance counts them'}. ` : ''}${shareCountNote(f.currentSource, now.shares, now.sharesPerReceipt)}`
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
+}
+
+// The years from the market data; the report's are named under the table.
+function fetchedYears(count: number, source: FigureSource, currency: string): string {
+  if (count <= 0 || source === 'report') return `Fiscal years from the company's report, in ${currency}.`
+  return `From ${FIGURE_SOURCES[source]}: ${count === 1 ? 'the last fiscal year' : `the last ${count} fiscal years`}, in ${currency}.`
 }
 
 const STAGE_RESULT = (passed: boolean | null): string => (passed === true ? 'passes' : passed === false ? 'does not pass' : 'unknown')
@@ -201,7 +212,10 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
       head.append(pencil)
     }
     notes.replaceChildren(thesisBlock(asset, edit, options.adviser === true, held), estimateBlock(asset, view, edit))
-    figures.replaceChildren(view.figures ? figuresBlock(view) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }))
+    const reload = (): void => onSaved(asset)
+    figures.replaceChildren(
+      view.figures ? figuresBlock(view, reload) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }),
+      options.adviser ? reportReader(asset.id, reload) : '')
   }, (error) => notes.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
   return { reasons, business }
 }

@@ -39,6 +39,8 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         source: figures.source,
         currentSource: figures.currentSource ?? figures.source,
         currency: figures.currency,
+        // Fiscal years the owner read from the company's report.
+        reportYears: figures.reportYears ?? [],
         price: share.price,
         years: businessYears(figures.years),
         current: share.now

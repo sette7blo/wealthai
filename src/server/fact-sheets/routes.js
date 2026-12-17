@@ -1,14 +1,33 @@
 import { readJsonBody, readRequestBuffer, sendJson } from '../shared/http.js'
 import { MAX_DOCUMENT_BYTES } from './fetch-document.js'
+import { MAX_REPORT_BYTES } from './report-reader.js'
 
 const FACT_SHEET = /^\/api\/assets\/(\d+)\/fact-sheet$/
+const REPORT = /^\/api\/assets\/(\d+)\/annual-report$/
 
 // POST a JSON { url } to read a linked fact sheet, or the file itself, a PDF,
 // an .xlsx or a CSV, with its content type (10 MB at most). The answer is a
 // proposal.
 const FILE_TYPES = new Set(['application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv', 'application/octet-stream'])
-export function createFactSheetRoutes(service) {
+// POST a company's annual report, a PDF (25 MB at most): the answer is a
+// proposed fiscal year.
+export function createFactSheetRoutes(service, reports) {
   async function handle(req, res, url) {
+    const report = REPORT.exec(url.pathname)
+    if (report) {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { error: 'Method not allowed' })
+        return true
+      }
+      const type = String(req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
+      if (type !== 'application/pdf' && type !== 'application/octet-stream') {
+        sendJson(res, 415, { error: 'Upload the report as a PDF' })
+        return true
+      }
+      const file = await readRequestBuffer(req, { maxBytes: MAX_REPORT_BYTES, tooLargeMessage: 'The file is larger than 25 MB' })
+      sendJson(res, 200, { proposal: await reports.propose(Number(report[1]), { file, type }) })
+      return true
+    }
     const match = FACT_SHEET.exec(url.pathname)
     if (!match) return false
     if (req.method !== 'POST') {
