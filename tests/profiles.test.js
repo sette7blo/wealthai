@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { homeExchangeCountry } from '../src/server/market-data/home-listing.js'
 import { createProfileProvider, issuerSite, listing, namesakes, parseNasdaq, parseTmxProfile, parseWikidata, wikidataQuery } from '../src/server/market-data/profiles.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
@@ -143,6 +144,22 @@ test('a US ticker Wikidata does not know is found through its home listing', asy
   const profile = await createProfileProvider(fetchImpl).lookup({ provider: 'yahoo', kind: 'stock', provider_id: 'FINMY', isin: null, name: 'Leonardo S.p.a.' })
   assert.deepEqual(profile, { country: 'Italy', sector: 'Industrials', website: 'leonardo.com' })
   assert.deepEqual(asked.slice(0, 3), ['wikidata FINMY', 'yahoo search', 'wikidata LDO'])
+})
+
+test('a US ticker whose listings Wikidata does not know takes its home exchange\'s country', async () => {
+  const YUBICO = [quote('YUBICO.ST', 'Yubico AB (publ)', 'Technology'), quote('YUBCF', 'Yubico AB (publ)'), quote('YUBICS.XC', 'Yubico AB (publ)'), quote('0FE.F', 'Yubico AB (publ)')]
+  const fetchImpl = async (url) => {
+    const body = url.includes('search') ? { quotes: YUBICO } : url.includes('wikidata') ? { results: { bindings: [] } } : { data: null, status: { bCodeMessage: [{ errorMessage: 'Symbol not exists.' }] } }
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  }
+  const profile = await createProfileProvider(fetchImpl).lookup({ provider: 'yahoo', kind: 'stock', provider_id: 'YUBCF', isin: null, name: 'Yubico AB (publ)' })
+  assert.deepEqual(profile, { country: 'Sweden', sector: 'Technology', website: null })
+  // Frankfurt lists everyone's shares; London and Hong Kong belong to two countries.
+  assert.equal(homeExchangeCountry('0FE.F'), null)
+  assert.equal(homeExchangeCountry('SAP.DE'), null)
+  assert.equal(homeExchangeCountry('BP.L'), null)
+  assert.equal(homeExchangeCountry('LDO.MI'), 'Italy')
+  assert.equal(homeExchangeCountry('YUBCF'), null)
 })
 
 test('a US stock Wikidata knows makes no search', async () => {

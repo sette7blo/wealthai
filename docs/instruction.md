@@ -131,7 +131,10 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   counter (ENLAY, FINMY), is searched on Yahoo by its name: the first three
   listings of the same name on an exchange Wikidata knows are looked up there
   in Yahoo's order until one gives the company (Enel on Milan), and Yahoo's
-  sector is used when Nasdaq has none. Its country then makes it a foreign
+  sector is used when Nasdaq has none. When Wikidata knows none of them
+  (Yubico), the country is that of the first one on a home exchange, an
+  exchange of one country other than Frankfurt or Xetra, which list
+  companies from everywhere (Stockholm: Sweden). Its country then makes it a foreign
   receipt with a home listing. A stock is looked up once; a source that fails is tried again on the next refresh.
 - Dividends: Yahoo's chart answer carries each asset's past dividends per
   share by ex-date, so they are kept with every price fetch (split-adjusted,

@@ -19,6 +19,16 @@ const SUFFIXES = {
   Sweden: ['ST'], Switzerland: ['SW'], Taiwan: ['TW', 'TWO'], Thailand: ['BK'], 'United Kingdom': ['L']
 }
 
+// A home exchange's country by its Yahoo suffix: only suffixes of one
+// country, and not Frankfurt or Xetra, which list companies from everywhere.
+const CROSS_LISTING = new Set(['F', 'DE'])
+export function homeExchangeCountry(symbol) {
+  const suffix = String(symbol ?? '').split('.')[1]
+  if (!suffix || CROSS_LISTING.has(suffix)) return null
+  const countries = Object.keys(SUFFIXES).filter((country) => SUFFIXES[country].includes(suffix))
+  return countries.length === 1 ? countries[0] : null
+}
+
 // A company's name by its letters and digits: "Leonardo SpA" is "Leonardo S.p.a.".
 export const nameKey = (name) => String(name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
