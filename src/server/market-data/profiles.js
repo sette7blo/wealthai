@@ -9,7 +9,7 @@
 // name that Yahoo's search gives (ENEL.MI), with Yahoo's sector.
 import { eventSource } from './events.js'
 import { fetchJson } from './fetch-json.js'
-import { nameKey } from './home-listing.js'
+import { homeExchangeCountry, nameKey } from './home-listing.js'
 
 // Wikidata asks for a client name that says what is calling.
 const AGENT = { 'User-Agent': 'wealthai (self-hosted portfolio tracker)' }
@@ -165,7 +165,10 @@ export function createProfileProvider(fetchImpl = fetch) {
       const company = await wikidata({ provider_id: quote.symbol, isin: null }, null)
       if (company.country) return { ...company, sector: yahooSector(own) ?? yahooSector(quote) }
     }
-    return { country: null, usTickers: [], website: null, sector: yahooSector(own) ?? yahooSector(listings[0]) }
+    // Wikidata knows none of its listings (Yubico): the country of the first
+    // home exchange, in Yahoo's order, among them.
+    const home = listings.find((quote) => homeExchangeCountry(quote.symbol))
+    return { country: home ? homeExchangeCountry(home.symbol) : null, usTickers: [], website: null, sector: yahooSector(own) ?? yahooSector(home ?? listings[0]) }
   }
 
   async function nasdaq(ticker) {
