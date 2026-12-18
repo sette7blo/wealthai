@@ -22,6 +22,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- The Adviser is now called Omaha, after Warren Buffett's home town, and its button shows a shield standing in water (his "moat") instead of a compass. Saved conversations and settings are unchanged.
 - The share card's checklist shows each test's figure, subtle, beside it (lowest return on equity, debt to equity, the yields against the Treasury's, how far the price is from your value), under plain "Business" and "Price" headings without an overall verdict line. Under the price, up to four figures the tests do not show: P/E, dividend yield, gross and net margins, or interest cover.
 - Test results are marked like a school test: a green check in a box for passed, a red X for failed, a grey dash for unknown. The watchlist sums up each stage in one box, Business over Price: a green check when every test passes, a red X when every test fails, a grey dash when it is mixed, with each test and its figure on hover; the stock page and the share card use the same marks.
 - The checklist is the Buffett guide's funnel: two stages, the business and then its price, each passed only when every test in it passes. The price stage adds a test, the price below your value. The watchlist shows how far each business gets and the test where it stops, and sorts by it; the stock page, the share card and the Adviser show the two stages. The watchlist and owner view API's `checklist` is now `{ stages: [{ key, passed, tests }] }`, without the count.

@@ -24,7 +24,7 @@ Not trusted:
   PNG, JPEG, GIF, WebP or ICO, and served with `nosniff` and
   `default-src 'none'`;
 - uploaded CSV files;
-- the Adviser's model and everything it answers;
+- Omaha's model and everything it answers;
 - any request body, query parameter or file, from any client.
 
 ---
@@ -90,7 +90,7 @@ Not trusted:
 
 ---
 
-## 6a. Adviser
+## 6a. Omaha
 
 - Off unless the server is configured (`AI_ENABLED`, `AI_API_KEY`,
   `AI_TEXT_MODEL`) and the owner turns it on in Settings. Off, no request

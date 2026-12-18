@@ -170,7 +170,7 @@ function estimateBlock(asset: Asset, view: OwnerView, edit: (focus: Focus) => vo
 }
 
 // Held, the reason is why you own it and what would make you sell; watched
-// only, it is the case for buying, written before you buy. The Adviser
+// only, it is the case for buying, written before you buy. Omaha
 // questions a written reason against the business.
 function thesisBlock(asset: Asset, edit: (focus: Focus) => void, adviser: boolean, held: boolean): HTMLElement {
   const label = el('h3', { class: 'owner-label', text: 'In your words' })
@@ -184,7 +184,7 @@ function thesisBlock(asset: Asset, edit: (focus: Focus) => void, adviser: boolea
         : 'The case for buying, written before you buy: kept when you buy, and shown again when you sell.' }),
       el('div', { class: 'row' }, write))
   }
-  const test = el('button', { type: 'button', class: 'button button--small', text: 'Test it with the Adviser' })
+  const test = el('button', { type: 'button', class: 'button button--small', text: 'Test it with Omaha' })
   test.addEventListener('click', () => openAdviser({ focus: { kind: 'asset', id: asset.id }, thesis: true }))
   return el('div', { class: 'owner-note' }, label,
     el('p', { class: 'owner-thesis', text: thesis }),
@@ -194,7 +194,7 @@ function thesisBlock(asset: Asset, edit: (focus: Focus) => void, adviser: boolea
 // Two sections from one owner view: why you own it (the reason written,
 // then your value per share against the price) and the business's figures.
 // The business is left out for funds and coins, which have none.
-// adviser: the Adviser is set up and on, so the thesis can be tested.
+// adviser: Omaha is set up and on, so the thesis can be tested.
 // held: units are held; otherwise the asset is a candidate (watched or sold).
 export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean, held?: boolean } = {}): { reasons: HTMLElement, business: HTMLElement | '' } {
   const held = options.held !== false

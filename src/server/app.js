@@ -184,7 +184,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     companyFigures: (id) => marketDataService.companyFigures().get(id) ?? null,
     today: clock
   })
-  // The Adviser reads through these functions only; none of them writes.
+  // Omaha reads through these functions only; none of them writes.
   const adviserService = createAdviserService(db, {
     ai,
     model: config.ai.textModel,

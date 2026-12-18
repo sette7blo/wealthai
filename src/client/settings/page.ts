@@ -110,7 +110,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       const benchmark = disclosure('bars', 'Benchmark', benchmarkSummary(profile, assets))
       const overview = disclosure('overview', 'Overview', overviewSummary(profile))
       const market = disclosure('refresh', 'Prices and rates', context.capabilities.marketData ? 'Loading...' : 'Off: prices are set by hand')
-      const adviser = disclosure('sparkle', 'Adviser', adviserSummary(profile, context.capabilities.adviser))
+      const adviser = disclosure('sparkle', 'Omaha, the AI adviser', adviserSummary(profile, context.capabilities.adviser))
       const device = disclosure('contrast', 'On this device', deviceSummary(themePreference()))
       const keys = disclosure('key', 'API keys', 'Loading...')
       const backup = disclosure('backup', 'Backup', 'Download or restore all Wealthai data')

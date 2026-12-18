@@ -1,4 +1,4 @@
-// The Adviser's tools: each reads through the portfolio's own services and
+// Omaha's tools: each reads through the portfolio's own services and
 // answers with a view from views.js. There is no tool that writes, and the
 // readers passed in are read functions only (app.js).
 import * as views from './views.js'

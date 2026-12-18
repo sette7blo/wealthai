@@ -1,5 +1,5 @@
 // A fiscal year read from the company's annual report, for a year the market
-// data does not have yet: the owner uploads the PDF, the Adviser reads its
+// data does not have yet: the owner uploads the PDF, Omaha reads its
 // financial statements, and the owner checks every figure before Save. The
 // year counts at once in the years table, the checklist and per-share
 // figures, until the market data has it. instruction.md 9.10.
@@ -110,7 +110,7 @@ export function reportReader(assetId: number, onSaved: () => void): HTMLElement 
     if (!chosen) return
     if (chosen.size > MAX_REPORT_BYTES) { status.textContent = 'The file is larger than 25 MB.'; return }
     upload.disabled = true
-    status.textContent = 'The Adviser is reading the report\'s financial statements. This takes up to two minutes.'
+    status.textContent = 'Omaha is reading the report\'s financial statements. This takes up to two minutes.'
     try {
       const proposal = await readAnnualReport(assetId, chosen)
       status.textContent = ''
@@ -123,7 +123,7 @@ export function reportReader(assetId: number, onSaved: () => void): HTMLElement 
   return el('div', { class: 'report-reader' },
     el('div', { class: 'row' }, upload, file),
     status,
-    el('p', { class: 'field-hint', text: 'For a fiscal year the market data does not have yet: upload the company\'s annual report or year-end statements (PDF, up to 25 MB). Only the text of its financial statements is sent to the Adviser, never your amounts.' }))
+    el('p', { class: 'field-hint', text: 'For a fiscal year the market data does not have yet: upload the company\'s annual report or year-end statements (PDF, up to 25 MB). Only the text of its financial statements is sent to Omaha, never your amounts.' }))
 }
 
 // Under the years table: which years came from a report, each removable.

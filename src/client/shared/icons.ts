@@ -31,7 +31,8 @@ export const ICONS = {
   star: ['M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'],
   bars: ['M6 19v-5', 'M12 19V10', 'M18 19V5'],
   share: ['M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M8.6 13.5l6.8 4', 'M15.4 6.5l-6.8 4'],
-  compass: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', 'M15.5 8.5l-2.1 4.9-4.9 2.1 2.1-4.9z']
+  // A shield standing in water: Buffett's moat.
+  shield: ['M12 3l6 2.4v4.4c0 3.7-2.6 6.6-6 7.7-3.4-1.1-6-4-6-7.7V5.4z', 'M3 20.5c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0 3-1.2 4.5 0 3 1.2 4.5 0']
 } satisfies Record<string, string[]>
 
 export type IconName = keyof typeof ICONS

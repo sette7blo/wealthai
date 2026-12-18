@@ -1,4 +1,4 @@
-// What the Adviser may read, built field by field from the portfolio's own
+// What Omaha may read, built field by field from the portfolio's own
 // answers. Every view is an allow-list: weights, returns, yields, ratios and
 // per-share figures always; the owner's amounts (values, costs, units, cash,
 // money received or paid) only when `amounts` is true. A field that is not

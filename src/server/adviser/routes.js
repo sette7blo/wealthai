@@ -60,7 +60,7 @@ export function createAdviserRoutes(service) {
       } catch (error) {
         if (!res.headersSent) throw error
         if (!error.statusCode) console.error(error)
-        emit('error', { error: error.statusCode ? error.message : 'The Adviser could not answer' })
+        emit('error', { error: error.statusCode ? error.message : 'Omaha could not answer' })
       }
       res.end()
       return true

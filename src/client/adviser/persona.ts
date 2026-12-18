@@ -1,4 +1,4 @@
-// The Adviser as a character: its greeting, what it says it sees, the
+// Omaha as a character: its greeting, what it says it sees, the
 // questions an empty chat offers, and how its reading is named while it
 // works. Pure, so it is tested without a page.
 import type { AdviserPage } from './place.js'
@@ -13,7 +13,7 @@ export function subline(label: string): string {
 }
 
 export function sees(amounts: boolean): string {
-  return amounts ? 'The Adviser sees your amounts too.' : 'The Adviser sees weights and ratios, not your amounts.'
+  return amounts ? 'Omaha sees your amounts too.' : 'Omaha sees weights and ratios, not your amounts.'
 }
 
 // assetKind: the asset's kind on its page (a stock has a business to read).
@@ -50,7 +50,7 @@ const READING: Record<string, string> = {
 export const THINKING = 'Thinking it over'
 export const readingLabel = (tool: string): string => READING[tool] ?? THINKING
 
-// Privacy mode: money in the Adviser's words hides like money on the page.
+// Privacy mode: money in Omaha's words hides like money on the page.
 const SYMBOL_AMOUNT = /(?:[A-Z]{1,2}\$|\$|€|£|¥)\s?-?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|million|billion|thousand)\b)?/gi
 const CODE_AMOUNT = /-?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|million|billion|thousand))?\s?(?:AUD|CAD|CHF|EUR|GBP|HKD|JPY|NZD|SEK|NOK|DKK|USD)\b/g
 const MASK = '•••••'

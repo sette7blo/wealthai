@@ -1,4 +1,4 @@
-// The Adviser's floating button, on every page while the Adviser is on.
+// Omaha's floating button, on every page while Omaha is on.
 // Mounted by main.ts only when the server offers it; Settings turning it on
 // or off, and a page asking to open it, arrive as window events.
 import { el, icon } from '../shared/dom.js'
@@ -26,7 +26,7 @@ async function describe(place: Place): Promise<{ label: string, assetKind: strin
 }
 
 export function mountAdviserDock(root: HTMLElement): void {
-  const button = el('button', { type: 'button', class: 'adviser-fab', 'aria-label': 'Ask the Adviser', title: 'Ask the Adviser', hidden: true }, icon(ICONS.compass, 26))
+  const button = el('button', { type: 'button', class: 'adviser-fab', 'aria-label': 'Ask Omaha', title: 'Ask Omaha', hidden: true }, icon(ICONS.shield, 26))
   root.append(button)
   let profile: Profile | null = null
   const apply = (next: Profile): void => {

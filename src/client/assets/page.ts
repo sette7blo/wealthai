@@ -26,13 +26,13 @@ import { openAssetShare } from './share-card.js'
 const RANGES: Array<[string, string, number | null]> = [['1y', '1Y', 366], ['5y', '5Y', 1827], ['all', 'All', null]]
 const SOURCES: Record<string, string> = { yahoo: 'Yahoo Finance', coingecko: 'CoinGecko', manual: 'Priced by hand' }
 
-// How often the Adviser was asked about this asset, opening those talks.
+// How often Omaha was asked about this asset, opening those talks.
 function adviserLine(assetId: number): HTMLElement {
   const holder = el('p', { class: 'asset-adviser' })
   const focus = { kind: 'asset' as const, id: assetId }
   listConversations(focus).then((list) => {
     if (!list.length) return
-    const link = el('button', { type: 'button', class: 'asset-adviser__link', text: `Talked about with the Adviser ${list.length === 1 ? 'once' : `${list.length} times`}` })
+    const link = el('button', { type: 'button', class: 'asset-adviser__link', text: `Talked about with Omaha ${list.length === 1 ? 'once' : `${list.length} times`}` })
     link.addEventListener('click', () => openAdviser({ focus, list: true }))
     holder.append(link)
   }, () => {})

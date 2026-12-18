@@ -1,4 +1,4 @@
-// "Test my thesis" (instruction.md 9.12): the Adviser reads the owner's
+// "Test my thesis" (instruction.md 9.12): Omaha reads the owner's
 // written reason for owning a stock, or for buying a watched one, beside the
 // business, and questions it.
 

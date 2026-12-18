@@ -34,7 +34,7 @@ export interface BreakdownInput {
   holdings: FundHolding[]
 }
 
-// What the Adviser read; nothing is saved until the owner saves it.
+// What Omaha read; nothing is saved until the owner saves it.
 export interface Proposal extends BreakdownInput {
   // The MER the fact sheet prints, in percent; saved on the asset.
   mer: number | null

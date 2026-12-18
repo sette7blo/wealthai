@@ -81,7 +81,7 @@ test('a year read from a report is proposed, checked, saved, used and kept until
     await server.refreshMarketData()
 
     const read = (body, type = 'application/pdf') => fetch(`${base}/api/assets/${aapl.id}/annual-report`, { method: 'POST', headers: { 'content-type': type }, body })
-    assert.equal((await read(makePdf(STATEMENTS))).status, 409) // the Adviser is off
+    assert.equal((await read(makePdf(STATEMENTS))).status, 409) // Omaha is off
     await ok('PATCH', '/api/profile', { adviser: true })
     assert.equal((await read(Buffer.from('a,b'), 'text/csv')).status, 415)
 

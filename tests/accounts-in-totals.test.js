@@ -92,7 +92,7 @@ test('the last account counted cannot be left out', () => withApp({ providers: p
   assert.equal((await ok('PATCH', `/api/accounts/${exchange.id}`, { notes: 'cold storage' })).account.inTotals, false)
 }))
 
-test('the Adviser lists only the accounts in the whole portfolio', () => {
+test('Omaha lists only the accounts in the whole portfolio', () => {
   const account = (name, inTotals) => ({ name, kind: 'broker', currency: 'EUR', costMethod: 'average', archived: false, inTotals, share: inTotals ? 1 : null, holdings: 1 })
   assert.deepEqual(accountsView({ accounts: [account('Broker', true), account('Exchange', false)] }, { amounts: false }).map((row) => row.name), ['Broker'])
 })

@@ -1,4 +1,4 @@
-// The Adviser (instruction.md, Adviser): conversations kept in the database,
+// Omaha (instruction.md, Omaha): conversations kept in the database,
 // and questions answered by a model that reads the portfolio through tools.
 // It writes nothing but its own conversations.
 import { createConversationRepository } from '../db/repositories/conversations.js'
@@ -76,8 +76,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
 
   // Checked before anything is stored or sent.
   function assertReady() {
-    if (!ai) throw httpError('The Adviser is not set up: set AI_ENABLED, AI_API_KEY and AI_TEXT_MODEL', 503)
-    if (!profile().adviser) throw httpError('The Adviser is off; turn it on in Settings', 409)
+    if (!ai) throw httpError('Omaha is not set up: set AI_ENABLED, AI_API_KEY and AI_TEXT_MODEL', 503)
+    if (!profile().adviser) throw httpError('Omaha is off; turn it on in Settings', 409)
   }
 
   // emit(event, data) sends to the owner: 'text' pieces, 'tool' names while
@@ -138,7 +138,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
         }
       }
       answer = answer.trim()
-      if (!answer) throw httpError('The Adviser gave no answer; try asking again', 502)
+      if (!answer) throw httpError('Omaha gave no answer; try asking again', 502)
     } catch (error) {
       repository.removeMessage(questionId)
       // A first question that fails leaves nothing behind.

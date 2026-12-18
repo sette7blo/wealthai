@@ -33,7 +33,7 @@ those boundaries.
   by the pure ledger (ADR 003). Money logic gets a test with worked numbers.
 - Market-data answers are untrusted input; providers get `fetch` injected and
   tests never touch the network.
-- AI (the Adviser, a later version) is optional; every feature works without it.
+- AI (Omaha, a later version) is optional; every feature works without it.
 - The client never receives server secrets.
 
 `npm run arch` enforces the size, naming, boundary and dependency rules.

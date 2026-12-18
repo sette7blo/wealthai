@@ -1,4 +1,4 @@
-// What the Adviser is asked to do with a fact sheet's text: read the split
+// What Omaha is asked to do with a fact sheet's text: read the split
 // and the largest holdings, not judge the fund. The owner checks the result before it is saved.
 export const FACT_SHEET_PROMPT = `You read an ETF or fund fact sheet, or an issuer's holdings spreadsheet (one row a line, cells split by |), and copy out how the fund is split by sector and by country, and its largest holdings. You only read; you give no opinion of the fund.
 

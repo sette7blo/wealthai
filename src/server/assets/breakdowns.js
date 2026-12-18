@@ -1,6 +1,6 @@
 // An ETF or fund's split by sector and country, and its largest holdings:
 // read, saved and cleared by the owner, by hand or from a fact sheet the
-// Adviser read. The allocation spreads the fund's value over the split; What you own >
+// Omaha read. The allocation spreads the fund's value over the split; What you own >
 // Underlying sees through it to the holdings. instruction.md 5.
 import { createBreakdownRepository } from '../db/repositories/breakdowns.js'
 import { isoDate, text } from '../shared/fields.js'

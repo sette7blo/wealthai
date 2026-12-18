@@ -277,7 +277,7 @@ export const MIGRATIONS = [
     name: 'adviser conversations',
     up(db) {
       db.exec(`
-        -- A conversation with the Adviser and what it was opened from: the
+        -- A conversation with Omaha and what it was opened from: the
         -- whole portfolio, an account or an asset (focus_id null for the
         -- portfolio). Deleting the account or asset keeps the conversation.
         CREATE TABLE adviser_conversations (
@@ -289,7 +289,7 @@ export const MIGRATIONS = [
           updated_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         CREATE INDEX adviser_conversations_focus ON adviser_conversations (focus_kind, focus_id);
-        -- The owner's questions and the Adviser's answers, as shown; the
+        -- The owner's questions and Omaha's answers, as shown; the
         -- figures it read are asked for again on each question.
         CREATE TABLE adviser_messages (
           id INTEGER PRIMARY KEY AUTOINCREMENT,

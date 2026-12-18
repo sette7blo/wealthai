@@ -1,5 +1,5 @@
 // A fact sheet read for its split: the owner links to it or uploads it, the
-// server keeps only its text, and the Adviser proposes sector and country
+// server keeps only its text, and Omaha proposes sector and country
 // weights and the largest holdings. Only the text and the fund's name are sent; nothing is saved here.
 // instruction.md 9.13.
 import { documentText } from './document-text.js'
@@ -14,7 +14,7 @@ function parseReply(text) {
     const value = JSON.parse(body)
     if (value && typeof value === 'object') return value
   } catch {}
-  throw httpError('The Adviser did not return a split it could read; try again', 502)
+  throw httpError('Omaha did not return a split it could read; try again', 502)
 }
 
 const rows = (list) => (Array.isArray(list) ? list : [])
@@ -29,8 +29,8 @@ const holdingRows = (list) => (Array.isArray(list) ? list : []).slice(0, 25)
 // cleanWeights(list, dimension): the names the breakdown will store.
 export function createFactSheetService({ ai, model, reasoningEffort, profile, getAsset, isFund, cleanWeights, fetchDocument }) {
   async function propose(assetId, { url = null, file = null, type = '' } = {}) {
-    if (!ai) throw httpError('The Adviser is not set up on this server', 503)
-    if (!profile().adviser) throw httpError('The Adviser is off; turn it on in Settings', 409)
+    if (!ai) throw httpError('Omaha is not set up on this server', 503)
+    if (!profile().adviser) throw httpError('Omaha is off; turn it on in Settings', 409)
     const asset = getAsset(assetId)
     if (!isFund(asset)) throw httpError('Only an ETF or a fund has a fact sheet to read', 400)
     let text

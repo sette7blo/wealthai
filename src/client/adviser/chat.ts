@@ -30,7 +30,7 @@ const elapsed = (ms: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-// Dots, what the Adviser is reading, and the time so far.
+// Dots, what Omaha is reading, and the time so far.
 function waiting(): { element: HTMLElement, label: (text: string) => void, stop: () => void } {
   const text = el('span', { text: THINKING })
   const time = el('span', { class: 'adviser-waiting__time', 'aria-hidden': 'true', text: '0:00' })
@@ -96,7 +96,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
       // The server removed a conversation whose first question failed.
       if (first && !options.conversationId) conversationId = null
       input.value = question
-      status.textContent = error instanceof Error ? error.message : 'The Adviser could not answer.'
+      status.textContent = error instanceof Error ? error.message : 'Omaha could not answer.'
     } finally {
       wait.stop()
       send.disabled = false
@@ -105,7 +105,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
     if (!status.textContent) toBottom()
   }
 
-  sheet.show({ title: 'Adviser', body, footer, redraw })
+  sheet.show({ title: 'Omaha', body, footer, redraw })
   if (conversationId !== null) {
     log.append(el('p', { class: 'adviser-muted', text: 'Loading the conversation...' }))
     getConversation(conversationId).then((conversation) => {

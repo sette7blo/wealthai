@@ -1,6 +1,6 @@
 // A company's annual report read for a fiscal year the market data does not
 // have yet: the owner uploads it, the server keeps only the text of its
-// financial statements, and the Adviser proposes the year's figures. Only
+// financial statements, and Omaha proposes the year's figures. Only
 // that text and the company's name are sent; nothing is saved here.
 // instruction.md 9.10.
 import { pdfPages } from './pdf-text.js'
@@ -60,15 +60,15 @@ function parseReply(text) {
     const value = JSON.parse(body)
     if (value && typeof value === 'object') return value
   } catch {}
-  throw httpError('The Adviser did not return figures it could read; try again', 502)
+  throw httpError('Omaha did not return figures it could read; try again', 502)
 }
 
 // ai: { streamChat } or null; profile(): { adviser }; getAsset(id);
 // companyFigures(id): what the market data holds for the asset, or null.
 export function createReportReader({ ai, model, reasoningEffort, profile, getAsset, companyFigures, today = () => new Date().toISOString().slice(0, 10) }) {
   async function propose(assetId, { file, type = '' }) {
-    if (!ai) throw httpError('The Adviser is not set up on this server', 503)
-    if (!profile().adviser) throw httpError('The Adviser is off; turn it on in Settings', 409)
+    if (!ai) throw httpError('Omaha is not set up on this server', 503)
+    if (!profile().adviser) throw httpError('Omaha is off; turn it on in Settings', 409)
     const asset = getAsset(assetId)
     if (asset.kind !== 'stock') throw httpError('Only a stock has a company report to read', 400)
     const text = reportText(file, type)

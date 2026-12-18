@@ -1,6 +1,6 @@
 // The owner's preferences: the base currency every total is shown in, the
 // benchmark asset the portfolio is compared with, the long view, and whether
-// the Adviser is on and may send amounts. Privacy mode is per device and lives
+// Omaha is on and may send amounts. Privacy mode is per device and lives
 // in the browser.
 import { createSettingsRepository } from '../db/repositories/settings.js'
 import { currencyCode, id } from '../shared/fields.js'
