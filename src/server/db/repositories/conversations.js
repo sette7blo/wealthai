@@ -1,4 +1,4 @@
-// The Adviser's conversations and their messages.
+// Omaha's conversations and their messages.
 const CONVERSATION = `c.id, c.title, c.focus_kind, c.focus_id, c.created_at, c.updated_at,
   (SELECT COUNT(*) FROM adviser_messages m WHERE m.conversation_id = c.id) AS messages`
 

@@ -89,7 +89,7 @@ test('a fact sheet\'s holdings are proposed, saved with the split and seen throu
     // The sector allocation is not changed by holdings.
     assert.deepEqual(allocation.sector.map((slice) => slice.label), ['Not set'])
 
-    // The Adviser sees it too.
+    // Omaha sees it too.
     const view = portfolioView(await ok('GET', '/api/portfolio/summary'), { amounts: false })
     assert.deepEqual(view.underlying.rows[1], { label: 'Apple Inc.', symbol: 'AAPL', kind: 'company', share: 0.08, directShare: 0, through: [{ fund: 'VWCE.DE', share: 0.08 }] })
     assert.deepEqual(view.underlying.fundsSeenThrough, [{ fund: 'VWCE.DE', coveredOfFund: 0.139, holdingsListed: 2 }])

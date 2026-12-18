@@ -77,7 +77,7 @@ are never stored (ADR 002, ADR 003).
 | `portfolio` | holdings, summary, allocation, underlying (read only) | none | `transactions` (the pure ledger) |
 | `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
 | `ai` | the AI provider client (streaming, tool calls) | none | |
-| `adviser` | conversations, the Adviser's tools and their allow-listed views | conversations | |
+| `adviser` | conversations, Omaha's tools and their allow-listed views | conversations | |
 | `fact-sheets` | fetching and reading a fact sheet (PDF or page) into a proposed split and holdings, and a company's annual report into a proposed fiscal year | none | |
 | `backup` | backup and restore of the database file | none | |
 | `auth` | API keys and scopes | api-keys | |
@@ -125,7 +125,7 @@ The client never imports server code, never sees secrets, and reads only
 ## 9. Capabilities
 
 `/api/capabilities` answers `{ marketData: boolean, adviser: boolean }`. Without
-market data the asset picker offers only manual assets; without the Adviser its
+market data the asset picker offers only manual assets; without Omaha its
 settings explain how to set it up and nothing else shows it.
 
 ## 10. Market data

@@ -39,10 +39,10 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 | `v0.1.0` | Accounts, assets (Yahoo, CoinGecko, manual), transactions with average and FIFO cost, CSV import, prices and ECB rates, holdings, realized and unrealized results, fees, dividends, allocation, privacy mode, read-only API keys, backup, per-account currencies, stock country and sector, asset logos | released |
 | `v0.2.0` | Value and return over time (1M, YTD, 1Y, max), time-weighted and money-weighted return, a value chart, per-period realized results and fees, cash per account, five years of prices | released |
 | `v0.3.0` | GICS sector names, suggested dividends and an income calendar with yield and earnings dates, the yearly comparison with the S&P 500 and a long view, the owner's view (business figures, look-through earnings, value estimate, thesis), a watchlist | released |
-| `v0.4.0` | The Adviser: an AI chat over the read-only services that thinks like Buffett, with page focus and kept conversations; test my thesis; ETF sector and country from fact sheets | released |
+| `v0.4.0` | Omaha: an AI chat over the read-only services that thinks like Buffett, with page focus and kept conversations; test my thesis; ETF sector and country from fact sheets | released |
 | `v0.5.0` | The UX pass in Buffett's spirit (Overview, Holdings, asset page, Income, watchlist by earnings yield), the S&P 500 with dividends as benchmark, accounts in totals, cash conversion, dividends by what was received, a fund's MER, the chart share image | released |
 | `v0.6.0` | Why you own it as text, a share card of an asset, yearly figures from Yahoo for every TSX listing, earnings without one-time items, ADR dividends and share count from the home listing, the watchlist checklist of seven tests | released |
-| `v0.7.0` | The checklist's eighth test, return on assets, with banks and insurers judged apart; the checklist first on an asset's page with the figure behind each test; the checklist on a share card; the Adviser reads it | released |
+| `v0.7.0` | The checklist's eighth test, return on assets, with banks and insurers judged apart; the checklist first on an asset's page with the figure behind each test; the checklist on a share card; Omaha reads it | released |
 | `v0.8.0` | Generated reports (PDF or share card), a yearly letter to the owner, asset news, price and allocation alerts | next |
 | later | SEC EDGAR history with an optional contact email | waiting |
 

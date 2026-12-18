@@ -1,4 +1,4 @@
-// The Adviser's sheet: a start screen with starter questions, a chat, and the
+// Omaha's sheet: a start screen with starter questions, a chat, and the
 // earlier conversations. Screens stack, so Back returns to the one before.
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
@@ -31,7 +31,7 @@ export interface AdviserSheet {
 }
 
 export function adviserAvatar(size: 'small' | 'large' = 'small'): HTMLElement {
-  return el('span', { class: `adviser-avatar${size === 'large' ? ' adviser-avatar--large' : ''}`, 'aria-hidden': 'true' }, icon(ICONS.compass, size === 'large' ? 30 : 17))
+  return el('span', { class: `adviser-avatar${size === 'large' ? ' adviser-avatar--large' : ''}`, 'aria-hidden': 'true' }, icon(ICONS.shield, size === 'large' ? 30 : 17))
 }
 
 export interface OpenOptions {
@@ -49,10 +49,10 @@ export function openAdviserSheet(options: OpenOptions): void {
   const stop = new AbortController()
   const back = el('button', { type: 'button', class: 'icon-button adviser-sheet__back', 'aria-label': 'Back' }, icon(ICONS.back, 18))
   const title = el('h2')
-  const close = el('button', { type: 'button', class: 'icon-button', 'aria-label': 'Close the Adviser' }, icon(ICONS.close, 18))
+  const close = el('button', { type: 'button', class: 'icon-button', 'aria-label': 'Close Omaha' }, icon(ICONS.close, 18))
   const content = el('div', { class: 'sheet-content adviser-sheet__content' })
   const footer = el('footer', { class: 'sheet-footer adviser-sheet__footer' })
-  const dialog = el('dialog', { class: 'sheet adviser-sheet', 'aria-label': 'Adviser' },
+  const dialog = el('dialog', { class: 'sheet adviser-sheet', 'aria-label': 'Omaha' },
     el('header', { class: 'sheet-heading' }, back, title, close), content, footer)
 
   const stack: Screen[] = []
@@ -104,7 +104,7 @@ export function openAdviserSheet(options: OpenOptions): void {
   else if (options.thesis) showChat(sheet, { question: THESIS_QUESTION, mode: 'thesis' })
 }
 
-// The greeting, what the Adviser is looking at, three questions that fit the
+// The greeting, what Omaha is looking at, three questions that fit the
 // page, and the way to earlier conversations.
 function showStart(sheet: AdviserSheet): void {
   const earlier = el('button', { type: 'button', class: 'adviser-link', hidden: true })
@@ -128,12 +128,12 @@ function showStart(sheet: AdviserSheet): void {
     el('div', { class: 'adviser-starters' }, ...starters),
     earlier)
   const { form } = questionForm(sheet, ask)
-  sheet.show({ title: 'Adviser', body, footer: form })
+  sheet.show({ title: 'Omaha', body, footer: form })
 }
 
 // The question box, shared by the start screen and the chat.
 export function questionForm(sheet: AdviserSheet, onAsk: (question: string) => void): { form: HTMLElement, input: HTMLTextAreaElement, send: HTMLButtonElement } {
-  const input = el('textarea', { rows: 2, maxlength: 4000, 'aria-label': 'Your question', placeholder: sheet.label ? `Ask about ${sheet.label}...` : 'Ask the Adviser...' })
+  const input = el('textarea', { rows: 2, maxlength: 4000, 'aria-label': 'Your question', placeholder: sheet.label ? `Ask about ${sheet.label}...` : 'Ask Omaha...' })
   const send = el('button', { type: 'submit', class: 'button button--primary adviser-send', 'aria-label': 'Send' }, icon(ICONS.send, 18))
   const form = el('form', { class: 'adviser-form' }, input, send)
   form.addEventListener('submit', (event) => {

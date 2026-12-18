@@ -24,7 +24,7 @@ Wealthai tracks; it does not advise, trade or connect to a broker account.
   set by hand, and a missing price is shown as missing, never as zero.
 - Privacy: only symbols, ISINs and company websites are sent to price, profile
   and logo sources. Privacy mode hides amounts
-  on screen. The optional Adviser (9.12) sends ratios, not amounts, unless
+  on screen. Omaha, the optional AI adviser (9.12), sends ratios, not amounts, unless
   the owner allows it.
 - No login. Meant for a home network or behind the owner's reverse proxy.
 
@@ -55,7 +55,7 @@ bank, a pension, or other.
   left out drops out of everything shown for all accounts: value, returns,
   history, results, income, look-through, Activity (`GET /api/transactions`
   without an account), each asset's page (position, accounts, transactions,
-  dividends), the watchlist and the Adviser. It is still reported in full when
+  dividends), the watchlist and Omaha. It is still reported in full when
   chosen alone, and the account list keeps it with no share of the whole
   (`share` null). At least one account stays counted (409). Settings ticks each
   account in its list.
@@ -497,13 +497,13 @@ guide's two stages and each test:
   negative when the price is above it.
 - A fiscal year the market data does not have yet (a company reports weeks
   before Yahoo has the year) can be read from the company's annual report or
-  year-end statements, with the Adviser on: `POST /api/assets/:id/annual-report`
+  year-end statements, with Omaha on: `POST /api/assets/:id/annual-report`
   takes the PDF (25 MB at most; one locked only against editing opens, one
   needing a password is refused) and keeps the text of its financial
   statements: the pages that open with a statement's heading (income,
   financial position or balance sheet, cash flows, comprehensive income) and
   the page after each, or all the text when fewer than two do. That text and
-  the company's name, never the owner's amounts, go to the Adviser, which
+  the company's name, never the owner's amounts, go to Omaha, which
   copies the latest fiscal year's figures as printed with their unit and
   currency; the server scales them to full units, makes capital spending
   negative and depreciation, interest and debt positive, and works out
@@ -515,7 +515,7 @@ guide's two stages and each test:
   currency of the figures already kept, and not a year the market data has
   (one ending within a month of it). It is kept with source `report`, counts
   like a fetched year everywhere (years table, checklist, per-share figures,
-  look-through, the Adviser's `reportYears`), replaces a report year with
+  look-through, Omaha's `reportYears`), replaces a report year with
   the same end, and gives way when the source has that year (6).
   `DELETE /api/assets/:id/report-years/:periodEnd` removes one.
 - `GET /api/portfolio/assets/:id/owner` gives the figures (`reportYears`
@@ -586,16 +586,16 @@ income calendar (9.8) shows a watched asset's coming ex-dates, pay dates and
 earnings dates, marked as watched, without amounts and outside every total,
 when the whole portfolio is shown.
 
-### 9.12 Adviser
+### 9.12 Omaha
 
-An optional chat with an AI model (any OpenAI-compatible endpoint; xAI by
-default) that reads the portfolio through tools and answers as an owner of
-businesses would think, after Warren Buffett: years before days, earnings,
-return on equity, debt and owner earnings, a margin of safety below the
-owner's own value, the circle of competence, low costs, and an S&P 500 index
-fund as the honest yardstick. It explains, compares, asks and flags; it never
-predicts prices, scores, or tells the owner to buy, sell or hold, and it
-records nothing.
+Omaha, named for Warren Buffett's home town, is an optional chat with an AI
+model (any OpenAI-compatible endpoint; xAI by default) that reads the
+portfolio through tools and answers as an owner of businesses would think,
+after Warren Buffett: years before days, earnings, return on equity, debt
+and owner earnings, a margin of safety below the owner's own value, the
+circle of competence, low costs, and an S&P 500 index fund as the honest
+yardstick. It explains, compares, asks and flags; it never predicts prices,
+scores, or tells the owner to buy, sell or hold, and it records nothing.
 
 - Off until the server is configured and Settings turns it on.
 - Tools: portfolio (holdings, weights, allocation, cash share, warnings),
@@ -605,16 +605,16 @@ records nothing.
   look-through earnings, income (yields and coming dates), watchlist (in
   the checklist's order, each with its checklist), transactions (with
   trades per year and fee rates), assets. The checklist is the owner's
-  tally of facts: the Adviser names which tests pass and fail with their
+  tally of facts: Omaha names which tests pass and fail with their
   figures, never presents the count as its own rating, and says no test
   judges whether an advantage lasts.
 - Ratios only by default: weights, returns, yields and ratios instead of
-  amounts (`docs/security.md`, Adviser). "Amounts too" sends values, costs,
+  amounts (`docs/security.md`, Omaha). "Amounts too" sends values, costs,
   units, cash, money received and paid, and transaction notes.
 - A missing figure is said to be missing, never guessed.
 - Test my thesis: on a stock with a written reason for owning it (or, not
-  held, for buying it, which the Adviser treats as a candidate), the
-  question is sent with `mode: "thesis"`. The Adviser gets the business
+  held, for buying it, which Omaha treats as a candidate), the
+  question is sent with `mode: "thesis"`. Omaha gets the business
   (the `business` view) with the question, and answers in order: the thesis
   in one sentence; the figures for it and against it, each with its year; at
   most five questions (circle of competence, what would prove it wrong, and
@@ -657,7 +657,7 @@ or uploads the file (10 MB at most) on the fund's page,
 its text (its own PDF and spreadsheet readers: no dependency, no images,
 nothing run; a spreadsheet's first sheet only, its cells one row a line,
 day counts in a date column written as dates), and the
-Adviser returns sector weights in the 11 GICS names (anything else is
+Omaha returns sector weights in the 11 GICS names (anything else is
 "Other"), country weights, the largest holdings (up to 25, from the holdings
 table, with a ticker only when the text gives one; a fund built on one company,
 such as a covered-call fund, is named by that company), the date they are as
@@ -667,14 +667,14 @@ of, and a note on anything uncertain. A fact sheet about another fund is refused
   list that does not add up to 100% within a point is flagged; the owner
   saves with `PUT /api/assets/:id/breakdown` (`{ asOf, source, sectors,
   countries, holdings }`, rows of `{ name, weight }`, holdings with
-  `symbol` too). The same table can be typed by hand with the Adviser off.
+  `symbol` too). The same table can be typed by hand with Omaha off.
   Any one of the three lists is enough. `DELETE` clears all of it.
 - Names are kept one way: sectors as their GICS name ("Tech" is Information
   Technology), countries as one name ("USA" is United States); holdings keep
   the fact sheet's order and spelling, the same name twice is one row, at most
   25. A list over 101% is refused.
 - The split shows its as-of date and source; older than a year it is marked.
-- Needs the Adviser set up and on (9.12). Only the fact sheet's text and the
+- Needs Omaha set up and on (9.12). Only the fact sheet's text and the
   fund's name and symbol are sent, never the owner's amounts or holdings.
 - TMX's split has no holdings: TMX lists the funds a fund holds (VFV holds
   VOO) and can name the wrong company for a ticker.
@@ -703,7 +703,7 @@ has holdings):
   add up to the whole portfolio.
 - `coverage` gives each fund seen through and the part of it its holdings
   make up, so a top 10 is never read as the whole fund.
-- The Adviser's portfolio view carries it.
+- Omaha's portfolio view carries it.
 
 API: `GET /api/adviser/conversations` (optional `?focus=asset&id=4`),
 `POST` to start one (`{ focus: { kind, id } }`), `GET`/`DELETE` one by id,
@@ -830,10 +830,10 @@ a grey dash for unknown), and the
 figure it used or why it is unknown, beside the test or, on a phone, under
 it; then the years, a year read from the company's report marked "report"
 under it and named below the table with Remove fiscal year, the per-share
-figures, the earnings owned; with the Adviser on, Read an annual report
+figures, the earnings owned; with Omaha on, Read an annual report
 uploads one and opens the year read in a sheet, amounts in millions of the
 report's currency, grouped as the statements are, each editable or left
-blank, with the Adviser's note, figures worked out marked, and why it
+blank, with Omaha's note, figures worked out marked, and why it
 cannot be saved when it cannot, until Save the year), for an ETF or fund what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
 all with a hover readout, where prices come from and Set a price, and for
@@ -894,7 +894,7 @@ effect as two share bars with their tables, and the largest holdings with
 the part of the fund they make up. The owner's shows its as-of date
 and source (marked when older than a year), with Edit and Clear (back to
 TMX's, if there is one). TMX's shows the day it was fetched, with Edit (to
-correct it as the owner's own). With the Adviser on, a link field and an
+correct it as the owner's own). With Omaha on, a link field and an
 Upload a file button (PDF, .xlsx or CSV) read a fact sheet or holdings file
 into the editor. Without a usable split
 it says the fund counts as Not set, and why TMX's is not used.
@@ -924,7 +924,7 @@ edit, archive or delete one.
 Accounts, base currency, the benchmark (what it is now; the S&P 500 with
 dividends in one tap, another asset from the picker, or none), the Overview's
 layout (long view or chart first), prices and rates (last run, errors,
-refresh now), the Adviser (on or off, ratios only or amounts too, with what
+refresh now), Omaha (on or off, ratios only or amounts too, with what
 each sends), on this device (theme and hidden amounts, kept in the browser),
 API keys (read only or full access), backup and restore, about. Choices here
 are chips (10), each with its note right under it.
@@ -981,9 +981,9 @@ a value. No
 day change: a watched price's daily move is noise. Add opens the asset
 picker; a row opens the asset. Empty, it explains the idea.
 
-### 10.10 Adviser dock
+### 10.10 Omaha dock
 
-When the Adviser is on (9.12), a round button sits above the tab bar on a
+When Omaha is on (9.12), a round button sits above the tab bar on a
 phone (it slides away while scrolling down) and in the corner on a desktop.
 It opens a sheet with a greeting, what it is looking at, and three questions
 that fit the page; the question box is always there.
@@ -996,9 +996,9 @@ that fit the page; the question box is always there.
   Closing the sheet stops the question; a question that fails is not kept.
 - Earlier conversations: listed newest first with their focus and date, to
   open and carry on or delete, one or all, with a second tap to confirm.
-- An asset's page says "Talked about with the Adviser N times" when it has
+- An asset's page says "Talked about with Omaha N times" when it has
   conversations, and opens them.
-- On a stock's page, "Test it with the Adviser" beside Why I own it starts a
+- On a stock's page, "Test it with Omaha" beside Why I own it starts a
   thesis test on the saved reason; with none saved, or unsaved changes, it
   asks to save first.
 - Privacy mode hides amounts in the answers as on the page.
@@ -1010,5 +1010,5 @@ HEAD, and may not download a backup; anything else answers 403. An `admin` key m
 
 ## 12. Later versions
 
-The order is in `ROADMAP.md`: the Adviser's dock, thesis test and ETF fact
+The order is in `ROADMAP.md`: Omaha's dock, thesis test and ETF fact
 sheets, then news, reports with a yearly letter, and alerts.

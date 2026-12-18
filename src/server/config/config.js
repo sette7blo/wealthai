@@ -39,7 +39,7 @@ export function loadConfig(env = process.env) {
       coingeckoApiKey: env.COINGECKO_API_KEY || ''
     },
 
-    // The Adviser: any OpenAI-compatible chat endpoint with tool calls; off
+    // Omaha: any OpenAI-compatible chat endpoint with tool calls; off
     // unless switched on here and in Settings (docs/configuration.md).
     ai: {
       enabled: parseBoolean(env.AI_ENABLED, false),

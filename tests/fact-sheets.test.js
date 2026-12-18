@@ -144,7 +144,7 @@ test('a fact sheet becomes a proposed split; only its text is sent; saving is th
     await server.refreshMarketData()
 
     const url = `/api/assets/${etf.id}/fact-sheet`
-    assert.equal((await api('POST', url, { url: 'https://issuer.example/vwce.pdf' })).status, 409) // the Adviser is off
+    assert.equal((await api('POST', url, { url: 'https://issuer.example/vwce.pdf' })).status, 409) // Omaha is off
     await ok('PATCH', '/api/profile', { adviser: true })
     assert.equal((await api('POST', `/api/assets/${stock.id}/fact-sheet`, { url: 'https://issuer.example/x.pdf' })).status, 400)
 

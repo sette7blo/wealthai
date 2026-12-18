@@ -28,7 +28,7 @@ test('starter questions fit the page, at most three, and never ask what to buy o
   }
   assert.match(starterQuestions('asset', 'MFC.TO', 'stock')[0], /MFC\.TO earn on its equity/)
   assert.match(starterQuestions('overview', 'TFSA')[1], /TFSA/)
-  assert.equal(sees(false), 'The Adviser sees weights and ratios, not your amounts.')
+  assert.equal(sees(false), 'Omaha sees weights and ratios, not your amounts.')
   assert.equal(readingLabel('business'), 'Reading the business')
   assert.equal(readingLabel('anything'), 'Thinking it over')
 })

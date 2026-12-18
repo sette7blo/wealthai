@@ -1,4 +1,4 @@
-// What the Adviser is asked to do with a company's annual report: copy one
+// What Omaha is asked to do with a company's annual report: copy one
 // fiscal year's figures from its financial statements, not judge the
 // company. The owner checks every figure before it is saved.
 export const REPORT_PROMPT = `You read a company's annual report, year-end financial statements or year-end results release, and copy out the figures of its latest full fiscal year. You only read; you give no opinion of the company.

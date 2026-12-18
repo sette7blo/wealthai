@@ -1,4 +1,4 @@
-// The Adviser's conversations (instruction.md 9.12). Shared, so a page can
+// Omaha's conversations (instruction.md 9.12). Shared, so a page can
 // count an asset's conversations and open the dock without importing it.
 import { ApiError, request } from './http.js'
 
@@ -27,7 +27,7 @@ export interface AdviserMessage {
 
 // Asks the dock to open, on a conversation or on the list for a focus.
 export const OPEN_EVENT = 'wealthai:adviser-open'
-// Sent by Settings when the Adviser is turned on or off.
+// Sent by Settings when Omaha is turned on or off.
 export const PROFILE_EVENT = 'wealthai:adviser-profile'
 
 export interface OpenRequest {
@@ -125,7 +125,7 @@ export async function askAdviser(conversationId: number, content: string, handle
       if (event === 'text' && typeof body.text === 'string') handlers.onText(body.text)
       else if (event === 'tool' && typeof body.name === 'string') handlers.onTool(body.name)
       else if (event === 'done' && body.message) return body.message
-      else if (event === 'error') throw new ApiError(body.error || 'The Adviser could not answer.', 502)
+      else if (event === 'error') throw new ApiError(body.error || 'Omaha could not answer.', 502)
     }
   }
   throw new ApiError('The answer was cut off. Try asking again.', 502)

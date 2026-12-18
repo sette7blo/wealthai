@@ -56,7 +56,7 @@ async function ask(base, id, content) {
   return { status: response.status, type: response.headers.get('content-type'), text: await response.text() }
 }
 
-test('the Adviser is off without its configuration and until Settings turns it on', () => {
+test('Omaha is off without its configuration and until Settings turns it on', () => {
   return withApp({ providers: providers(), aiFetch: scriptedAi([]) }, async ({ ok, api, base }) => {
     assert.equal((await ok('GET', '/api/capabilities')).adviser, false)
     const { conversation } = await ok('POST', '/api/adviser/conversations', {})

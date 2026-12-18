@@ -1,6 +1,6 @@
 // An ETF or fund's split by sector and country and its largest holdings, on
 // its page. The owner reads them from the issuer's fact sheet with the
-// Adviser (a link or a file) or types them; nothing is saved until Save. The
+// Omaha (a link or a file) or types them; nothing is saved until Save. The
 // allocation spreads the fund's value over the split. instruction.md 9.13.
 import { el } from '../shared/dom.js'
 import { iconButton } from '../shared/page-chrome.js'
@@ -115,7 +115,7 @@ function showEditor(state: SectionState, draft: BreakdownInput & { mer?: number 
     el('div', { class: 'row' }, save, cancel, status))
 }
 
-// Link or file (PDF, spreadsheet); the Adviser's proposal opens in the editor.
+// Link or file (PDF, spreadsheet); Omaha's proposal opens in the editor.
 function reader(state: SectionState): HTMLElement {
   const link = el('input', { class: 'input', type: 'url', placeholder: 'https://... the fact sheet, holdings file or page', 'aria-label': 'Fact sheet link' })
   const read = el('button', { type: 'button', class: 'button button--small button--primary', text: 'Read' })
@@ -125,7 +125,7 @@ function reader(state: SectionState): HTMLElement {
   const busy = (on: boolean): void => {
     read.disabled = on
     upload.disabled = on
-    status.textContent = on ? 'The Adviser is reading the fact sheet. This takes up to a minute.' : status.textContent
+    status.textContent = on ? 'Omaha is reading the fact sheet. This takes up to a minute.' : status.textContent
   }
   const run = async (ask: () => Promise<Proposal>): Promise<void> => {
     busy(true)
@@ -160,7 +160,7 @@ function reader(state: SectionState): HTMLElement {
       el('span', { class: 'owner-inline split-link' }, link, read)),
     el('div', { class: 'row' }, upload, file),
     status,
-    el('p', { class: 'field-hint', text: 'Only the fact sheet\'s text is sent to the Adviser, never your amounts. A PDF, .xlsx or CSV can be up to 10 MB.' }))
+    el('p', { class: 'field-hint', text: 'Only the fact sheet\'s text is sent to Omaha, never your amounts. A PDF, .xlsx or CSV can be up to 10 MB.' }))
 }
 
 const UNUSED: Record<string, string> = {
@@ -251,7 +251,7 @@ function showSaved(state: SectionState): void {
     el('div', { class: 'row' }, edit, clear))
 }
 
-// adviser: the Adviser is set up and on, so a fact sheet can be read.
+// adviser: Omaha is set up and on, so a fact sheet can be read.
 export function factSheetSection(asset: Asset, options: { adviser: boolean, onMer: () => void }): HTMLElement {
   const holder = el('div', { class: 'split-body' })
   const section = el('section', { class: 'panel split' },
