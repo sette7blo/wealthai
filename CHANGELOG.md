@@ -11,9 +11,11 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.8.0] - 2026-12-19
+
 ### Added
 
-- A stock's page can read a fiscal year from the company's annual report (PDF, up to 25 MB) when Yahoo Finance does not have it yet: the Adviser copies the year's figures from the financial statements, you check and correct each one, and the saved year counts at once in the years table, the checklist, per-share figures and the Adviser's answers, marked as from the report until the market data has that year. Only the statements' text is sent. PDFs locked only against editing, as many company reports are, can now be read here and as fund fact sheets.
+- A stock's page can read a fiscal year from the company's annual report (PDF, up to 25 MB) when Yahoo Finance does not have it yet: Omaha copies the year's figures from the financial statements, you check and correct each one, and the saved year counts at once in the years table, the checklist, per-share figures and the Adviser's answers, marked as from the report until the market data has that year. Only the statements' text is sent. PDFs locked only against editing, as many company reports are, can now be read here and as fund fact sheets.
 - Income: a Results view beside Dividends lists the coming earnings dates of every stock you hold or watch, by month, marked held or watched and estimated, and says which have no date yet and why (not announced, or no source for over-the-counter listings).
 - Holdings: the Companies view of How it's spread can show every company, not only the first ten (Show all, Show fewer).
 - A fund's split can be read from the issuer's holdings spreadsheet (.xlsx or CSV), linked or uploaded, as well as from a PDF or web page: Harvest's monthly HHIS.xlsx gives all 20 holdings with their sectors, where the yearly fact sheet gave a top 10.
@@ -222,7 +224,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.8.0...HEAD
+[v0.8.0]: https://github.com/sette7blo/wealthai/compare/v0.7.0...v0.8.0
 [v0.7.0]: https://github.com/sette7blo/wealthai/compare/v0.6.0...v0.7.0
 [v0.6.0]: https://github.com/sette7blo/wealthai/compare/v0.5.3...v0.6.0
 [v0.5.3]: https://github.com/sette7blo/wealthai/compare/v0.5.2...v0.5.3
