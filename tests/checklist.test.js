@@ -69,8 +69,8 @@ test('every year must reach 15%: the lowest year is the figure, with the average
   // One year is not enough; without years (TMX), today's return.
   assert.equal(results(checklist(businessYears([year('2025-12-31')]), {}, 0.04)).returnOnEquity, null)
   assert.equal(results(checklist([], { returnOnEquity: 0.2 }, 0.04)).returnOnEquity, true)
-  // Owing more than it owns fails.
-  assert.deepEqual(byKey(checklist(businessYears([year('2025-12-31', { equity: -5 })]), {}, 0.04)).returnOnEquity, { passed: false, value: null, owing: true })
+  // Over equity at or below zero, a return means nothing: not judged.
+  assert.deepEqual(byKey(checklist(businessYears([year('2025-12-31', { equity: -5 })]), {}, 0.04)).returnOnEquity, { passed: null, value: null, owing: true, reason: 'equity' })
 })
 
 test('debt: below 0.5 passes, up to 1.5 with interest covered 4 times, above fails', () => {
@@ -81,12 +81,30 @@ test('debt: below 0.5 passes, up to 1.5 with interest covered 4 times, above fai
   assert.equal(debt(1.0, 3.9).passed, false)
   assert.deepEqual(debt(1.0, null), { key: 'debt', passed: null, value: 1, cover: null, reason: 'figures' })
   assert.equal(debt(1.6, 50).passed, false)
-  // Without years, today's ratio; a bank or insurer is not judged; owing fails.
+  // Without years, today's ratio; a bank or insurer is not judged; equity
+  // at or below zero leaves interest cover alone to judge.
   assert.equal(results(checklist([], { debtToEquity: 0.3 }, 0.04)).debt, true)
   assert.equal(results(checklist([], { debtToEquity: 1 }, 0.04)).debt, null)
   const bank = checklist(businessYears([year('2025-12-31', { debt: 5000 }), year('2024-12-31', { debt: 5000 })]), {}, 0.04, 'Financials')
   assert.deepEqual(all(bank).filter((t) => ['debt', 'returnOnCapital'].includes(t.key)), [{ key: 'returnOnCapital', passed: null, reason: 'financial' }, { key: 'debt', passed: null, reason: 'financial' }])
-  assert.deepEqual(checklist(businessYears([year('2025-12-31', { equity: -5 })]), {}, 0.04).stages[0].tests.find((t) => t.key === 'debt'), { key: 'debt', passed: false, value: null, owing: true })
+  const owingDebt = (cover) => checklist(businessYears([year('2025-12-31', { equity: -5, debt: 2000, ebit: cover === null ? 300 : cover * 10, interest: cover === null ? null : 10 })]), {}, 0.04).stages[0].tests.find((t) => t.key === 'debt')
+  assert.deepEqual(owingDebt(6), { key: 'debt', passed: true, value: null, cover: 6, owing: true })
+  assert.deepEqual(owingDebt(3), { key: 'debt', passed: false, value: null, cover: 3, owing: true })
+  assert.deepEqual(owingDebt(null), { key: 'debt', passed: null, value: null, cover: null, owing: true, reason: 'figures' })
+})
+
+test('equity shrunk below zero by buybacks is not a failure: invested capital and interest cover judge', () => {
+  // Home Depot-like: profitable, debt-funded buybacks, equity below zero.
+  const buyer = (equity, netIncome = 200) => businessYears([
+    year('2025-12-31', { equity, debt: 1500, netIncome, ebit: 320, interest: 40, pretax: 280, tax: 60 }),
+    year('2024-12-31', { equity, debt: 1400, netIncome, ebit: 300, interest: 40, pretax: 260, tax: 55 }),
+    year('2023-12-31', { equity: 100, debt: 1300, netIncome, ebit: 290, interest: 35, pretax: 255, tax: 55 })])
+  const list = checklist(buyer(-50), { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.3)
+  assert.deepEqual(results(list), { returnOnEquity: null, returnOnCapital: true, debt: true, profitable: true, earningsYield: true, ownerEarningsYield: true, belowValue: true })
+  assert.deepEqual(stages(list), { business: true, price: true })
+  assert.equal(stagesPassed(list), 2)
+  // The same company losing money still fails.
+  assert.equal(stages(checklist(buyer(-50, -20), { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.3)).business, false)
 })
 
 test('one-time items and missing figures are judged as the tests say', () => {
@@ -96,7 +114,9 @@ test('one-time items and missing figures are judged as the tests say', () => {
     { periodEnd: '2024-10-31', figures: { revenue: 3300, netIncome: -114, normalizedIncome: -120, equity: -889 } }
   ])
   assert.deepEqual(results(checklist(owing, { earningsYield: -1.4, ownerEarningsYield: 0.86 }, 0.042)),
-    { earningsYield: false, ownerEarningsYield: true, belowValue: null, debt: false, returnOnEquity: false, returnOnCapital: null, profitable: false })
+    { earningsYield: false, ownerEarningsYield: true, belowValue: null, debt: null, returnOnEquity: null, returnOnCapital: null, profitable: false })
+  // Equity lost to losses still fails the business, through the losses.
+  assert.equal(stages(checklist(owing, { earningsYield: -1.4, ownerEarningsYield: 0.86 }, 0.042)).business, false)
   // No bond yield: the yields are unknown, and say why.
   const unknown = checklist(owing, { earningsYield: 0.1, ownerEarningsYield: 0.1 }, null)
   assert.deepEqual(all(unknown).find((t) => t.key === 'earningsYield'), { key: 'earningsYield', passed: null, value: 0.1, against: null, reason: 'bond' })

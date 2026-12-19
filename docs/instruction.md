@@ -538,20 +538,24 @@ unknown (`null`), with what it measured (`value`; `against` the bond yield,
 `owing` for equity below zero) and, when unknown, why (`reason`: `bond`,
 `financial`, `figures` or `value`). A stage passes when every test in it
 passes, fails when any fails, and is unknown otherwise; a test not judged
-for a bank or insurer is left out of its stage.
+(for a bank or insurer, or return on equity over equity not above zero) is
+left out of its stage.
 
 The business (`business`):
 
 1. Return on equity of 15% or more in every year shown (at least two; the
-   figure is the lowest year, with the average); a year with equity not
-   above zero fails it.
+   figure is the lowest year, with the average). A year with equity not
+   above zero, usually from buybacks, makes it not judged (`reason`
+   `equity`, `owing`): a return over such equity means nothing, and test 2
+   and test 4 judge the business, so equity lost to losses still fails.
 2. Return on invested capital of 15% or more in every year shown (at least
    two): operating earnings less tax over debt plus equity, so a return on
    equity built on debt, or on buybacks shrinking equity, fails here.
 3. Debt it can carry, in the last year: debt to equity below 0.5 passes;
    from 0.5 to 1.5 it passes when operating earnings cover interest 4 times
-   or more, and is unknown without the cover; above 1.5 fails; equity not
-   above zero fails.
+   or more, and is unknown without the cover; above 1.5 fails. With equity
+   not above zero in the last year, it is judged on the cover alone (4
+   times or more passes; `owing`, with the `cover`).
 4. Profitable every year shown (at least two).
 
 The price (`price`):

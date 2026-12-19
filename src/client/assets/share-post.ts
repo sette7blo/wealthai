@@ -30,9 +30,9 @@ const times = (value: number): string => `${value.toFixed(2)}x`
 
 // A test's figure as short as the card's panel needs it: the lowest year
 // for a yearly return, the bond yield beside a yield, or why it is unknown.
-const CARD_UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = { bond: 'no Treasury yield', financial: 'not for financials', figures: 'no figures', value: 'no value set' }
+const CARD_UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = { bond: 'no Treasury yield', equity: 'equity below zero', financial: 'not for financials', figures: 'no figures', value: 'no value set' }
 export function cardFigure(test: CheckTest): string {
-  if (test.owing) return 'equity below zero'
+  if (test.owing) return test.key === 'debt' && test.cover !== null && test.cover !== undefined ? `equity < 0, cover ${test.cover.toFixed(1)}x` : 'equity below zero'
   const value = test.value ?? null
   if (value === null) return CARD_UNKNOWN[test.reason ?? 'figures']
   switch (test.key) {
