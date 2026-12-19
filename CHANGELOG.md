@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+
+- A company whose equity fell to zero or below, usually from buying back its own shares, no longer fails the checklist for it: return on equity is not judged (shown as "Not meaningful"), return on invested capital and "profitable every year" judge the business, and debt is judged on interest cover alone. Equity lost to losses still fails.
+
 ## [v0.8.0] - 2026-12-19
 
 ### Added

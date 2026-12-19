@@ -29,10 +29,11 @@ export function byYield(rows: WatchRow[]): WatchRow[] {
 
 // Each stage summed up in one box: a green check when every test passes,
 // an X when every test fails, a dash when some pass and some do not or
-// are unknown (a test not judged for a bank or insurer left out). Hover a
+// are unknown (a test not judged, for a bank or insurer or over equity at
+// or below zero, left out). Hover a
 // box for each test and its figure.
 export function stageMark(tests: CheckTest[]): boolean | null {
-  const judged = tests.filter((test) => test.reason !== 'financial').map((test) => test.passed)
+  const judged = tests.filter((test) => test.reason !== 'financial' && test.reason !== 'equity').map((test) => test.passed)
   if (!judged.length) return null
   return judged.every((passed) => passed === true) ? true : judged.every((passed) => passed === false) ? false : null
 }

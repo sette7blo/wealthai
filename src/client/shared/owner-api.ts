@@ -123,7 +123,7 @@ export interface CheckTest {
   average?: number | null
   cover?: number | null
   owing?: boolean
-  reason?: 'bond' | 'financial' | 'figures' | 'value'
+  reason?: 'bond' | 'equity' | 'financial' | 'figures' | 'value'
 }
 // The guide's funnel: the business, then its price. A stage passes when
 // every test passes, fails when any fails, and is unknown otherwise.

@@ -2,7 +2,8 @@
 // them: a funnel of two stages, the business then its price, each test
 // passed, failed or unknown (null) when the figures it needs are missing. A
 // stage passes when every test passes, fails when any fails, and is unknown
-// otherwise; a test not judged for a bank or insurer is left out of it. The
+// otherwise; a test not judged (a bank or insurer, or return on equity over
+// equity at or below zero) is left out of it. The
 // owner's tests, not a verdict. instruction.md 9.11. Pure.
 // years: businessYears (newest first, income before one-time items);
 // now: currentFigures; bondYield: the 10-year Treasury yield, or null;
@@ -20,6 +21,9 @@ export const RETURN_FLOOR = 0.15
 export const DEBT_IDEAL = 0.5
 export const DEBT_LIMIT = 1.5
 export const COVER = 4
+// A test left out of its stage: not for a bank or insurer, or meaningless
+// over equity at or below zero.
+export const NOT_JUDGED = new Set(['financial', 'equity'])
 
 const known = (value) => Number.isFinite(value)
 const above = (value, floor) => (known(value) && known(floor) ? value > floor : null)
@@ -48,6 +52,9 @@ export function checklist(years, now, bondYield, sector = null, margin = null) {
   // Without years (TMX's current figures only), today's ratios.
   const debtNow = latest ? latest.debtToEquity : now?.debtToEquity
   const cover = latest?.interestCover ?? null
+  // Equity at or below zero after buybacks says nothing of the business:
+  // debt is judged on interest cover alone (instruction.md 9.11).
+  const coverOnly = () => ({ passed: known(cover) ? cover >= COVER : null, value: null, cover: known(cover) ? cover : null, owing: true, ...(known(cover) ? {} : { reason: 'figures' }) })
   const debtTest = () => {
     if (!known(debtNow)) return { passed: null, value: null }
     const measured = { value: debtNow, cover: known(cover) ? cover : null }
@@ -58,11 +65,13 @@ export function checklist(years, now, bondYield, sector = null, margin = null) {
   const results = {
     earningsYield: yieldTest(now?.earningsYield),
     ownerEarningsYield: yieldTest(now?.ownerEarningsYield),
-    // Owing more than it owns fails; without equity, debt says nothing.
     debt: financial ? { passed: null, reason: 'financial' }
-      : latest && known(latest.equity) && latest.equity <= 0 ? { passed: false, value: null, owing: true }
+      : latest && known(latest.equity) && latest.equity <= 0 ? coverOnly()
         : debtTest(),
-    returnOnEquity: owing ? { passed: false, value: null, owing: true }
+    // Over equity at or below zero a return means nothing: return on
+    // invested capital and "profitable every year" judge the business, so
+    // equity lost to losses still fails there.
+    returnOnEquity: owing ? { passed: null, value: null, owing: true, reason: 'equity' }
       : returns.length >= 2 ? everyYear(returns)
         : !latest && known(now?.returnOnEquity) ? { passed: now.returnOnEquity >= RETURN_FLOOR, value: now.returnOnEquity }
           : { passed: null, value: null },
@@ -79,7 +88,7 @@ export function checklist(years, now, bondYield, sector = null, margin = null) {
   return {
     stages: STAGES.map(([key, keys]) => {
       const tests = keys.map(test)
-      const judged = tests.filter((entry) => entry.reason !== 'financial').map((entry) => entry.passed)
+      const judged = tests.filter((entry) => !NOT_JUDGED.has(entry.reason)).map((entry) => entry.passed)
       const passed = judged.includes(false) ? false : judged.every((entry) => entry === true) ? true : null
       return { key, passed, tests }
     })

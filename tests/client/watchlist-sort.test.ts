@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { byMargin, byYield, stageMark } from '../../src/client/holdings/watchlist.js'
+import { checkFigure } from '../../src/client/shared/check-box.js'
 import type { CheckTest, WatchRow } from '../../src/client/shared/owner-api.js'
 
 const row = (symbol: string, marginOfSafety: number | null): WatchRow => ({ asset: { symbol }, marginOfSafety } as WatchRow)
@@ -25,4 +26,12 @@ test('a stage sums up as a check when every test passes, an X when every test fa
   // A test not judged for a bank or insurer is left out.
   assert.equal(stageMark([...tests(true, true), { key: 'debt', passed: null, reason: 'financial' }]), true)
   assert.equal(stageMark([{ key: 'debt', passed: null, reason: 'financial' }]), null)
+  // So is return on equity over equity below zero.
+  assert.equal(stageMark([...tests(true, true), { key: 'returnOnEquity', passed: null, owing: true, reason: 'equity' }]), true)
+})
+
+test('equity below zero reads as not meaningful, and debt shows the cover it was judged on', () => {
+  assert.equal(checkFigure({ key: 'returnOnEquity', passed: null, owing: true, reason: 'equity' }), 'Not meaningful: equity below zero')
+  assert.equal(checkFigure({ key: 'debt', passed: true, value: null, cover: 6, owing: true }), 'Equity below zero, interest covered 6.0x')
+  assert.equal(checkFigure({ key: 'debt', passed: null, value: null, cover: null, owing: true, reason: 'figures' }), 'Equity below zero, interest cover unknown')
 })

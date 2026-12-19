@@ -20,6 +20,7 @@ export function checkBox(passed: boolean | null, title?: string): HTMLElement {
 
 const UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = {
   bond: 'Treasury yield not known yet',
+  equity: 'Not meaningful: equity below zero',
   financial: 'Not for banks and insurers',
   figures: 'Not enough figures',
   value: 'Set your value to test it'
@@ -27,7 +28,9 @@ const UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = {
 
 // The figure a test used, or why it is unknown.
 export function checkFigure(test: CheckTest): string {
-  if (test.owing) return 'Equity below zero'
+  // Equity below zero, after buybacks: return on equity means nothing, and
+  // debt is judged on interest cover alone.
+  if (test.owing) return test.key === 'debt' ? (test.cover === null || test.cover === undefined ? 'Equity below zero, interest cover unknown' : `Equity below zero, interest covered ${test.cover.toFixed(1)}x`) : UNKNOWN.equity
   const value = test.value ?? null
   if (value === null) return UNKNOWN[test.reason ?? 'figures']
   switch (test.key) {
