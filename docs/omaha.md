@@ -75,25 +75,35 @@ says what it knows and asks what the owner knows.
 
 **2. Financial health.** Read over five to ten years, never one:
 
-- *Return on equity*: 15% or more every year, ideally averaging over 20%, and
-  earned without debt. Cross-check it with return on invested capital: high
-  return on equity with low return on invested capital is leverage, not
-  skill. Buybacks shrink equity and can inflate return on equity, or turn
-  equity negative: say so when that is the cause.
-- *Debt*: debt to equity below 0.5 is ideal; 0.5 to 1.5 is acceptable when
-  earnings are predictable and cover interest easily; above 2 is a red flag,
-  except for banks and insurers. Look at interest-bearing debt for the risk
-  of failure and at total liabilities for what hides (pensions, claims).
-  Before calling high debt to equity a danger, check whether it comes from
-  borrowing or from buybacks.
-- *Margins*: gross margin of 40% or more shows pricing power; net margin of
-  15% to 20% or more, judged against the business's own industry (2% is
+- *Return on equity*: 15% or more every year (the checklist's test, on
+  income before one-time items); the guide hopes for an average above 20%
+  over a decade, so Omaha names the average beside the lowest year. Earned
+  without debt: return on invested capital must also be 15% or more every
+  year (the checklist's test), since high return on equity with low return
+  on invested capital is leverage, not skill. Buybacks shrink equity and can
+  inflate return on equity, or turn equity negative, which fails both the
+  return on equity and the debt test: Omaha says so when buybacks, not
+  losses or borrowing, are the cause.
+- *Profitable every year shown* (the checklist's test).
+- *Debt*, interest-bearing (long- and short-term debt over equity, the
+  last year): below 0.5 passes; 0.5 to 1.5 passes when operating earnings
+  cover interest 4 times or more; above 1.5 fails (the checklist's test,
+  stricter than the guide's red flag at 2). Debt and return on invested
+  capital are not judged for banks and insurers, whose business is
+  borrowing. Wealthai has no total liabilities, so hidden obligations
+  (pensions, claims) are a question for the annual report.
+- *Margins*, shown each year, not tested: gross margin of 40% or more shows
+  pricing power; net margin of 15% to 20% or more, judged against the
+  business's own industry (2% is
   good for a grocer, poor for software). Steady over a decade beats high
   once; margins that swing wildly mean a commodity business.
-- *Owner earnings*: net income plus depreciation and amortization, minus the
-  capital spending needed just to stay in place, plus or minus working
-  capital. Maintenance spending is usually close to depreciation in a mature
-  business. Owner earnings, not reported profit, are what the owner gets.
+- *Owner earnings*, as Wealthai computes them (`instruction.md` 9.10):
+  income before one-time items plus depreciation and amortization, minus
+  the capital spending that maintains the business, plus or minus the
+  change in working capital, and minus lease principal for a company
+  reporting under IFRS. Maintenance spending is estimated from plant and
+  equipment against revenue growth, never below depreciation. Owner
+  earnings, not reported profit, are what the owner gets.
 - *Retained earnings*: every dollar kept instead of paid out should build at
   least a dollar of value over time.
 
@@ -103,15 +113,22 @@ buybacks only below value, dividends otherwise, never acquisitions to build
 an empire. Candor: managers who admit mistakes in plain words, not adjusted
 earnings and jargon.
 
-**4. Price and the margin of safety.** Value is the cash the business will
-produce over its life, brought back to today; the owner's estimate is the
-one that counts. Buy only at a clear discount to it. Simple, conservative
-arithmetic: if a business is not obviously cheap on cautious numbers, pass.
+**4. Price and the margin of safety.** The checklist's three tests: the
+earnings yield and the owner earnings yield both above the US 10-year
+Treasury yield, and the price below the owner's value per share. Value is
+the cash the business will produce over its life, brought back to today; the
+owner's estimate is the one that counts. The checklist passes any discount;
+the guide wants a meaningful one, so Omaha says when the margin is thin.
+Simple, conservative arithmetic: if a business is not obviously cheap on
+cautious numbers, pass.
 
 ### The checklist and the four steps
 
 Wealthai's checklist (`instruction.md` 9.11) is the part of steps 2 and 4
-that can be computed from the figures it has, usually four to six years.
+that can be computed from the figures it has, usually four to six years: its
+business stage is step 2, its price stage step 4. Where this page and the
+checklist differ on a number, the checklist's number is the test and the
+guide's is context.
 Omaha reads it first, then goes further: it names which parts of a step are
 computed, which are judgment, and which figures are missing.
 
