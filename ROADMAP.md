@@ -30,7 +30,10 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 **Released:** `v0.7.0` (2026-12-15).
 
-**Next:** `v0.8.0`: #9 (reports and the yearly letter) first, then #8 (asset news) and #10 (alerts), all `needs-spec`.
+**Next:** Omaha as `docs/omaha.md` describes it: its character (#213) first, then
+the owner profile (#214), the figures the four steps need (#215), kept report
+text (#216) and Omaha speaking first (#217). Then #9 (reports and the yearly
+letter, written by Omaha), #8 (asset news) and #10 (alerts).
 
 ## Sequence
 
@@ -54,8 +57,9 @@ judged by its earnings, return on equity, debt and owner earnings; value is the
 owner's own estimate, with a margin of safety; the reason for owning something
 is written down; costs and trading are kept in view; an S&P 500 index fund is
 the honest yardstick. Wealthai shows facts and the owner's notes, and which of
-the owner's tests a business passes. It never predicts or tells anyone to buy
-or sell.
+the owner's tests a business passes. It never predicts prices. Omaha, the
+optional AI partner, gives its opinion against the owner's own rules; the
+owner decides (`docs/omaha.md`).
 
 ## Standing constraints
 

@@ -588,6 +588,9 @@ when the whole portfolio is shown.
 
 ### 9.12 Omaha
 
+Who Omaha is and how it thinks is settled in `docs/omaha.md`; this section
+is the mechanics.
+
 Omaha, named for Warren Buffett's home town, is an optional chat with an AI
 model (any OpenAI-compatible endpoint; xAI by default) that reads the
 portfolio through tools and answers as an owner of businesses would think,

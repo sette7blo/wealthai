@@ -12,6 +12,7 @@ modular, and easy to understand without loading unrelated parts of the repositor
 5. Follow the boundaries in `docs/architecture.md`.
 6. Follow `docs/security.md` when touching secrets, API keys, market-data
    sources, imports or backups.
+7. Follow `docs/omaha.md` when touching Omaha, its prompts or its tools.
 
 Do not scan unrelated feature directories unless the change genuinely crosses
 those boundaries.
