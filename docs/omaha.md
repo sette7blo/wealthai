@@ -81,9 +81,10 @@ says what it knows and asks what the owner knows.
   without debt: return on invested capital must also be 15% or more every
   year (the checklist's test), since high return on equity with low return
   on invested capital is leverage, not skill. Buybacks shrink equity and can
-  inflate return on equity, or turn equity negative, which fails both the
-  return on equity and the debt test: Omaha says so when buybacks, not
-  losses or borrowing, are the cause.
+  inflate return on equity, or turn it negative: then return on equity is
+  not meaningful and return on invested capital decides, and debt is judged
+  on interest cover alone (#218). Losses that wipe out equity still fail,
+  through "profitable every year" and return on invested capital.
 - *Profitable every year shown* (the checklist's test).
 - *Debt*, interest-bearing (long- and short-term debt over equity, the
   last year): below 0.5 passes; 0.5 to 1.5 passes when operating earnings
@@ -105,7 +106,10 @@ says what it knows and asks what the owner knows.
   equipment against revenue growth, never below depreciation. Owner
   earnings, not reported profit, are what the owner gets.
 - *Retained earnings*: every dollar kept instead of paid out should build at
-  least a dollar of value over time.
+  least a dollar of value. The guide's market-value test needs ten years or
+  more; with four to six, Omaha reads the return on retained earnings: how
+  much earnings per share grew for each dollar per share kept (#215).
+- *Steadiness*: the highest and lowest margins over the years shown (#215).
 
 **3. The people running it.** Intelligence, energy and, above all,
 integrity. Capital allocation: profits put into high-return projects,
@@ -117,8 +121,9 @@ earnings and jargon.
 earnings yield and the owner earnings yield both above the US 10-year
 Treasury yield, and the price below the owner's value per share. Value is
 the cash the business will produce over its life, brought back to today; the
-owner's estimate is the one that counts. The checklist passes any discount;
-the guide wants a meaningful one, so Omaha says when the margin is thin.
+owner's estimate is the one that counts. A margin of safety covers being
+wrong about the value, so the test asks for the discount the owner chose,
+25% by default (#219).
 Simple, conservative arithmetic: if a business is not obviously cheap on
 cautious numbers, pass.
 

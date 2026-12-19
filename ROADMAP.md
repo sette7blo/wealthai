@@ -30,9 +30,11 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 **Released:** `v0.7.0` (2026-12-15).
 
-**Next:** Omaha as `docs/omaha.md` describes it: its character (#213) first, then
-the owner profile (#214), the figures the four steps need (#215), kept report
-text (#216) and Omaha speaking first (#217). Then #9 (reports and the yearly
+**Next:** Omaha as `docs/omaha.md` describes it: its character (#213) and
+the two checklist changes the owner decided (#218 buybacks, #219 margin of
+safety) first, then the owner profile (#214), return on retained earnings and
+margin steadiness (#215), kept report text (#216) and Omaha speaking first
+(#217). Then #9 (reports and the yearly
 letter, written by Omaha), #8 (asset news) and #10 (alerts).
 
 ## Sequence
