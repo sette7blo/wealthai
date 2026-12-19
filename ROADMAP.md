@@ -30,12 +30,17 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 **Released:** `v0.7.0` (2026-12-15).
 
-**Next:** Omaha as `docs/omaha.md` describes it: its character (#213) and
-the two checklist changes the owner decided (#218 buybacks, #219 margin of
-safety) first, then the owner profile (#214), return on retained earnings and
-margin steadiness (#215), kept report text (#216) and Omaha speaking first
-(#217). Then #9 (reports and the yearly
-letter, written by Omaha), #8 (asset news) and #10 (alerts).
+**Next:** `v0.8.0` from what is on main, then Omaha as `docs/omaha.md`
+describes it, in this order:
+
+1. #218 equity shrunk by buybacks, then #219 the margin of safety the owner
+   wants: the two checklist changes the owner decided, together.
+2. #213 Omaha's character, written against the checklist as it then is.
+3. #215 return on retained earnings and margin steadiness.
+4. #214 the owner profile (the margin of safety moves into it).
+5. #9 the yearly letter, written by Omaha with the owner's profile.
+6. #216 kept annual report text.
+7. #217 Omaha speaking first, built with #10 (alerts) as one system.
 
 ## Sequence
 
@@ -48,7 +53,9 @@ letter, written by Omaha), #8 (asset news) and #10 (alerts).
 | `v0.5.0` | The UX pass in Buffett's spirit (Overview, Holdings, asset page, Income, watchlist by earnings yield), the S&P 500 with dividends as benchmark, accounts in totals, cash conversion, dividends by what was received, a fund's MER, the chart share image | released |
 | `v0.6.0` | Why you own it as text, a share card of an asset, yearly figures from Yahoo for every TSX listing, earnings without one-time items, ADR dividends and share count from the home listing, the watchlist checklist of seven tests | released |
 | `v0.7.0` | The checklist's eighth test, return on assets, with banks and insurers judged apart; the checklist first on an asset's page with the figure behind each test; the checklist on a share card; Omaha reads it | released |
-| `v0.8.0` | Generated reports (PDF or share card), a yearly letter to the owner, asset news, price and allocation alerts | next |
+| `v0.8.0` | The annual report reader, the company's own announcements, the Income Results view, a fund's split from its holdings spreadsheet, the checklist as the Buffett guide's two-stage funnel, owner earnings with maintenance spending and IFRS leases, OTC receipts' profiles, Omaha's new name | next |
+| `v0.9.0` | Omaha, the partner: buybacks and the margin of safety in the checklist (#218, #219), its character (#213), retained earnings and margin steadiness (#215), the owner profile (#214) | planned |
+| `v0.10.0` | The yearly letter (#9), kept report text (#216), Omaha speaking first with alerts (#217, #10) | planned |
 | later | SEC EDGAR history with an optional contact email | waiting |
 
 ## Product principles
