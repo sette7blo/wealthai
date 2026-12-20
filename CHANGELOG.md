@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.9.0] - 2026-12-20
+
 ### Added
 
 - Settings, Your profile: your goals, horizon, circle of competence and own rules in your words, the cash cushion you want, and the margin of safety. Omaha reads it in every conversation and holds you to it. When you tell Omaha something lasting about yourself, it can propose a note; the chat shows Remember and Dismiss, and nothing is kept until you press Remember. Notes are listed in Settings, where you can remove them. The profile goes to the AI provider whenever Omaha is on, even with ratios only.
@@ -236,7 +238,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.9.0...HEAD
+[v0.9.0]: https://github.com/sette7blo/wealthai/compare/v0.8.0...v0.9.0
 [v0.8.0]: https://github.com/sette7blo/wealthai/compare/v0.7.0...v0.8.0
 [v0.7.0]: https://github.com/sette7blo/wealthai/compare/v0.6.0...v0.7.0
 [v0.6.0]: https://github.com/sette7blo/wealthai/compare/v0.5.3...v0.6.0
