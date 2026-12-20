@@ -15,7 +15,7 @@ const year = (periodEnd, { revenue = 1000, netIncome = 200, equity = 1000, debt,
 
 test('a strong business at a fair price passes both stages, in the guide\'s order', () => {
   const years = businessYears([year('2025-12-31', { debt: 300 }), year('2024-12-31', { debt: 300 }), year('2023-12-31')])
-  const list = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.2)
+  const list = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.3)
   assert.deepEqual(list.stages.map((stage) => [stage.key, stage.passed, stage.tests.map((t) => t.key)]), [
     ['business', true, ['returnOnEquity', 'returnOnCapital', 'debt', 'profitable']],
     ['price', true, ['earningsYield', 'ownerEarningsYield', 'belowValue']]
@@ -31,11 +31,11 @@ test('a stage passes when every test passes, fails when any fails, and is unknow
   assert.equal(stagesPassed(dear), 1)
   // No value set: that test, and so the price, is unknown.
   const unset = checklist(years, { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042)
-  assert.deepEqual(all(unset).find((t) => t.key === 'belowValue'), { key: 'belowValue', passed: null, value: null, reason: 'value' })
+  assert.deepEqual(all(unset).find((t) => t.key === 'belowValue'), { key: 'belowValue', passed: null, value: null, wanted: 0.25, reason: 'value' })
   assert.deepEqual(stages(unset), { business: true, price: null })
   assert.equal(stagesPassed(unset), 1)
   // One unknown business test (one year only) and no failure: unknown, and the funnel stops there.
-  const short = checklist(businessYears([year('2025-12-31', { debt: 100 })]), { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.2)
+  const short = checklist(businessYears([year('2025-12-31', { debt: 100 })]), { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.3)
   assert.deepEqual(stages(short), { business: null, price: true })
   assert.equal(stagesPassed(short), 0)
   // A failure beats an unknown.
@@ -107,6 +107,29 @@ test('equity shrunk below zero by buybacks is not a failure: invested capital an
   assert.equal(stages(checklist(buyer(-50, -20), { earningsYield: 0.06, ownerEarningsYield: 0.05 }, 0.042, null, 0.3)).business, false)
 })
 
+test('the price must be below the owner\'s value by the margin they want, 25% by default', () => {
+  const years = businessYears([year('2025-12-31', { debt: 100 }), year('2024-12-31', { debt: 100 })])
+  const below = (margin, wanted) => all(checklist(years, {}, 0.04, null, margin, wanted)).find((t) => t.key === 'belowValue')
+  // 10% below value: fails at the default 25%, passes at 5%.
+  assert.deepEqual(below(0.1), { key: 'belowValue', passed: false, value: 0.1, wanted: 0.25 })
+  assert.deepEqual(below(0.1, 0.05), { key: 'belowValue', passed: true, value: 0.1, wanted: 0.05 })
+  assert.equal(below(0.25).passed, true)
+  // Wanting none still needs the price below the value.
+  assert.equal(below(0.01, 0).passed, true)
+  assert.equal(below(0, 0).passed, false)
+  assert.equal(below(-0.1, 0).passed, false)
+})
+
+test('a year without a debt figure is judged on interest cover, never read as no debt', () => {
+  const debtOf = (years) => all(checklist(businessYears(years), {}, 0.04)).find((t) => t.key === 'debt')
+  // Ubiquiti-like: no debt rows in the latest year, interest covered 500 times.
+  assert.deepEqual(debtOf([year('2025-12-31', { ebit: 5000, interest: 10 }), year('2024-12-31', { debt: 900 })]), { key: 'debt', passed: true, value: null, cover: 500, unreported: true })
+  assert.equal(debtOf([year('2025-12-31', { ebit: 30, interest: 10 })]).passed, false)
+  // No interest figure either, or no balance sheet: unknown.
+  assert.deepEqual(debtOf([year('2025-12-31', { interest: null })]), { key: 'debt', passed: null, value: null, reason: 'figures' })
+  assert.deepEqual(debtOf([year('2025-12-31', { equity: null })]), { key: 'debt', passed: null, value: null, reason: 'figures' })
+})
+
 test('one-time items and missing figures are judged as the tests say', () => {
   // Transat-like: a one-time gain makes 2025 look profitable.
   const owing = businessYears([
@@ -134,7 +157,7 @@ test('the watchlist sorts by how far through the funnel, then earnings yield, wi
     financials: { AAPL: strong, 'MFC.TO': cheap },
     bond: { date: '2026-12-07', value: 0.042 }
   })
-  return withApp({ providers }, async ({ ok, server }) => {
+  return withApp({ providers }, async ({ ok, api, server }) => {
     for (const providerId of ['MFC.TO', 'AAPL', 'VWCE.DE']) {
       const asset = (await ok('POST', '/api/assets', { provider: 'yahoo', providerId })).asset
       await ok('PATCH', `/api/assets/${asset.id}`, { watched: true })
@@ -149,5 +172,19 @@ test('the watchlist sorts by how far through the funnel, then earnings yield, wi
     const view = await ok('GET', `/api/portfolio/assets/${rows[0].asset.id}/owner`)
     assert.deepEqual(reached(view), [true, false])
     assert.deepEqual(view.bondYield, { date: '2026-12-07', value: 0.042 })
+    // The margin wanted is the owner's: 10% below their value fails at the
+    // default 25% and passes at 5%.
+    const below = async () => {
+      const test = (await ok('GET', `/api/portfolio/assets/${rows[0].asset.id}/owner`)).checklist.stages[1].tests.find((t) => t.key === 'belowValue')
+      return { ...test, value: Math.round(test.value * 1000) / 1000 }
+    }
+    assert.equal((await ok('GET', '/api/profile')).profile.marginWanted, 0.25)
+    await ok('PATCH', `/api/assets/${rows[0].asset.id}`, { valueEstimate: 20 / 0.9 })
+    assert.deepEqual(await below(), { key: 'belowValue', passed: false, value: 0.1, wanted: 0.25 })
+    assert.equal((await ok('PATCH', '/api/profile', { marginWanted: 0.05 })).profile.marginWanted, 0.05)
+    assert.deepEqual(await below(), { key: 'belowValue', passed: true, value: 0.1, wanted: 0.05 })
+    const watched = (await ok('GET', '/api/portfolio/watchlist')).rows[0].checklist.stages[1].tests.find((t) => t.key === 'belowValue')
+    assert.equal(watched.wanted, 0.05)
+    for (const wrong of [0.95, -0.1, '25', null]) assert.equal((await api('PATCH', '/api/profile', { marginWanted: wrong })).status, 400)
   })
 })

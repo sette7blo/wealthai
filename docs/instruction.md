@@ -555,7 +555,10 @@ The business (`business`):
    from 0.5 to 1.5 it passes when operating earnings cover interest 4 times
    or more, and is unknown without the cover; above 1.5 fails. With equity
    not above zero in the last year, it is judged on the cover alone (4
-   times or more passes; `owing`, with the `cover`).
+   times or more passes; `owing`, with the `cover`). A last year with
+   equity but no debt figure (Nasdaq leaves the rows out when there is no
+   debt) is judged on the cover alone too (`unreported`), never read as no
+   debt; without the cover it is unknown.
 4. Profitable every year shown (at least two).
 
 The price (`price`):
@@ -564,8 +567,10 @@ The price (`price`):
    once a day with a full refresh; a failure keeps the last one; the
    answer gives the one used as `bondYield`).
 6. Owner earnings yield above the same yield.
-7. The price below your value (9.10): unknown, with `reason` `value`,
-   until you set one.
+7. The price below your value (9.10) by at least the margin of safety you
+   want (Settings, Checklist: 0 to 90%, 25% by default; `wanted`, beside
+   the margin measured as `value`); at 0%, below it at all. Unknown, with
+   `reason` `value`, until you set one.
 
 Revenue and shares bought back are in the years table, not tests: the
 guide has no test of them, and whether shares were bought back cheaply

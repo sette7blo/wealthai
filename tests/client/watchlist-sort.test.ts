@@ -34,4 +34,8 @@ test('equity below zero reads as not meaningful, and debt shows the cover it was
   assert.equal(checkFigure({ key: 'returnOnEquity', passed: null, owing: true, reason: 'equity' }), 'Not meaningful: equity below zero')
   assert.equal(checkFigure({ key: 'debt', passed: true, value: null, cover: 6, owing: true }), 'Equity below zero, interest covered 6.0x')
   assert.equal(checkFigure({ key: 'debt', passed: null, value: null, cover: null, owing: true, reason: 'figures' }), 'Equity below zero, interest cover unknown')
+  assert.equal(checkFigure({ key: 'debt', passed: true, value: null, cover: 500, unreported: true }), 'No debt reported, interest covered 500.0x')
+  assert.equal(checkFigure({ key: 'belowValue', passed: false, value: 0.12, wanted: 0.25 }), '12.0% below your value; you want 25%')
+  assert.equal(checkFigure({ key: 'belowValue', passed: false, value: -0.05, wanted: 0.25 }), '5.0% above your value; you want 25% below')
+  assert.equal(checkFigure({ key: 'belowValue', passed: true, value: 0.3 }), '30.0% below your value')
 })

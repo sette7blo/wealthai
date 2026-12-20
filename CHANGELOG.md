@@ -11,8 +11,13 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- Settings, Checklist: the margin of safety you want, 25% by default. "Price below your value" now passes only when the price is at least that far below your value, and says so ("12% below your value; you want 25%"). Before, any discount passed.
+
 ### Changed
 
+- A company whose latest year has no debt figure (Nasdaq leaves it out when there is none) has its debt judged on interest cover instead of shown as unknown.
 - A company whose equity fell to zero or below, usually from buying back its own shares, no longer fails the checklist for it: return on equity is not judged (shown as "Not meaningful"), return on invested capital and "profitable every year" judge the business, and debt is judged on interest cover alone. Equity lost to losses still fails.
 
 ## [v0.8.0] - 2026-12-19

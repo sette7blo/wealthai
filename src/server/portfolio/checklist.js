@@ -8,7 +8,7 @@
 // years: businessYears (newest first, income before one-time items);
 // now: currentFigures; bondYield: the 10-year Treasury yield, or null;
 // sector: the asset's GICS sector; margin: the margin of safety against the
-// owner's value, or null.
+// owner's value, or null; wanted: the margin the owner wants.
 export const STAGES = [
   ['business', ['returnOnEquity', 'returnOnCapital', 'debt', 'profitable']],
   ['price', ['earningsYield', 'ownerEarningsYield', 'belowValue']]
@@ -21,6 +21,8 @@ export const RETURN_FLOOR = 0.15
 export const DEBT_IDEAL = 0.5
 export const DEBT_LIMIT = 1.5
 export const COVER = 4
+// The margin of safety wanted when the owner has not chosen one.
+export const MARGIN_WANTED = 0.25
 // A test left out of its stage: not for a bank or insurer, or meaningless
 // over equity at or below zero.
 export const NOT_JUDGED = new Set(['financial', 'equity'])
@@ -38,7 +40,7 @@ function everyYear(values) {
   return { passed: lowest >= RETURN_FLOOR, value: lowest, average: average(values), years: values.length }
 }
 
-export function checklist(years, now, bondYield, sector = null, margin = null) {
+export function checklist(years, now, bondYield, sector = null, margin = null, wanted = MARGIN_WANTED) {
   // Borrowing is how a bank or insurer works: debt and capital say nothing of it.
   const financial = sector === 'Financials'
   const latest = years[0] ?? null
@@ -54,9 +56,12 @@ export function checklist(years, now, bondYield, sector = null, margin = null) {
   const cover = latest?.interestCover ?? null
   // Equity at or below zero after buybacks says nothing of the business:
   // debt is judged on interest cover alone (instruction.md 9.11).
-  const coverOnly = () => ({ passed: known(cover) ? cover >= COVER : null, value: null, cover: known(cover) ? cover : null, owing: true, ...(known(cover) ? {} : { reason: 'figures' }) })
+  const coverOnly = (why) => ({ passed: known(cover) ? cover >= COVER : null, value: null, cover: known(cover) ? cover : null, [why]: true, ...(known(cover) ? {} : { reason: 'figures' }) })
   const debtTest = () => {
-    if (!known(debtNow)) return { passed: null, value: null }
+    // Without a debt figure in a year that has its balance sheet (Nasdaq
+    // leaves the rows out when there is no debt), what interest there is
+    // judges it: never read as no debt.
+    if (!known(debtNow)) return latest && known(latest.equity) && known(cover) ? coverOnly('unreported') : { passed: null, value: null }
     const measured = { value: debtNow, cover: known(cover) ? cover : null }
     if (debtNow < DEBT_IDEAL) return { passed: true, ...measured }
     if (debtNow > DEBT_LIMIT) return { passed: false, ...measured }
@@ -66,7 +71,7 @@ export function checklist(years, now, bondYield, sector = null, margin = null) {
     earningsYield: yieldTest(now?.earningsYield),
     ownerEarningsYield: yieldTest(now?.ownerEarningsYield),
     debt: financial ? { passed: null, reason: 'financial' }
-      : latest && known(latest.equity) && latest.equity <= 0 ? coverOnly()
+      : latest && known(latest.equity) && latest.equity <= 0 ? coverOnly('owing')
         : debtTest(),
     // Over equity at or below zero a return means nothing: return on
     // invested capital and "profitable every year" judge the business, so
@@ -78,7 +83,9 @@ export function checklist(years, now, bondYield, sector = null, margin = null) {
     // What all the capital earns, debt included: a high return on equity
     // that comes from debt or from buybacks shrinking equity fails here.
     returnOnCapital: financial ? { passed: null, reason: 'financial' } : everyYear(onCapital),
-    belowValue: known(margin) ? { passed: margin > 0, value: margin } : { passed: null, value: null, reason: 'value' },
+    // Below the owner's value by at least the margin wanted; at none wanted,
+    // below it at all.
+    belowValue: known(margin) ? { passed: margin > 0 && margin >= wanted, value: margin, wanted } : { passed: null, value: null, wanted, reason: 'value' },
     profitable: incomes.length >= 2 ? { passed: incomes.every((value) => value > 0), value: incomes.filter((value) => value > 0).length, years: incomes.length } : { passed: null, value: null }
   }
   const test = (key) => {

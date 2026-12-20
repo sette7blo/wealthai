@@ -113,7 +113,8 @@ export type CheckKey = 'earningsYield' | 'ownerEarningsYield' | 'belowValue' | '
 // What a test measured: the yield, margin of safety, debt to equity, lowest
 // yearly return or years profitable; against: the bond yield; average: the yearly returns';
 // cover: interest cover; years: how many it used; owing: equity below zero;
-// reason: why it is unknown.
+// unreported: no debt figure in the latest year; wanted: the margin of
+// safety the owner wants; reason: why it is unknown.
 export interface CheckTest {
   key: CheckKey
   passed: boolean | null
@@ -123,6 +124,8 @@ export interface CheckTest {
   average?: number | null
   cover?: number | null
   owing?: boolean
+  unreported?: boolean
+  wanted?: number
   reason?: 'bond' | 'equity' | 'financial' | 'figures' | 'value'
 }
 // The guide's funnel: the business, then its price. A stage passes when

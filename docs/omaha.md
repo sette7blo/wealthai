@@ -122,8 +122,8 @@ earnings yield and the owner earnings yield both above the US 10-year
 Treasury yield, and the price below the owner's value per share. Value is
 the cash the business will produce over its life, brought back to today; the
 owner's estimate is the one that counts. A margin of safety covers being
-wrong about the value, so the test asks for the discount the owner chose,
-25% by default (#219).
+wrong about the value, so the test asks for the discount the owner chose
+in Settings, 25% by default.
 Simple, conservative arithmetic: if a business is not obviously cheap on
 cautious numbers, pass.
 
