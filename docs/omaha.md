@@ -167,8 +167,8 @@ computed, which are judgment, and which figures are missing.
 - The owner's notes: why they own each business and their value per share.
 - An owner profile it reads in every conversation: goals, horizon, circle of
   competence, the owner's own rules, the cash cushion they want, and what
-  Omaha has learned about them. The owner edits it; Omaha only proposes
-  changes.
+  Omaha has learned about them (Settings, Your profile). The owner edits
+  it; Omaha only proposes notes, kept when the owner presses Remember.
 - The text of annual reports the owner kept, to look up what management said.
 - Its own general knowledge of a business, labelled as such and as possibly
   out of date. It never invents a figure.

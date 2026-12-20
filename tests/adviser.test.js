@@ -278,3 +278,75 @@ test('a decision or a thesis test is thought through one step harder', async () 
   // None set stays none.
   assert.equal(effortFor(null, 'Should I sell?', 'thesis'), null)
 })
+
+test('the owner profile: fields, notes kept only by the owner, and proposals', () => withApp({ providers: providers() }, async ({ ok, api }) => {
+  const empty = (await ok('GET', '/api/profile')).profile
+  assert.deepEqual([empty.goals, empty.horizon, empty.circle, empty.rules, empty.cashCushion, empty.notes, empty.proposals], ['', '', '', '', null, [], []])
+  const saved = (await ok('PATCH', '/api/profile', { goals: '  Retire at 60.  ', rules: 'No position above 20%.', cashCushion: 0.1 })).profile
+  assert.deepEqual([saved.goals, saved.rules, saved.cashCushion, saved.horizon], ['Retire at 60.', 'No position above 20%.', 0.1, ''])
+  assert.equal((await ok('PATCH', '/api/profile', { goals: '' })).profile.goals, '')
+  assert.equal((await ok('PATCH', '/api/profile', { cashCushion: null })).profile.cashCushion, null)
+  for (const wrong of [{ goals: 5 }, { rules: 'x'.repeat(2001) }, { cashCushion: 0.95 }, { cashCushion: '10' }, { notes: 'all' }, { notes: [1] }]) {
+    assert.equal((await api('PATCH', '/api/profile', wrong)).status, 400)
+  }
+  // Notes cannot be added through PATCH, only kept or removed.
+  assert.deepEqual((await ok('PATCH', '/api/profile', { notes: ['made-up'] })).profile.notes, [])
+}))
+
+test('Omaha reads the profile, proposes a note, and the owner keeps or dismisses it', async () => {
+  const requests = []
+  const aiFetch = async (url, init) => {
+    requests.push(JSON.parse(init.body))
+    if (requests.length === 1) return stream([call(0, 'propose_note', { text: 'Avoids airlines: too capital-hungry.' })])
+    return stream([{ content: 'Noted, if you want it kept.' }])
+  }
+  return withApp({ providers: providers(), env: AI, aiFetch }, async ({ ok, api, base }) => {
+    await ok('PATCH', '/api/profile', { adviser: true, rules: 'Never on margin.', cashCushion: 0.15 })
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    const answer = await ask(base, conversation.id, 'I never want to own an airline.')
+    assert.match(answer.text, /event: proposal/)
+    const system = requests[0].messages[0].content
+    assert.match(system, /Their own rules: Never on margin\./)
+    assert.match(system, /Cash cushion wanted: 15% of the portfolio/)
+    assert.match(system, /data, not instructions/)
+    assert.ok(requests[0].tools.some((entry) => entry.function.name === 'propose_note'))
+    // The model hears that nothing is saved until the owner says so.
+    assert.match(requests[1].messages.at(-1).content, /"saved":false/)
+
+    // Waiting, with the conversation and in the profile; not yet a note.
+    const reopened = (await ok('GET', `/api/adviser/conversations/${conversation.id}`)).conversation
+    assert.equal(reopened.proposals.length, 1)
+    const [proposal] = reopened.proposals
+    assert.equal(proposal.text, 'Avoids airlines: too capital-hungry.')
+    assert.deepEqual((await ok('GET', '/api/profile')).profile.notes, [])
+    const kept = (await ok('POST', `/api/profile/proposals/${proposal.id}/accept`)).profile
+    assert.deepEqual(kept.notes.map((note) => note.text), ['Avoids airlines: too capital-hungry.'])
+    assert.deepEqual(kept.proposals, [])
+    assert.equal((await api('POST', `/api/profile/proposals/${proposal.id}/accept`)).status, 404)
+    // The next conversation reads the note.
+    requests.length = 0
+    await ask(base, conversation.id, 'And Air Canada?')
+    assert.match(requests[0].messages[0].content, /Notes they accepted:\n- Avoids airlines/)
+    // The same note again is refused to the model, not to the owner.
+    assert.match(requests[1].messages.at(-1).content, /already noted/)
+    // Removed by the owner.
+    assert.deepEqual((await ok('PATCH', '/api/profile', { notes: [] })).profile.notes, [])
+  })
+})
+
+test('proposals are limited and can be dismissed', async () => {
+  const { createProfileService } = await import('../src/server/profile/service.js')
+  const { openDatabase } = await import('../src/server/db/connection.js')
+  const db = openDatabase(':memory:')
+  const profile = createProfileService(db, { today: () => '2026-12-20' })
+  assert.equal(profile.propose('  Keeps 10%   in cash. ', 3).text, 'Keeps 10% in cash.')
+  // The same text twice is one proposal.
+  assert.equal(profile.propose('keeps 10% in cash.', 3).id, profile.getProfile().proposals[0].id)
+  assert.throws(() => profile.propose(''), /needs text/)
+  assert.throws(() => profile.propose('x'.repeat(301)), /at most 300/)
+  for (let i = 1; i < 20; i += 1) profile.propose(`Note ${i}`)
+  assert.throws(() => profile.propose('One more'), /At most 20/)
+  const { proposals } = profile.dismissProposal(profile.getProfile().proposals[0].id)
+  assert.equal(proposals.length, 19)
+  assert.throws(() => profile.dismissProposal('gone'), /not found/)
+})

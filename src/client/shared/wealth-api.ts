@@ -1,6 +1,7 @@
 // The portfolio API that several features read: accounts, assets,
 // transactions, prices and the portfolio itself.
 import { request } from './http.js'
+import type { NoteProposal } from './adviser-api.js'
 
 export type AccountKind = 'broker' | 'exchange' | 'wallet' | 'bank' | 'pension' | 'other'
 export type AssetKind = 'stock' | 'etf' | 'crypto' | 'fund' | 'bond' | 'commodity' | 'other'
@@ -173,7 +174,22 @@ export interface Profile {
   adviserAmounts: boolean
   // The margin of safety the checklist wants below the owner's value, 0 to 0.9.
   marginWanted: number
+  // The owner's profile for Omaha, in their own words; blank when not given.
+  goals: string
+  horizon: string
+  circle: string
+  rules: string
+  // The cash share wanted, 0 to 0.9, or null.
+  cashCushion: number | null
+  notes: ProfileNote[]
+  proposals: NoteProposal[]
 }
+
+// A note the owner accepted from Omaha.
+export interface ProfileNote { id: string, text: string, addedAt: string }
+
+// Profile changes: notes are only removed, by the ids kept.
+export type ProfileChanges = Partial<Omit<Profile, 'notes' | 'proposals'>> & { notes?: string[] }
 
 export interface YearRow {
   year: number
@@ -310,8 +326,10 @@ export const query = (params: Record<string, string | number | null | undefined>
   return text ? `?${text}` : ''
 }
 
+export const acceptProposal = async (id: string): Promise<Profile> => (await request<{ profile: Profile }>(`/api/profile/proposals/${encodeURIComponent(id)}/accept`, { method: 'POST' })).profile
+export const dismissProposal = async (id: string): Promise<Profile> => (await request<{ profile: Profile }>(`/api/profile/proposals/${encodeURIComponent(id)}`, { method: 'DELETE' })).profile
 export const getProfile = async (): Promise<Profile> => (await request<{ profile: Profile }>('/api/profile')).profile
-export const updateProfile = async (changes: Partial<Profile>): Promise<Profile> => (await request<{ profile: Profile }>('/api/profile', { method: 'PATCH', body: changes })).profile
+export const updateProfile = async (changes: ProfileChanges): Promise<Profile> => (await request<{ profile: Profile }>('/api/profile', { method: 'PATCH', body: changes })).profile
 
 export const listAccounts = async (): Promise<Account[]> => (await request<{ accounts: Account[] }>('/api/accounts')).accounts
 export const createAccount = async (input: Partial<Account>): Promise<Account> => (await request<{ account: Account }>('/api/accounts', { method: 'POST', body: input })).account

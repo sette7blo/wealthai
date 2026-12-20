@@ -1,20 +1,31 @@
 // The owner's preferences: the base currency every total is shown in, the
 // benchmark asset the portfolio is compared with, the long view, the margin
-// of safety the checklist wants, and whether Omaha is on and may send amounts. Privacy mode is per device and lives
-// in the browser.
+// of safety the checklist wants, and whether Omaha is on and may send
+// amounts. And the owner's profile for Omaha (docs/omaha.md, What Omaha
+// knows): goals, horizon, circle of competence, their own rules, the cash
+// cushion they want, the notes they accepted, and Omaha's proposals waiting
+// for them. Kept in settings, so in every backup. Privacy mode is per device
+// and lives in the browser.
+import { randomUUID } from 'node:crypto'
 import { createSettingsRepository } from '../db/repositories/settings.js'
 import { currencyCode, id } from '../shared/fields.js'
 import { httpError } from '../shared/http.js'
 
-const KEYS = { baseCurrency: 'profile.baseCurrency', benchmark: 'profile.benchmarkAssetId', longView: 'profile.longView', adviser: 'profile.adviser', adviserAmounts: 'profile.adviserAmounts', marginWanted: 'profile.marginWanted' }
+const KEYS = { baseCurrency: 'profile.baseCurrency', benchmark: 'profile.benchmarkAssetId', longView: 'profile.longView', adviser: 'profile.adviser', adviserAmounts: 'profile.adviserAmounts', marginWanted: 'profile.marginWanted', goals: 'profile.goals', horizon: 'profile.horizon', circle: 'profile.circle', rules: 'profile.rules', cashCushion: 'profile.cashCushion', notes: 'profile.notes', proposals: 'profile.proposals' }
 const DEFAULT_CURRENCY = 'EUR'
 // The discount below the owner's value the price test wants: a quarter by
 // default, up to nine tenths. instruction.md 9.11.
 const MARGIN_WANTED = 0.25
 const MARGIN_MAX = 0.9
+const TEXTS = ['goals', 'horizon', 'circle', 'rules']
+const TEXT_MAX = 2000
+const CUSHION_MAX = 0.9
+const NOTE_MAX = 300
+const NOTES_MAX = 50
+const PROPOSALS_MAX = 20
 
 // assetExists(id): whether an asset can be the benchmark.
-export function createProfileService(db, { assetExists = () => true, onBenchmarkChanged = () => {} } = {}) {
+export function createProfileService(db, { assetExists = () => true, onBenchmarkChanged = () => {}, today = () => new Date().toISOString().slice(0, 10) } = {}) {
   const settings = createSettingsRepository(db)
 
   function getProfile() {
@@ -27,7 +38,11 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
       longView: values[KEYS.longView] !== false,
       adviser: values[KEYS.adviser] === true,
       adviserAmounts: values[KEYS.adviserAmounts] === true,
-      marginWanted: Number.isFinite(values[KEYS.marginWanted]) ? values[KEYS.marginWanted] : MARGIN_WANTED
+      marginWanted: Number.isFinite(values[KEYS.marginWanted]) ? values[KEYS.marginWanted] : MARGIN_WANTED,
+      ...Object.fromEntries(TEXTS.map((name) => [name, typeof values[KEYS[name]] === 'string' ? values[KEYS[name]] : ''])),
+      cashCushion: Number.isFinite(values[KEYS.cashCushion]) ? values[KEYS.cashCushion] : null,
+      notes: Array.isArray(values[KEYS.notes]) ? values[KEYS.notes] : [],
+      proposals: Array.isArray(values[KEYS.proposals]) ? values[KEYS.proposals] : []
     }
   }
 
@@ -49,10 +64,67 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
       if (typeof wanted !== 'number' || !Number.isFinite(wanted) || wanted < 0 || wanted > MARGIN_MAX) throw httpError(`marginWanted must be a number from 0 to ${MARGIN_MAX}`, 400)
       changes.push([KEYS.marginWanted, Math.round(wanted * 1000) / 1000])
     }
+    for (const name of TEXTS) {
+      if (input[name] === undefined) continue
+      if (input[name] !== null && typeof input[name] !== 'string') throw httpError(`${name} must be text`, 400)
+      const text = (input[name] ?? '').trim()
+      if (text.length > TEXT_MAX) throw httpError(`${name} is at most ${TEXT_MAX} characters`, 400)
+      changes.push([KEYS[name], text])
+    }
+    if (input.cashCushion !== undefined) {
+      const cushion = input.cashCushion
+      if (cushion !== null && (typeof cushion !== 'number' || !Number.isFinite(cushion) || cushion < 0 || cushion > CUSHION_MAX)) throw httpError(`cashCushion must be a number from 0 to ${CUSHION_MAX}, or null`, 400)
+      changes.push([KEYS.cashCushion, cushion === null ? null : Math.round(cushion * 1000) / 1000])
+    }
+    // Notes are only removed here: the ids to keep.
+    if (input.notes !== undefined) {
+      if (!Array.isArray(input.notes) || !input.notes.every((entry) => typeof entry === 'string')) throw httpError('notes must be the ids of the notes to keep', 400)
+      const keep = new Set(input.notes)
+      changes.push([KEYS.notes, getProfile().notes.filter((note) => keep.has(note.id))])
+    }
     if (changes.length) settings.setMany(changes)
     if (input.benchmarkAssetId) onBenchmarkChanged(Number(input.benchmarkAssetId))
     return getProfile()
   }
 
-  return { getProfile, updateProfile }
+  // Omaha proposes a note; nothing is kept as known until the owner accepts.
+  function propose(text, conversationId = null) {
+    const clean = typeof text === 'string' ? text.replace(/\s+/g, ' ').trim() : ''
+    if (!clean) throw httpError('A note needs text', 400)
+    if (clean.length > NOTE_MAX) throw httpError(`A note is at most ${NOTE_MAX} characters`, 400)
+    const { proposals, notes } = getProfile()
+    const same = (entry) => entry.text.toLowerCase() === clean.toLowerCase()
+    if (notes.some(same)) throw httpError('That is already noted', 409)
+    const pending = proposals.find(same)
+    if (pending) return pending
+    if (proposals.length >= PROPOSALS_MAX) throw httpError(`At most ${PROPOSALS_MAX} proposals wait at once`, 409)
+    const proposal = { id: randomUUID(), text: clean, conversationId, createdAt: today() }
+    settings.setMany([[KEYS.proposals, [...proposals, proposal]]])
+    return proposal
+  }
+
+  function pendingProposal(id) {
+    const proposal = getProfile().proposals.find((entry) => entry.id === id)
+    if (!proposal) throw httpError('Proposal not found', 404)
+    return proposal
+  }
+
+  function acceptProposal(id) {
+    const proposal = pendingProposal(id)
+    const { notes, proposals } = getProfile()
+    if (notes.length >= NOTES_MAX) throw httpError(`At most ${NOTES_MAX} notes; remove one first`, 409)
+    settings.setMany([
+      [KEYS.notes, [...notes, { id: proposal.id, text: proposal.text, addedAt: today() }]],
+      [KEYS.proposals, proposals.filter((entry) => entry.id !== id)]
+    ])
+    return getProfile()
+  }
+
+  function dismissProposal(id) {
+    pendingProposal(id)
+    settings.setMany([[KEYS.proposals, getProfile().proposals.filter((entry) => entry.id !== id)]])
+    return getProfile()
+  }
+
+  return { getProfile, updateProfile, propose, acceptProposal, dismissProposal }
 }

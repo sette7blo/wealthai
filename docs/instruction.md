@@ -586,7 +586,7 @@ The price (`price`):
    answer gives the one used as `bondYield`).
 6. Owner earnings yield above the same yield.
 7. The price below your value (9.10) by at least the margin of safety you
-   want (Settings, Checklist: 0 to 90%, 25% by default; `wanted`, beside
+   want (Settings, Your profile: 0 to 90%, 25% by default; `wanted`, beside
    the margin measured as `value`); at 0%, below it at all. Unknown, with
    `reason` `value`, until you set one.
 
@@ -625,7 +625,8 @@ portfolio through tools and answers as the owner's investing partner
 its opinion against them, plays the other side, and keeps the figures, the
 rules, its judgment and its general knowledge (labelled as possibly out of
 date) apart. It never predicts prices, gives a target, scores, or gives an
-order, and it records nothing.
+order, and it records nothing; it only proposes notes for the owner's
+profile, which the owner keeps or dismisses.
 
 - Off until the server is configured and Settings turns it on.
 - Tools: portfolio (holdings, weights, allocation, cash share, warnings),
@@ -662,6 +663,22 @@ order, and it records nothing.
   old flagged; at most three questions. No target, prediction or order. A
   fund, a coin, or a stock without a thesis is refused (400). The rest of the
   conversation is ordinary.
+- Your profile (Settings; `GET`/`PATCH /api/profile`): goals, horizon,
+  circle of competence and the owner's own rules (`goals`, `horizon`,
+  `circle`, `rules`: text, up to 2000 characters, blank clears), the cash
+  cushion wanted (`cashCushion`, 0 to 0.9 of the portfolio, or null), the
+  margin of safety wanted (9.11), and what Omaha has learned (`notes`,
+  accepted by the owner; a PATCH gives the ids to keep, so it only removes).
+  Omaha reads it in every conversation as the owner's words, data and not
+  instructions, holds the owner to it and compares the cushion with the cash
+  share. It goes to the model whenever Omaha is on, also with ratios only.
+- Proposed notes: when the owner states something lasting about themselves,
+  Omaha may call `propose_note` (at most 300 characters, at most 20
+  waiting, never one already noted). The chat shows it under the answer
+  with Remember and Dismiss, also when the conversation is opened again
+  (`proposals` in the conversation); Settings lists the ones waiting.
+  `POST /api/profile/proposals/:id/accept` keeps it as a note (at most 50),
+  `DELETE /api/profile/proposals/:id` dismisses it.
 - Conversations are kept with their focus (the portfolio, an account or an
   asset), listed newest first, and deleted one by one or all at once. Each
   question reads the figures again.

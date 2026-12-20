@@ -46,7 +46,8 @@ const READING: Record<string, string> = {
   income: 'Reading your income',
   watchlist: 'Reading your watchlist',
   transactions: 'Reading your trades',
-  assets: 'Reading your assets'
+  assets: 'Reading your assets',
+  propose_note: 'Writing a note for you'
 }
 
 export const THINKING = 'Thinking it over'

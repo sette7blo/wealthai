@@ -4,7 +4,7 @@ import { openAssetPicker } from '../assets/asset-picker.js'
 import { errorText } from '../assets/asset-sheets.js'
 import { PRICE_ONLY_INDEXES, SP500_TOTAL_RETURN, benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
-import { createAsset, listAssets, updateProfile, type Asset, type Profile } from '../shared/wealth-api.js'
+import { createAsset, listAssets, updateProfile, type Asset, type Profile, type ProfileChanges } from '../shared/wealth-api.js'
 
 export function benchmarkSummary(profile: Profile, assets: Asset[]): string {
   const asset = assets.find((entry) => entry.id === profile.benchmarkAssetId)
@@ -16,7 +16,7 @@ export function benchmarkSection(profile: Profile, options: { marketData: boolea
   const status = el('span', { class: 'settings-status', role: 'status' })
   let current = profile
 
-  const save = async (changes: Partial<Profile>): Promise<void> => {
+  const save = async (changes: ProfileChanges): Promise<void> => {
     status.textContent = 'Saving...'
     try {
       current = await updateProfile(changes)
