@@ -5,7 +5,6 @@ import { disclosure } from '../shared/disclosure.js'
 import { currencySelect, ECB_CURRENCIES } from '../shared/currency-select.js'
 import { el } from '../shared/dom.js'
 import { privacyOn, setPrivacy } from '../shared/money.js'
-import { wholePercent } from '../shared/check-box.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageError, skeleton } from '../shared/page-states.js'
 import { choiceGroup } from '../shared/sheet.js'
@@ -13,6 +12,7 @@ import { getProfile, listAssets, listCurrencies, updateProfile, type Profile } f
 import { getVersion } from './api.js'
 import { accountsSection, accountsSummary } from './accounts.js'
 import { adviserSection, adviserSummary } from './adviser.js'
+import { profileSection, profileSummary } from './profile.js'
 import { apiKeysSection } from './api-keys.js'
 import { backupSection } from './backup.js'
 import { benchmarkSection, benchmarkSummary } from './benchmark.js'
@@ -71,36 +71,6 @@ function overviewBody(profile: Profile, onSaved: (profile: Profile) => void): HT
     note, status)
 }
 
-export function checklistSummary(profile: Profile): string {
-  return `Margin of safety ${wholePercent(profile.marginWanted)}`
-}
-
-// The discount below the owner's value the checklist's price test wants.
-// instruction.md 9.11.
-function checklistBody(profile: Profile, onSaved: (profile: Profile) => void): HTMLElement {
-  const input = el('input', { class: 'input', type: 'number', min: 0, max: 90, step: 1, inputmode: 'numeric', value: Math.round(profile.marginWanted * 100) }) as HTMLInputElement
-  const status = el('span', { class: 'settings-status', role: 'status' })
-  input.addEventListener('change', async () => {
-    const wanted = Number(input.value)
-    if (input.value === '' || !Number.isFinite(wanted) || wanted < 0 || wanted > 90) {
-      status.textContent = 'Enter a percentage from 0 to 90'
-      return
-    }
-    status.textContent = 'Saving...'
-    try {
-      const saved = await updateProfile({ marginWanted: Math.round(wanted) / 100 })
-      input.value = String(Math.round(saved.marginWanted * 100))
-      status.textContent = 'Saved'
-      onSaved(saved)
-    } catch (error) {
-      status.textContent = errorText(error)
-    }
-  })
-  return el('div', { class: 'settings-fields' },
-    el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'Margin of safety I want, %' }), input, status),
-    el('p', { class: 'field-hint', text: 'The price passes "Price below your value" only when it is at least this far below the value you set. The margin covers being wrong about the value: 25% is the default, within the range Graham and Buffett used.' }))
-}
-
 export function deviceSummary(preference: ThemePreference): string {
   return `${appearanceSummary(preference)}${privacyOn() ? ' · amounts hidden' : ''}`
 }
@@ -140,7 +110,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       const currency = disclosure('coins', 'Base currency', profile.baseCurrency)
       const benchmark = disclosure('bars', 'Benchmark', benchmarkSummary(profile, assets))
       const overview = disclosure('overview', 'Overview', overviewSummary(profile))
-      const checks = disclosure('check', 'Checklist', checklistSummary(profile))
+      const owner = disclosure('edit', 'Your profile', profileSummary(profile), { open: context.query.get('section') === 'profile' })
       const market = disclosure('refresh', 'Prices and rates', context.capabilities.marketData ? 'Loading...' : 'Off: prices are set by hand')
       const adviser = disclosure('sparkle', 'Omaha, the AI adviser', adviserSummary(profile, context.capabilities.adviser))
       const device = disclosure('contrast', 'On this device', deviceSummary(themePreference()))
@@ -151,7 +121,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       benchmark.body.append(benchmarkSection(profile, { marketData: context.capabilities.marketData, onSaved: (saved, list) => benchmark.setSummary(benchmarkSummary(saved, list)) }))
       market.body.append(marketDataSection((status) => market.setSummary(marketSummary(status))))
       adviser.body.append(adviserSection(profile, { available: context.capabilities.adviser, onSaved: (saved) => adviser.setSummary(adviserSummary(saved, context.capabilities.adviser)) }))
-      checks.body.append(checklistBody(profile, (saved) => checks.setSummary(checklistSummary(saved))))
+      owner.body.append(profileSection(profile, (saved) => owner.setSummary(profileSummary(saved))))
       overview.body.append(overviewBody(profile, (saved) => overview.setSummary(overviewSummary(saved))))
       device.body.append(deviceBody(() => device.setSummary(deviceSummary(themePreference()))))
       keys.body.append(apiKeysSection((count) => keys.setSummary(count ? `${count} key${count === 1 ? '' : 's'}` : 'No keys yet')))
@@ -162,7 +132,7 @@ export function renderSettings(main: HTMLElement, context: PageContext): void {
       accounts.body.append(accountsSection(profile.baseCurrency, (count) => accounts.setSummary(accountsSummary(count))))
       body.replaceChildren(el('div', { class: 'disclosure-list' },
         accounts.element,
-        currency.element, benchmark.element, overview.element, checks.element, market.element, adviser.element, device.element, keys.element, backup.element, about.element))
+        currency.element, benchmark.element, owner.element, overview.element, market.element, adviser.element, device.element, keys.element, backup.element, about.element))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()

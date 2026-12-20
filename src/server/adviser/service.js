@@ -1,11 +1,12 @@
 // Omaha (instruction.md, Omaha): conversations kept in the database,
 // and questions answered by a model that reads the portfolio through tools.
-// It writes nothing but its own conversations.
+// It writes nothing but its own conversations, and notes it proposes for
+// the owner's profile, kept only when the owner accepts them.
 import { createConversationRepository } from '../db/repositories/conversations.js'
 import { httpError } from '../shared/http.js'
-import { ADVISER_PROMPT, focusLine } from './prompts.js'
+import { ADVISER_PROMPT, focusLine, profileBlock } from './prompts.js'
 import { THESIS_PROMPT } from './thesis-prompt.js'
-import { createTools } from './tools.js'
+import { createTools, PROPOSE_NOTE } from './tools.js'
 
 const MAX_QUESTION = 4000
 const MAX_TURNS = 20
@@ -39,9 +40,10 @@ const messageOut = (row) => ({ id: Number(row.id), role: row.role, content: row.
 
 // ai: { ready, streamChat } or null; profile(): { adviser, adviserAmounts,
 // baseCurrency }; readers: see tools.js, plus accountRows and today.
-export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, readers }) {
+export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, proposeNote = null, readers }) {
   const repository = createConversationRepository(db)
   const tools = createTools(readers)
+  const definitions = proposeNote ? [...tools.definitions, PROPOSE_NOTE] : tools.definitions
 
   function focusOf(kind = 'portfolio', id = null) {
     if (kind === 'portfolio') return { kind, id: null }
@@ -70,7 +72,12 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     return row
   }
 
-  const get = (id) => ({ ...conversationOut(found(id)), messageList: repository.messages(id).map(messageOut) })
+  // With the notes Omaha proposed here that wait for the owner.
+  const get = (id) => ({
+    ...conversationOut(found(id)),
+    messageList: repository.messages(id).map(messageOut),
+    proposals: profile().proposals.filter((entry) => entry.conversationId === id)
+  })
 
   function create(input = {}) {
     const focus = input.focus ?? {}
@@ -91,6 +98,20 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     if (!profile().adviser) throw httpError('Omaha is off; turn it on in Settings', 409)
   }
 
+  // A proposed note goes to the owner as a 'proposal' event; the model hears
+  // that it waits for them, or why it was refused.
+  function propose(args, conversationId, emit) {
+    if (!proposeNote) return JSON.stringify({ error: 'Notes cannot be proposed here' })
+    try {
+      const parsed = JSON.parse(args || '{}')
+      const proposal = proposeNote(parsed.text, conversationId)
+      emit('proposal', { proposal })
+      return JSON.stringify({ proposed: proposal.text, saved: false, note: 'The owner sees it with Remember and Dismiss; it is saved only if they press Remember.' })
+    } catch (error) {
+      return JSON.stringify({ error: error.statusCode ? error.message : 'The note could not be proposed' })
+    }
+  }
+
   // emit(event, data) sends to the owner: 'text' pieces, 'tool' names while
   // the figures are read, then 'done' with the stored answer. A failure
   // removes the question again, so asking twice does not repeat it, and a
@@ -102,7 +123,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     if (!question) throw httpError('Ask a question first', 400)
     if (question.length > MAX_QUESTION) throw httpError(`A question is at most ${MAX_QUESTION} characters`, 400)
     const focus = focusOf(row.focus_kind, row.focus_id === null ? null : Number(row.focus_id))
-    const { adviserAmounts: amounts, baseCurrency } = profile()
+    const owner = profile()
+    const { adviserAmounts: amounts, baseCurrency } = owner
     // A thesis test is about one stock with a written reason; checked before
     // anything is stored or sent.
     let thesis = ''
@@ -114,7 +136,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
 
     const earlier = repository.messages(conversationId).slice(-MAX_TURNS).map((m) => ({ role: m.role, content: m.content }))
     const questionId = repository.addMessage(conversationId, 'user', question)
-    const system = `${ADVISER_PROMPT}\n\nToday is ${readers.today()}. Totals are in ${baseCurrency}. ${focusLine(focus)}${thesis}`
+    const system = `${ADVISER_PROMPT}\n\nToday is ${readers.today()}. Totals are in ${baseCurrency}. ${focusLine(focus)}\n\n${profileBlock(owner)}${thesis}`
     const messages = [{ role: 'system', content: system }, ...earlier, { role: 'user', content: question }]
 
     const effort = effortFor(reasoningEffort, question, input.mode)
@@ -129,7 +151,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
           model,
           reasoningEffort: effort,
           messages,
-          tools: last ? [] : tools.definitions,
+          tools: last ? [] : definitions,
           signal,
           onText: (piece) => {
             const text = !opened && answer && !answer.endsWith('\n') ? `\n\n${piece}` : piece
@@ -146,7 +168,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
         })
         for (const [index, call] of reply.toolCalls.entries()) {
           emit('tool', { name: call.name })
-          messages.push({ role: 'tool', tool_call_id: call.id || `call_${round}_${index}`, content: tools.run(call.name, call.arguments, { amounts }) })
+          const content = call.name === PROPOSE_NOTE.function.name ? propose(call.arguments, conversationId, emit) : tools.run(call.name, call.arguments, { amounts })
+          messages.push({ role: 'tool', tool_call_id: call.id || `call_${round}_${index}`, content })
         }
       }
       answer = answer.trim()

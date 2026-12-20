@@ -66,6 +66,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
   const authRoutes = createAuthRoutes(createAuthService(db))
   // The benchmark is priced from the first trade, like a holding.
   const profileService = createProfileService(db, {
+    today: () => clock(),
     assetExists: (id) => Boolean(assetService.getRow(id)),
     onBenchmarkChanged: (id) => {
       if (config.marketData.enabled) marketDataService.refresh({ assetIds: [id] }).catch(() => {})
@@ -191,6 +192,9 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     model: config.ai.textModel,
     reasoningEffort: config.ai.reasoningEffort,
     profile: () => profileService.getProfile(),
+    // The one thing Omaha writes besides its conversations: a note it
+    // proposes, kept only when the owner accepts it.
+    proposeNote: (text, conversationId) => profileService.propose(text, conversationId),
     readers: {
       summary: (options) => portfolioService.summary(options),
       accounts: () => portfolioService.accounts(),

@@ -4,7 +4,7 @@ import { errorText } from '../assets/asset-sheets.js'
 import { el } from '../shared/dom.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { PROFILE_EVENT } from '../shared/adviser-api.js'
-import { updateProfile, type Profile } from '../shared/wealth-api.js'
+import { updateProfile, type Profile, type ProfileChanges } from '../shared/wealth-api.js'
 
 export function adviserSummary(profile: Profile, available: boolean): string {
   if (!available) return 'Not set up'
@@ -20,7 +20,7 @@ export function adviserSection(profile: Profile, options: { available: boolean, 
   }
   const status = el('span', { class: 'settings-status', role: 'status' })
   let current = profile
-  const save = async (changes: Partial<Profile>): Promise<void> => {
+  const save = async (changes: ProfileChanges): Promise<void> => {
     status.textContent = 'Saving...'
     try {
       current = await updateProfile(changes)

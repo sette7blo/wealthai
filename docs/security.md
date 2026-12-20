@@ -96,10 +96,16 @@ Not trusted:
   `AI_TEXT_MODEL`) and the owner turns it on in Settings. Off, no request
   leaves the server for it.
 - Requests go only to `AI_BASE_URL` (xAI by default): the owner's question,
-  the earlier turns of that conversation, and the answers of the tools the
-  model calls.
-- The tools call the portfolio's read functions in process; there is no tool
-  that writes, and the service stores nothing but its own conversations.
+  the earlier turns of that conversation, the owner's profile (Settings,
+  Your profile: their own text, the cash cushion and margin of safety they
+  want, and the notes they accepted; sent also with "Ratios only", which
+  Settings says beside the fields), and the answers of the tools the model
+  calls.
+- The tools call the portfolio's read functions in process. The one that
+  writes, `propose_note`, only adds a proposal (at most 300 characters, at
+  most 20 waiting) that the owner accepts or dismisses; the service stores
+  nothing else but its own conversations. The profile is kept in settings,
+  so in backups, and leaves the server only to the model.
 - Each tool answer is an allow-list (`src/server/adviser/views.js`). With
   "Ratios only" (the default) it holds weights, returns, yields, ratios,
   prices, company figures, the owner's value per share and thesis, account

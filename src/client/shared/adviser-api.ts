@@ -25,6 +25,14 @@ export interface AdviserMessage {
   createdAt: string
 }
 
+// A note Omaha proposes for the owner's profile, waiting for them.
+export interface NoteProposal {
+  id: string
+  text: string
+  conversationId: number | null
+  createdAt: string
+}
+
 // Asks the dock to open, on a conversation or on the list for a focus.
 export const OPEN_EVENT = 'wealthai:adviser-open'
 // Sent by Settings when Omaha is turned on or off.
@@ -46,8 +54,9 @@ export const listConversations = async (focus?: AdviserFocus): Promise<Conversat
   const search = focus ? `?focus=${focus.kind}${focus.id ? `&id=${focus.id}` : ''}` : ''
   return (await request<{ conversations: Conversation[] }>(`/api/adviser/conversations${search}`)).conversations
 }
-export const getConversation = async (id: number): Promise<Conversation & { messageList: AdviserMessage[] }> =>
-  (await request<{ conversation: Conversation & { messageList: AdviserMessage[] } }>(`/api/adviser/conversations/${id}`)).conversation
+export type FullConversation = Conversation & { messageList: AdviserMessage[], proposals: NoteProposal[] }
+export const getConversation = async (id: number): Promise<FullConversation> =>
+  (await request<{ conversation: FullConversation }>(`/api/adviser/conversations/${id}`)).conversation
 export const createConversation = async (focus: AdviserFocus): Promise<Conversation> =>
   (await request<{ conversation: Conversation }>('/api/adviser/conversations', { method: 'POST', body: { focus } })).conversation
 export const deleteConversation = (id: number): Promise<void> => request(`/api/adviser/conversations/${id}`, { method: 'DELETE' })
@@ -83,6 +92,7 @@ export function readEvents(buffer: string): { events: StreamEvent[], rest: strin
 export interface AskHandlers {
   onText: (text: string) => void
   onTool: (name: string) => void
+  onProposal?: (proposal: NoteProposal) => void
   signal?: AbortSignal
   mode?: 'thesis'
 }
@@ -121,9 +131,10 @@ export async function askAdviser(conversationId: number, content: string, handle
     const { events, rest } = readEvents(buffer)
     buffer = rest
     for (const { event, data } of events) {
-      const body = (data ?? {}) as { text?: string, name?: string, message?: AdviserMessage, error?: string }
+      const body = (data ?? {}) as { text?: string, name?: string, message?: AdviserMessage, error?: string, proposal?: NoteProposal }
       if (event === 'text' && typeof body.text === 'string') handlers.onText(body.text)
       else if (event === 'tool' && typeof body.name === 'string') handlers.onTool(body.name)
+      else if (event === 'proposal' && body.proposal) handlers.onProposal?.(body.proposal)
       else if (event === 'done' && body.message) return body.message
       else if (event === 'error') throw new ApiError(body.error || 'Omaha could not answer.', 502)
     }

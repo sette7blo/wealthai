@@ -1,6 +1,7 @@
 // Omaha's tools: each reads through the portfolio's own services and
-// answers with a view from views.js. There is no tool that writes, and the
-// readers passed in are read functions only (app.js).
+// answers with a view from views.js. The readers passed in are read
+// functions only (app.js); the one tool that writes, propose_note, is run by
+// the service and only proposes: the owner accepts or dismisses it.
 import * as views from './views.js'
 
 const account = { type: 'string', description: 'An account name, to look at one account; leave out for the whole portfolio.' }
@@ -23,6 +24,9 @@ export const TOOLS = [
   tool('transactions', 'Trades and cash moves, newest first, with trades per year and each trade\'s fee rate.', { account, symbol }),
   tool('assets', 'Every asset Wealthai knows, held or watched, with kind, country and sector.')
 ]
+
+// Proposes a note for the owner's profile; saved only when they accept it.
+export const PROPOSE_NOTE = tool('propose_note', 'Propose one short note for the owner\'s profile, about the owner (a lasting preference, rule, goal or limit of their circle of competence they just stated), not about a company\'s figures. The owner sees it under your answer with Remember and Dismiss; nothing is saved unless they press Remember. At most one per answer, and never one already in their profile.', { text: { type: 'string', description: 'The note in the owner\'s terms, at most 300 characters, for example "Avoids airlines: too capital-hungry."' } }, ['text'])
 
 function notFound(what) {
   return { error: `${what} is not in Wealthai` }
