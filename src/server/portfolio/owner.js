@@ -96,6 +96,8 @@ export function businessYears(years = []) {
       leasePayments: leases,
       ownerEarnings,
       boughtBack: f.stockIssuedOrBought === undefined ? null : -f.stockIssuedOrBought,
+      dividendsPaid: Number.isFinite(f.dividendsPaid) ? Math.abs(f.dividendsPaid) : null,
+      sharesOutstanding: f.sharesOutstanding > 0 ? f.sharesOutstanding : null,
       returnOnEquity: ratio(income, f.equity),
       returnOnCapital: returnOnCapital(f),
       interestCover: Number.isFinite(f.operatingEarnings) && Number.isFinite(f.interestExpense) && f.interestExpense !== 0 ? f.operatingEarnings / Math.abs(f.interestExpense) : null,
@@ -146,6 +148,45 @@ export function currentFigures({ source, years = [], current = {} }, price) {
     priceToBook: positive(current.priceToBook ?? (latest?.equity > 0 && shares && price ? price / (latest.equity / shares) : null)),
     marketValue: current.marketValue ?? null
   }
+}
+
+// Return on retained earnings (the owner's guide: each dollar kept should
+// build at least a dollar of value; its market-value test needs ten years,
+// so with four to six this is the earnings form): growth in earnings per
+// share (income before one-time items over the shares at the year's end)
+// from the oldest year to the newest, over the earnings per share kept, not
+// paid as dividends, from the oldest year to the one before the newest.
+// Unknown, with a reason, with fewer than three years that have the figures
+// ('years'), a loss in the oldest ('loss'), or nothing kept ('kept'). A year
+// without a dividend figure is unknown, unless paysNone: no year has one and
+// no dividend is on record, so the company paid none. years: businessYears.
+export function retainedEarnings(years, { paysNone = false } = {}) {
+  const perShare = []
+  for (const year of years) {
+    const income = year.normalizedIncome ?? year.netIncome
+    const dividends = year.dividendsPaid ?? (paysNone ? 0 : null)
+    if (!Number.isFinite(income) || !year.sharesOutstanding || dividends === null) break
+    perShare.push({ periodEnd: year.periodEnd, eps: income / year.sharesOutstanding, kept: (income - dividends) / year.sharesOutstanding })
+  }
+  const unknown = (reason) => ({ value: null, reason, years: perShare.length, noDividends: paysNone })
+  if (perShare.length < 3) return unknown('years')
+  const newest = perShare[0]
+  const oldest = perShare.at(-1)
+  if (oldest.eps <= 0) return unknown('loss')
+  const kept = perShare.slice(1).reduce((sum, year) => sum + year.kept, 0)
+  if (kept <= 0) return unknown('kept')
+  const growth = newest.eps - oldest.eps
+  return { value: growth / kept, growth, kept, from: oldest.periodEnd, to: newest.periodEnd, years: perShare.length, noDividends: paysNone }
+}
+
+// Margin steadiness: the highest and lowest gross and net margins over the
+// years shown, given two or more. A figure, never a test.
+export function marginRange(years) {
+  const range = (key) => {
+    const values = years.map((year) => year[key]).filter(Number.isFinite)
+    return values.length >= 2 ? { high: Math.max(...values), low: Math.min(...values), years: values.length } : null
+  }
+  return { gross: range('grossMargin'), net: range('netMargin') }
 }
 
 // How far the price is below the owner's value per share; negative above it.

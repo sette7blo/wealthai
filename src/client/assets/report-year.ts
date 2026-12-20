@@ -32,14 +32,16 @@ const GROUPS: Array<[string, Array<[ReportField, string, string?]>]> = [
     ['equity', 'Shareholders\' equity'],
     ['longTermDebt', 'Long-term debt', 'Without leases'],
     ['shortTermDebt', 'Debt due within a year', 'Without leases'],
-    ['leasesDue', 'Lease liabilities due within a year']
+    ['leasesDue', 'Lease liabilities due within a year'],
+    ['sharesOutstanding', 'Shares outstanding at year end', 'Common shares, in millions; not the average']
   ]],
   ['Cash flows', [
     ['operatingCashFlow', 'Cash from operations'],
     ['capitalExpenditures', 'Capital spending', 'Property, equipment and intangibles'],
     ['depreciation', 'Depreciation and amortization'],
     ['workingCapitalChange', 'Change in working capital', 'As signed in the cash flow statement'],
-    ['stockIssuedOrBought', 'Shares issued less bought back', 'Below zero when more were bought back']
+    ['stockIssuedOrBought', 'Shares issued less bought back', 'Below zero when more were bought back'],
+    ['dividendsPaid', 'Dividends paid', 'To common shareholders']
   ]]
 ]
 

@@ -119,6 +119,10 @@ const YAHOO_TYPES = {
   annualChangeInWorkingCapital: 'workingCapitalChange',
   // Lease principal due within a year, on the balance sheet.
   annualCurrentCapitalLeaseObligation: 'leasesDue',
+  // Paid to shareholders (signed as money out), and shares at the year's end:
+  // for the return on retained earnings (instruction.md 9.10).
+  annualCashDividendsPaid: 'dividendsPaid',
+  annualOrdinarySharesNumber: 'sharesOutstanding',
   annualNetCommonStockIssuance: 'netCommonIssued',
   annualIssuanceOfCapitalStock: 'stockIssued',
   annualRepurchaseOfCapitalStock: 'stockBought'
@@ -173,20 +177,24 @@ export function parseNasdaqShares(answer) {
   return marketValue && Number.isFinite(close) && close > 0 ? Math.round(marketValue / close) : null
 }
 
-// Nasdaq does not split out one-time items: each year takes Yahoo's (its net
-// income less its normalized income) for the fiscal year ending within a
-// month, converted by the year's revenue ratio when Yahoo's currency differs
+// Nasdaq does not split out one-time items, dividends paid or the shares at
+// the year's end: each year takes Yahoo's for the fiscal year ending within a
+// month (one-time items as its net income less its normalized income),
+// amounts converted by the year's revenue ratio when Yahoo's currency differs
 // (Toyota's are in yen). Nasdaq's other figures are kept as they are.
 const MONTH_MS = 31 * 86_400_000
 export function withOneTimeItems(years, yahoo) {
   if (!yahoo) return years
   return years.map((year) => {
     const twin = yahoo.years.find((other) => Math.abs(Date.parse(other.periodEnd) - Date.parse(year.periodEnd)) <= MONTH_MS)?.figures
+    if (!twin) return year
     const { netIncome, revenue } = year.figures
-    if (!twin || !Number.isFinite(netIncome) || !Number.isFinite(twin.netIncome) || !Number.isFinite(twin.normalizedIncome)) return year
     const rate = yahoo.currency === 'USD' ? 1 : revenue > 0 && twin.revenue > 0 ? revenue / twin.revenue : null
-    if (rate === null) return year
-    return { ...year, figures: { ...year.figures, normalizedIncome: netIncome - (twin.netIncome - twin.normalizedIncome) * rate } }
+    const added = {}
+    if (rate !== null && Number.isFinite(netIncome) && Number.isFinite(twin.netIncome) && Number.isFinite(twin.normalizedIncome)) added.normalizedIncome = netIncome - (twin.netIncome - twin.normalizedIncome) * rate
+    if (rate !== null && Number.isFinite(twin.dividendsPaid)) added.dividendsPaid = twin.dividendsPaid * rate
+    if (Number.isFinite(twin.sharesOutstanding)) added.sharesOutstanding = twin.sharesOutstanding
+    return Object.keys(added).length ? { ...year, figures: { ...year.figures, ...added } } : year
   })
 }
 

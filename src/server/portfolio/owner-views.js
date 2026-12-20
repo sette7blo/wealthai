@@ -2,7 +2,7 @@
 // and the company figures from market data. instruction.md 9.10.
 import { httpError } from '../shared/http.js'
 import { checklist, stagesPassed } from './checklist.js'
-import { businessYears, currentFigures, marginOfSafety, withLeases } from './owner.js'
+import { businessYears, currentFigures, marginOfSafety, marginRange, retainedEarnings, withLeases } from './owner.js'
 
 export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, marginWanted = () => undefined, today = () => new Date().toISOString().slice(0, 10) }) {
   // Each company's figures, lease payments kept only for IFRS reporters.
@@ -29,12 +29,15 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     const price = holding?.price ?? quotes().get(assetId)?.price ?? null
     const fx = fxTable()
     const share = figures ? shareOfEarnings(holding ?? { asset, quantity: 0, price }, figures, fx, result.currency) : null
+    const years = figures ? businessYears(figures.years) : []
+    // No dividend in any year's figures nor on record: it paid none.
+    const paysNone = years.length > 0 && years.every((year) => year.dividendsPaid === null) && !(dividendEvents().get(assetId) ?? []).length
     return {
       currency: result.currency,
       asset,
       price,
       bondYield: bondYield(),
-      checklist: figures ? checklist(businessYears(figures.years), share.now, bondYield()?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price), marginWanted()) : null,
+      checklist: figures ? checklist(years, share.now, bondYield()?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price), marginWanted()) : null,
       figures: figures && {
         source: figures.source,
         currentSource: figures.currentSource ?? figures.source,
@@ -42,8 +45,11 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         // Fiscal years the owner read from the company's report.
         reportYears: figures.reportYears ?? [],
         price: share.price,
-        years: businessYears(figures.years),
-        current: share.now
+        years,
+        current: share.now,
+        // Figures over the years, never tested (instruction.md 9.10).
+        retainedEarnings: retainedEarnings(years, { paysNone }),
+        margins: marginRange(years)
       },
       valueEstimate: asset.valueEstimate,
       valueEstimateDate: asset.valueEstimateDate,
