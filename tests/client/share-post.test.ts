@@ -104,6 +104,8 @@ test('a test\'s figure on the card is short, or says why it is unknown', () => {
   assert.equal(cardFigure({ key: 'returnOnEquity', passed: true, value: 0.2 }), '20.0% today')
   assert.equal(cardFigure({ key: 'profitable', passed: false, value: 3, years: 4 }), '3 of 4 years')
   assert.equal(cardFigure({ key: 'belowValue', passed: true, value: 0.123 }), '12.3% below')
+  assert.equal(cardFigure({ key: 'belowValue', passed: false, value: 0.123, wanted: 0.25 }), '12.3% below, want 25%')
+  assert.equal(cardFigure({ key: 'debt', passed: true, value: null, cover: 500, unreported: true }), 'no debt figure, cover 500.0x')
   assert.equal(cardFigure({ key: 'debt', passed: null, reason: 'financial' }), 'not for financials')
   assert.equal(cardFigure({ key: 'returnOnEquity', passed: false, value: null, owing: true }), 'equity below zero')
 })

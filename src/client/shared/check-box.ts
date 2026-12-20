@@ -31,6 +31,8 @@ export function checkFigure(test: CheckTest): string {
   // Equity below zero, after buybacks: return on equity means nothing, and
   // debt is judged on interest cover alone.
   if (test.owing) return test.key === 'debt' ? (test.cover === null || test.cover === undefined ? 'Equity below zero, interest cover unknown' : `Equity below zero, interest covered ${test.cover.toFixed(1)}x`) : UNKNOWN.equity
+  // No debt figure in a year with its balance sheet: interest cover judges it.
+  if (test.unreported) return `No debt reported, interest covered ${(test.cover ?? 0).toFixed(1)}x`
   const value = test.value ?? null
   if (value === null) return UNKNOWN[test.reason ?? 'figures']
   switch (test.key) {
@@ -41,7 +43,15 @@ export function checkFigure(test: CheckTest): string {
     case 'returnOnEquity':
     case 'returnOnCapital': return test.years ? `lowest ${percent(value)}, average ${percent(test.average ?? null)}` : `${percent(value)} today`
     case 'profitable': return `${value} of ${test.years} years`
-    case 'belowValue': return value > 0 ? `${percent(value)} below` : `${percent(-value)} above`
+    case 'belowValue': return marginFigure(value, test.wanted)
   }
+}
+
+export const wholePercent = (value: number): string => `${Math.round(value * 100)}%`
+
+// How far the price is from the owner's value, beside the margin they want.
+function marginFigure(value: number, wanted: number | undefined): string {
+  const measured = value > 0 ? `${percent(value)} below your value` : value < 0 ? `${percent(-value)} above your value` : 'At your value'
+  return wanted === undefined ? measured : `${measured}; you want ${wholePercent(wanted)}${value > 0 ? '' : ' below'}`
 }
 

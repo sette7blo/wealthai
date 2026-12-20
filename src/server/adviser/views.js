@@ -139,7 +139,7 @@ export function checklistView(list) {
       stage: stage.key,
       passed: stage.passed,
       tests: stage.tests.map(({ key, passed, value, ...rest }) => Object.fromEntries(Object.entries({
-        test: key, passed, value: key === 'profitable' ? value : round(value), ...rest, ...(rest.average !== undefined ? { average: round(rest.average) } : {}), ...(rest.cover !== undefined ? { cover: round(rest.cover) } : {})
+        test: key, passed, value: key === 'profitable' ? value : round(value), ...rest, ...(rest.average !== undefined ? { average: round(rest.average) } : {}), ...(rest.cover !== undefined ? { cover: round(rest.cover) } : {}), ...(rest.wanted !== undefined ? { wanted: round(rest.wanted) } : {})
       }).filter(([name, entry]) => name === 'passed' || (entry !== null && entry !== undefined))))
     }))
   }

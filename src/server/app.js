@@ -145,6 +145,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     earningsDates: () => marketDataService.earningsDates(),
     estimatedEarnings: () => marketDataService.estimatedEarnings(),
     bondYield: () => marketDataService.bondYield(),
+    marginWanted: () => profileService.getProfile().marginWanted,
     breakdowns: () => breakdownService.allBreakdowns()
   })
   const incomeService = createIncomeService(db, {

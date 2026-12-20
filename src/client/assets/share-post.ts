@@ -2,6 +2,7 @@
 // ready post text. Facts and your own notes; nothing about your money.
 // instruction.md 10.3.
 import { money, percent } from '../shared/money.js'
+import { wholePercent } from '../shared/check-box.js'
 import { FIGURE_SOURCES, SHORT_CHECKS, STAGE_NAMES, type CheckTest, type OwnerView } from '../shared/owner-api.js'
 import type { DividendRecord } from '../shared/income-api.js'
 import type { Asset } from '../shared/wealth-api.js'
@@ -33,6 +34,7 @@ const times = (value: number): string => `${value.toFixed(2)}x`
 const CARD_UNKNOWN: Record<NonNullable<CheckTest['reason']>, string> = { bond: 'no Treasury yield', equity: 'equity below zero', financial: 'not for financials', figures: 'no figures', value: 'no value set' }
 export function cardFigure(test: CheckTest): string {
   if (test.owing) return test.key === 'debt' && test.cover !== null && test.cover !== undefined ? `equity < 0, cover ${test.cover.toFixed(1)}x` : 'equity below zero'
+  if (test.unreported) return `no debt figure, cover ${(test.cover ?? 0).toFixed(1)}x`
   const value = test.value ?? null
   if (value === null) return CARD_UNKNOWN[test.reason ?? 'figures']
   switch (test.key) {
@@ -42,7 +44,7 @@ export function cardFigure(test: CheckTest): string {
     case 'returnOnEquity':
     case 'returnOnCapital': return test.years ? `lowest ${percent(value)}` : `${percent(value)} today`
     case 'profitable': return `${value} of ${test.years} years`
-    case 'belowValue': return value > 0 ? `${percent(value)} below` : `${percent(-value)} above`
+    case 'belowValue': return `${value > 0 ? `${percent(value)} below` : `${percent(-value)} above`}${test.wanted === undefined ? '' : `, want ${wholePercent(test.wanted)}`}`
   }
 }
 

@@ -4,7 +4,7 @@ import { httpError } from '../shared/http.js'
 import { checklist, stagesPassed } from './checklist.js'
 import { businessYears, currentFigures, marginOfSafety, withLeases } from './owner.js'
 
-export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
+export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, marginWanted = () => undefined, today = () => new Date().toISOString().slice(0, 10) }) {
   // Each company's figures, lease payments kept only for IFRS reporters.
   function companyFigures() {
     const countries = new Map(assetRows().map(toAsset).map((asset) => [asset.id, asset.country]))
@@ -34,7 +34,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       asset,
       price,
       bondYield: bondYield(),
-      checklist: figures ? checklist(businessYears(figures.years), share.now, bondYield()?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price)) : null,
+      checklist: figures ? checklist(businessYears(figures.years), share.now, bondYield()?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price), marginWanted()) : null,
       figures: figures && {
         source: figures.source,
         currentSource: figures.currentSource ?? figures.source,
@@ -128,6 +128,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     const prices = quotes()
     const fx = fxTable()
     const bond = bondYield()
+    const wanted = marginWanted()
     const day = today()
     const yearAgo = new Date(Date.parse(`${day}T00:00:00Z`) - 365 * 86_400_000).toISOString().slice(0, 10)
     const rows = assetRows().map(toAsset).filter((asset) => asset.watched).map((asset) => {
@@ -155,7 +156,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         nextEarnings,
         // Estimated by Nasdaq's data vendor from past dates, not set by the company.
         nextEarningsEstimated: nextEarnings !== null && estimated.has(`${asset.id}:${nextEarnings}`),
-        checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price)) : null
+        checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price), wanted) : null
       }
     })
     // Furthest through the funnel first (both stages, the business only,

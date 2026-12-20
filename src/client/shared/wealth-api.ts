@@ -171,6 +171,8 @@ export interface Profile {
   longView: boolean
   adviser: boolean
   adviserAmounts: boolean
+  // The margin of safety the checklist wants below the owner's value, 0 to 0.9.
+  marginWanted: number
 }
 
 export interface YearRow {
