@@ -34,4 +34,6 @@ Rules:
   - depreciation: depreciation and amortization (of property, right-of-use and intangible assets), from the cash flow statement, as a positive number.
   - workingCapitalChange: the cash flow statement's change in non-cash working capital (operating working capital), as signed there.
   - stockIssuedOrBought: shares issued less shares bought back (common shares only): positive when more were issued, negative when more were bought back.
+  - dividendsPaid: dividends paid to the company's common shareholders in the year, from the cash flow statement, as a negative number.
+  - sharesOutstanding: common shares outstanding at the year's end (not the weighted average), in the same unit as the amounts (convert when the report prints shares in another unit).
 - note: one short sentence for the owner about anything uncertain (a restated year, a figure only in the notes, a 53-week year, a discontinued business), or "" when there is nothing to say.`

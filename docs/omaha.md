@@ -108,8 +108,10 @@ says what it knows and asks what the owner knows.
 - *Retained earnings*: every dollar kept instead of paid out should build at
   least a dollar of value. The guide's market-value test needs ten years or
   more; with four to six, Omaha reads the return on retained earnings: how
-  much earnings per share grew for each dollar per share kept (#215).
-- *Steadiness*: the highest and lowest margins over the years shown (#215).
+  much earnings per share grew for each dollar per share kept, read like
+  return on equity.
+- *Steadiness*: the highest and lowest gross and net margins over the years
+  shown.
 
 **3. The people running it.** Intelligence, energy and, above all,
 integrity. Capital allocation: profits put into high-return projects,

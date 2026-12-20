@@ -12,5 +12,5 @@ test('report figures are typed in millions and kept in full units', () => {
   assert.equal(fromMillions(''), undefined)
   assert.equal(fromMillions('n/a'), undefined)
   // Every field the server keeps can be checked.
-  assert.equal(FIELD_COUNT, 19)
+  assert.equal(FIELD_COUNT, 21)
 })

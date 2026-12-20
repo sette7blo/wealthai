@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { createFinancialsProvider, withOneTimeItems, parseNasdaqFinancials, parseNasdaqMarketValue, parseNasdaqShares, parseTmxQuote, parseYahooFinancials, thousands, withoutRecurringItems } from '../src/server/market-data/financials.js'
-import { businessYears, currentFigures, maintenanceSpending, marginOfSafety, withLeases } from '../src/server/portfolio/owner.js'
+import { businessYears, currentFigures, maintenanceSpending, marginOfSafety, marginRange, retainedEarnings, withLeases } from '../src/server/portfolio/owner.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const close = (a, b) => Math.abs(a - b) < 1e-9
@@ -73,6 +73,10 @@ test('the owner view shows figures, look-through earnings, the estimate and the 
 
     const view = await ok('GET', `/api/portfolio/assets/${aapl.id}/owner`)
     assert.equal(view.figures.source, 'nasdaq')
+    // Two years, no dividend figures nor dividends on record: too few years
+    // for the return on retained earnings; margins over both years.
+    assert.deepEqual(view.figures.retainedEarnings, { value: null, reason: 'years', years: 0, noDividends: true })
+    assert.ok(view.figures.margins.net && view.figures.margins.net.years === 2)
     assert.equal(view.figures.years.length, 2)
     assert.ok(close(view.figures.current.eps, 1))
     assert.ok(close(view.marginOfSafety, 0.2))
@@ -256,6 +260,53 @@ test('one-time items join Nasdaq years by fiscal year, converted by the revenue 
   // A fiscal year two months off is another year.
   assert.equal(withOneTimeItems([{ periodEnd: '2025-12-31', figures: { netIncome: 10 } }], { currency: 'USD', years: [{ periodEnd: '2025-10-31', figures: { netIncome: 9, normalizedIncome: 5 } }] })[0].figures.normalizedIncome, undefined)
   assert.equal(withOneTimeItems(nasdaq, null), nasdaq)
+  // Dividends paid and the shares at the year's end come from Yahoo too:
+  // dividends converted like one-time items, shares as they are.
+  const paid = withOneTimeItems(nasdaq, { currency: 'JPY', years: [{ periodEnd: '2026-03-31', figures: { revenue: 45000, dividendsPaid: -1500, sharesOutstanding: 13e9 } }] })[0].figures
+  assert.ok(close(paid.dividendsPaid, -10))
+  assert.equal(paid.sharesOutstanding, 13e9)
+  assert.equal(paid.normalizedIncome, undefined)
+})
+
+test('Yahoo gives dividends paid and the shares at the year\'s end', () => {
+  const series = (type, points) => ({ meta: { type: [type] }, [type]: points })
+  const point = (asOfDate, raw) => ({ asOfDate, periodType: '12M', currencyCode: 'USD', reportedValue: { raw } })
+  const read = parseYahooFinancials({ timeseries: { result: [series('annualCashDividendsPaid', [point('2025-12-31', -8779e6)]), series('annualOrdinarySharesNumber', [point('2025-12-31', 4.3e9)])] } })
+  assert.deepEqual(read.years[0].figures, { dividendsPaid: -8779e6, sharesOutstanding: 4.3e9 })
+  const [year] = businessYears([{ periodEnd: '2025-12-31', figures: { ...read.years[0].figures, netIncome: 1e9, revenue: 5e9 } }])
+  assert.equal(year.dividendsPaid, 8779e6)
+  assert.equal(year.sharesOutstanding, 4.3e9)
+})
+
+test('return on retained earnings: growth in earnings per share over what was kept', () => {
+  // Newest first: 100 shares; earnings 10, 13, 16, 20 a year; dividends 4 a year.
+  const years = (incomes, { dividends = 400, shares = 100, oldestShares = shares } = {}) => incomes.map((income, index) => ({
+    periodEnd: `${2025 - index}-12-31`, netIncome: income * 100, normalizedIncome: null, dividendsPaid: dividends, sharesOutstanding: index === incomes.length - 1 ? oldestShares : shares
+  }))
+  // Earnings per share 10 to 20; kept 6 + 9 + 12 = 27 (the newest year's is not yet at work).
+  const kept = retainedEarnings(years([20, 16, 13, 10]))
+  assert.ok(close(kept.value, 10 / 27))
+  assert.deepEqual({ ...kept, value: undefined }, { value: undefined, growth: 10, kept: 27, from: '2022-12-31', to: '2025-12-31', years: 4, noDividends: false })
+  // Buybacks raise earnings per share: 125 shares in the oldest year.
+  assert.ok(retainedEarnings(years([20, 16, 13, 10], { oldestShares: 125 })).growth > 10)
+  // Unknown: fewer than three years, a loss in the oldest, nothing kept.
+  assert.deepEqual(retainedEarnings(years([20, 16])), { value: null, reason: 'years', years: 2, noDividends: false })
+  assert.equal(retainedEarnings(years([20, 16, -5])).reason, 'loss')
+  assert.equal(retainedEarnings(years([20, 3, 4], { dividends: 600 })).reason, 'kept')
+  // A year without a dividend figure stops the run, unless it paid none.
+  const unknownPaid = years([20, 16, 13, 10]).map((year) => ({ ...year, dividendsPaid: null }))
+  assert.equal(retainedEarnings(unknownPaid).reason, 'years')
+  const none = retainedEarnings(unknownPaid, { paysNone: true })
+  assert.ok(close(none.value, 10 / (16 + 13 + 10)))
+  assert.equal(none.noDividends, true)
+  // Without shares, unknown.
+  assert.equal(retainedEarnings(years([20, 16, 13]).map((year) => ({ ...year, sharesOutstanding: null }))).reason, 'years')
+})
+
+test('margin steadiness: the highest and lowest gross and net margins', () => {
+  const range = marginRange([{ grossMargin: 0.46, netMargin: 0.29 }, { grossMargin: 0.38, netMargin: 0.18 }, { grossMargin: 0.43, netMargin: null }])
+  assert.deepEqual(range, { gross: { high: 0.46, low: 0.38, years: 3 }, net: { high: 0.29, low: 0.18, years: 2 } })
+  assert.deepEqual(marginRange([{ grossMargin: 0.4, netMargin: null }]), { gross: null, net: null })
 })
 
 test('years from Yahoo show with the share count from TMX', () => {

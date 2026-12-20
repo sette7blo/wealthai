@@ -6,7 +6,7 @@ import { el } from '../shared/dom.js'
 import { amount, pct } from '../shared/figures.js'
 import { factList } from './fact-list.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { CHECK_LABELS, FIGURE_SOURCES, STAGE_NAMES, funnelText, getOwnerView, type BusinessYear, type CheckTest, type FigureSource, type OwnerView } from '../shared/owner-api.js'
+import { CHECK_LABELS, FIGURE_SOURCES, STAGE_NAMES, funnelText, getOwnerView, type BusinessYear, type CheckTest, type FigureSource, type MarginRange, type OwnerView, type RetainedEarnings } from '../shared/owner-api.js'
 import { openAdviser } from '../shared/adviser-api.js'
 import { updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
@@ -17,6 +17,7 @@ import { reportReader, reportYearsNote } from './report-year.js'
 
 // Company figures are public: they stay visible in privacy mode.
 const big = (value: number | null, currency: string): string => money(value, currency, { compact: true, isPrice: true })
+const count = (value: number | null): string => (value === null ? '—' : new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 2 }).format(value))
 const times = (value: number | null): string => (value === null || !Number.isFinite(value) ? '—' : `${value.toFixed(2)}x`)
 
 // reportYears: the fiscal years read from the company's report, marked.
@@ -42,7 +43,9 @@ function yearsTable(years: BusinessYear[], currency: string, reportYears: string
     ['Net margin', (y) => percent(y.netMargin), `Net income${oneTime} over revenue. Your guide looks for 15% or more year after year, lower in high-volume retail`],
     ['Debt to equity', (y) => times(y.debtToEquity)],
     ['Interest cover', (y) => times(y.interestCover), 'Operating earnings over interest: how many times the business earns what it pays on its debt'],
-    ['Bought back', (y) => big(y.boughtBack, currency), 'Shares bought back less shares issued; below zero, more issued']
+    ['Bought back', (y) => big(y.boughtBack, currency), 'Shares bought back less shares issued; below zero, more issued'],
+    ['Dividends paid', (y) => big(y.dividendsPaid, currency), 'Paid to shareholders in the year; the rest of the earnings was kept'],
+    ['Shares at year end', (y) => count(y.sharesOutstanding), 'Common shares outstanding at the end of the fiscal year']
   ]
   return el('div', { class: 'owner-scroll' }, el('table', { class: 'data-table owner-years' },
     el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Fiscal year' }), ...years.map((year) => reportYears.includes(year.periodEnd)
@@ -60,6 +63,7 @@ function figuresBlock(view: OwnerView, reload: () => void): HTMLElement {
   return el('div', { class: 'owner-figures' },
     checklistBlock(view),
     f.years.length ? yearsTable(f.years, c, f.reportYears) : '',
+    f.years.length ? overTheYears(f) : '',
     reportYearsNote(view.asset.id, f.reportYears, reload),
     factList([
       { label: 'Earnings per share', value: money(now.eps, c, { isPrice: true }), sub: now.priceEarnings ? `the price is ${now.priceEarnings.toFixed(1)} times this` : now.epsWithoutOneTimeItems ? 'before one-time items' : null,
@@ -82,6 +86,26 @@ function figuresBlock(view: OwnerView, reload: () => void): HTMLElement {
     el('p', { class: 'field-hint', text: f.years.length
       ? `${fetchedYears(f.years.length - f.reportYears.length, f.source, c)} ${now.epsWithoutOneTimeItems ? `Earnings per share leave out one-time items${f.source === 'yahoo' ? '' : ', as Yahoo Finance counts them'}. ` : ''}${shareCountNote(f.currentSource, now.shares, now.sharesPerReceipt)}`
       : `From ${FIGURE_SOURCES[f.source]}, current figures in ${c}.` }))
+}
+
+const RETAINED_UNKNOWN: Record<NonNullable<RetainedEarnings['reason']>, string> = {
+  years: 'needs three years with earnings, dividends and shares',
+  loss: 'unknown: a loss in the first year',
+  kept: 'unknown: nothing was kept'
+}
+
+// Two figures over the years shown, never tested: what the earnings kept
+// earned, and how steady the margins were (the guide's step 2).
+export function overTheYears(f: Pick<NonNullable<OwnerView['figures']>, 'retainedEarnings' | 'margins'>): HTMLElement {
+  const kept = f.retainedEarnings
+  const range = (r: MarginRange | null): string => (r ? `${percent(r.low)} to ${percent(r.high)}` : '—')
+  return factList([
+    { label: 'Return on retained earnings', value: kept.value === null ? '—' : percent(kept.value),
+      sub: kept.value === null ? RETAINED_UNKNOWN[kept.reason ?? 'years'] : `${kept.from?.slice(0, 4)} to ${kept.to?.slice(0, 4)}${kept.noDividends ? ', no dividends paid' : ''}`,
+      info: 'How much yearly earnings per share grew for each dollar per share the company kept instead of paying out, over the years shown. Read it like return on equity: 15% means each dollar kept added 15 cents of yearly earnings. Your guide\'s test of retained earnings needs ten years; over four to six this is a figure to weigh, not a test.' },
+    { label: 'Margins, lowest to highest', value: `gross ${range(f.margins.gross)}`, sub: `net ${range(f.margins.net)}`,
+      info: 'The lowest and highest gross and net margins over the years shown. Steady margins over many years say more than one high year; margins that swing widely point to a commodity business.' }
+  ])
 }
 
 // The years from the market data; the report's are named under the table.

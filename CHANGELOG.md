@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- A stock's page shows two figures over the years shown, never tested: the return on retained earnings (how much yearly earnings per share grew for each dollar per share kept instead of paid out) and the lowest and highest gross and net margins. The years table adds dividends paid and the shares at each year's end, and an annual report year can give both. Omaha weighs them in its step 2. Company figures pick these up at their next monthly refresh.
 - Settings, Checklist: the margin of safety you want, 25% by default. "Price below your value" now passes only when the price is at least that far below your value, and says so ("12% below your value; you want 25%"). Before, any discount passed.
 
 ### Changed

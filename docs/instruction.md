@@ -484,6 +484,24 @@ guide's two stages and each test:
   Price to earnings, earnings yield (earnings per share over the price),
   owner earnings yield, price to book (unknown when equity is not above
   zero).
+- Over the years shown, two figures for the guide's step 2, never tested
+  (`figures.retainedEarnings` and `figures.margins`):
+  - Return on retained earnings: growth in earnings per share (income
+    before one-time items over the common shares at the year's end) from the
+    oldest year to the newest, over the earnings per share kept (less
+    dividends paid) from the oldest year to the one before the newest, the
+    last year's not yet at work. Read like return on equity. Dividends paid
+    and the shares at the year's end are Yahoo's (`annualCashDividendsPaid`,
+    `annualOrdinarySharesNumber`), for Nasdaq's years from the fiscal year
+    ending within a month, dividends converted like one-time items; a year
+    read from a report has its own. A year without a dividend figure ends the
+    run, unless no year has one and no dividend is on record, when the
+    company paid none (`noDividends`). Unknown, with a `reason`, with fewer
+    than three years that have the figures (`years`), a loss in the oldest
+    year (`loss`) or nothing kept (`kept`). The years table shows dividends
+    paid and the shares at the year's end.
+  - Margin steadiness: the highest and lowest gross and net margins, given
+    two years or more.
 - Look-through earnings (1990 and 1991 letters): units held times earnings per
   share, per holding and in total for the stocks with figures
   (`GET /api/portfolio/look-through`), with the share of the stocks' value

@@ -5,7 +5,8 @@ export const REPORT_FIELDS = [
   'revenue', 'grossProfit', 'operatingEarnings', 'interestExpense', 'pretaxIncome', 'incomeTax',
   'netIncome', 'normalizedIncome',
   'totalAssets', 'plantAndEquipment', 'equity', 'longTermDebt', 'shortTermDebt', 'leasesDue',
-  'operatingCashFlow', 'capitalExpenditures', 'depreciation', 'workingCapitalChange', 'stockIssuedOrBought'
+  'operatingCashFlow', 'capitalExpenditures', 'depreciation', 'workingCapitalChange', 'stockIssuedOrBought',
+  'dividendsPaid', 'sharesOutstanding'
 ]
 
 // Known figures only; a blank is unknown, never 0.
@@ -18,9 +19,10 @@ export function cleanReportFigures(figures) {
     if (Number.isFinite(value) && Math.abs(value) < 1e15) out[field] = value
   }
   // Signs the owner view relies on: spending is money out, depreciation and
-  // debt are amounts.
+  // debt are amounts; dividends paid are money out.
   if (out.capitalExpenditures !== undefined) out.capitalExpenditures = -Math.abs(out.capitalExpenditures)
-  for (const field of ['depreciation', 'interestExpense', 'longTermDebt', 'shortTermDebt', 'leasesDue', 'totalAssets', 'plantAndEquipment']) {
+  if (out.dividendsPaid !== undefined) out.dividendsPaid = -Math.abs(out.dividendsPaid)
+  for (const field of ['depreciation', 'interestExpense', 'longTermDebt', 'shortTermDebt', 'leasesDue', 'totalAssets', 'plantAndEquipment', 'sharesOutstanding']) {
     if (out[field] !== undefined) out[field] = Math.abs(out[field])
   }
   return out

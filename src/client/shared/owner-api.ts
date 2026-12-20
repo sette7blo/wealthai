@@ -21,6 +21,9 @@ export interface BusinessYear {
   leasePayments: number | null
   ownerEarnings: number | null
   boughtBack: number | null
+  // Paid to shareholders, and common shares at the year's end.
+  dividendsPaid: number | null
+  sharesOutstanding: number | null
   returnOnEquity: number | null
   // Operating earnings less tax, over debt plus equity.
   returnOnCapital: number | null
@@ -34,6 +37,20 @@ export interface BusinessYear {
 export type FigureSource = 'nasdaq' | 'tmx' | 'yahoo' | 'report'
 
 export const FIGURE_SOURCES: Record<FigureSource, string> = { nasdaq: 'Nasdaq', tmx: 'TMX Money', yahoo: 'Yahoo Finance', report: 'the company\'s report' }
+
+// Return on retained earnings over the years shown: growth in earnings per
+// share over the earnings per share kept; unknown with a reason.
+export interface RetainedEarnings {
+  value: number | null
+  growth?: number
+  kept?: number
+  from?: string
+  to?: string
+  years: number
+  noDividends: boolean
+  reason?: 'years' | 'loss' | 'kept'
+}
+export interface MarginRange { high: number, low: number, years: number }
 
 export interface CurrentFigures {
   source: FigureSource
@@ -57,7 +74,7 @@ export interface OwnerView {
   price: number | null
   // currentSource: where the share count and current figures come from.
   // reportYears: fiscal years the owner read from the company's report.
-  figures: { source: FigureSource, currentSource: FigureSource, currency: string, reportYears: string[], price: number | null, years: BusinessYear[], current: CurrentFigures } | null
+  figures: { source: FigureSource, currentSource: FigureSource, currency: string, reportYears: string[], price: number | null, years: BusinessYear[], current: CurrentFigures, retainedEarnings: RetainedEarnings, margins: { gross: MarginRange | null, net: MarginRange | null } } | null
   valueEstimate: number | null
   valueEstimateDate: string | null
   marginOfSafety: number | null
@@ -166,7 +183,8 @@ export function funnelText(list: Checklist): string {
 // currency, signed as the market data's are. instruction.md 9.10.
 export type ReportField = 'revenue' | 'grossProfit' | 'operatingEarnings' | 'interestExpense' | 'pretaxIncome' | 'incomeTax' |
   'netIncome' | 'normalizedIncome' | 'totalAssets' | 'plantAndEquipment' | 'equity' | 'longTermDebt' | 'shortTermDebt' | 'leasesDue' |
-  'operatingCashFlow' | 'capitalExpenditures' | 'depreciation' | 'workingCapitalChange' | 'stockIssuedOrBought'
+  'operatingCashFlow' | 'capitalExpenditures' | 'depreciation' | 'workingCapitalChange' | 'stockIssuedOrBought' |
+  'dividendsPaid' | 'sharesOutstanding'
 
 export type ReportFigures = Partial<Record<ReportField, number>>
 
