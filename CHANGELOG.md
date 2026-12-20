@@ -17,6 +17,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- Omaha answers as your investing partner, after its charter (`docs/omaha.md`): it reasons by your rules and the four steps, gives its opinion against them, makes the case against, and labels what it knows beyond your figures as general knowledge. Simple questions stay short; decisions and reviews are worked through and thought over harder. Test my thesis is now a review before a decision: the four steps, the case against, a pre-mortem, then Omaha's opinion. An empty chat offers questions that ask it to think.
 - A company whose latest year has no debt figure (Nasdaq leaves it out when there is none) has its debt judged on interest cover instead of shown as unknown.
 - A company whose equity fell to zero or below, usually from buying back its own shares, no longer fails the checklist for it: return on equity is not judged (shown as "Not meaningful"), return on invested capital and "profitable every year" judge the business, and debt is judged on interest cover alone. Equity lost to losses still fails.
 
