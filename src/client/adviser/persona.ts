@@ -3,34 +3,36 @@
 // works. Pure, so it is tested without a page.
 import type { AdviserPage } from './place.js'
 
-export const GREETING = 'What would you like to understand?'
+export const GREETING = 'What are you weighing?'
 export const THESIS_QUESTION = 'Test my reason for owning this against the business.'
 
 export function subline(label: string): string {
   return label
-    ? `You're on ${label}. I read the figures; I never buy, sell or change anything.`
-    : 'I read your portfolio the way an owner of businesses would. I never buy, sell or change anything.'
+    ? `You're on ${label}. I weigh it against your own rules and tell you what I think; you decide, and I never buy, sell or change anything.`
+    : 'I read your portfolio as an owner of businesses, against your own rules, and tell you what I think. You decide; I never buy, sell or change anything.'
 }
 
 export function sees(amounts: boolean): string {
   return amounts ? 'Omaha sees your amounts too.' : 'Omaha sees weights and ratios, not your amounts.'
 }
 
-// assetKind: the asset's kind on its page (a stock has a business to read).
+// Questions that ask Omaha to think, not to look up a figure the page
+// already shows (docs/omaha.md). assetKind: the asset's kind on its page
+// (a stock has a business to read).
 export function starterQuestions(page: AdviserPage, label: string, assetKind: string | null = null): string[] {
   if (page === 'asset' && label) {
-    if (assetKind === 'stock') return [`What does ${label} earn on its equity, and how has that moved?`, `What would make my reason for owning ${label} wrong?`, `How far is ${label}'s price from my own value?`]
-    if (assetKind === 'etf' || assetKind === 'fund') return [`What am I really owning through ${label}?`, `What does ${label} cost me to hold?`, `How has ${label} done against the benchmark?`]
-    return [`How large a part of my portfolio is ${label}?`, `Does ${label} produce anything I can value?`, `How has ${label} done since I bought it?`]
+    if (assetKind === 'stock') return [`Walk the four steps for ${label}: where does it stop?`, `Make the case against ${label}.`, `If ${label} goes badly over five years, what will have gone wrong?`]
+    if (assetKind === 'etf' || assetKind === 'fund') return [`What am I really owning through ${label}, and would I buy those businesses one by one?`, `Is ${label} worth its cost against an S&P 500 index fund?`, `What would make ${label} the wrong holding for me?`]
+    return [`Does ${label} produce anything I can value, and what does that mean for how much I hold?`, `Make the case against owning ${label}.`, `What would a permanent loss on ${label} look like?`]
   }
-  if (label) return [`How has ${label} done against the benchmark, year by year?`, `Where is ${label} concentrated?`, `What do I pay in fees in ${label}?`]
+  if (label) return [`Is ${label} built the way my rules say it should be?`, `Which holding in ${label} would I least want to buy again today, and why?`, `What in ${label} could lose me money for good?`]
   switch (page) {
-    case 'income': return ['Which of these payouts are covered by earnings?', 'How much of my income comes from one holding?', 'What is coming in over the next three months?']
-    case 'watchlist': return ['Which of these earns the most for its price, and how steadily?', 'Which of these businesses earns the most on its equity?', 'What should I find out before owning one of these?']
-    case 'holdings': return ['Which holdings have no value or reason written down?', 'How have my holdings done since I bought them?', 'Which of my businesses carry the most debt?']
-    case 'results': return ['What have fees cost me each year?', 'How much of my return came from dividends?', 'How did each year compare with the benchmark?']
-    case 'activity': return ['How often do I trade, and what does it cost me?', 'Have my sales been at good moments for the business?', 'What does my trading say about how long I hold?']
-    default: return ['Where am I concentrated, and what am I paying in fees?', 'How have I done against the S&P 500, year by year?', 'Which of my businesses earn the most on their equity?']
+    case 'income': return ['Which of these payouts look least safe, and why?', 'Am I leaning on one business for my income?', 'Would I own these businesses without the dividend?']
+    case 'watchlist': return ['Which of these comes closest to passing all four steps?', 'Which business here would I most regret not owning, and what stops me?', 'What should I find out before owning one of these?']
+    case 'holdings': return ['Make the case against my largest holding.', 'Which holding would I least want to buy again today?', 'Which of my businesses fails my own rules, and how?']
+    case 'results': return ['What do my results say about my mistakes?', 'Has my trading added anything over simply holding?', 'Am I beating an S&P 500 index fund, and is it skill?']
+    case 'activity': return ['Were my recent trades driven by the business or by the price?', 'What does my trading cost me, and is it worth it?', 'Which sale do I most regret, and what does it teach me?']
+    default: return ['Make the case against my largest holding.', 'Where could I lose money for good?', 'Am I beating an S&P 500 index fund, and is it skill?']
   }
 }
 

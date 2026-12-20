@@ -602,12 +602,12 @@ is the mechanics.
 
 Omaha, named for Warren Buffett's home town, is an optional chat with an AI
 model (any OpenAI-compatible endpoint; xAI by default) that reads the
-portfolio through tools and answers as an owner of businesses would think,
-after Warren Buffett: years before days, earnings, return on equity, debt
-and owner earnings, a margin of safety below the owner's own value, the
-circle of competence, low costs, and an S&P 500 index fund as the honest
-yardstick. It explains, compares, asks and flags; it never predicts prices,
-scores, or tells the owner to buy, sell or hold, and it records nothing.
+portfolio through tools and answers as the owner's investing partner
+(`docs/omaha.md`): it reasons by the owner's rules and the four steps, gives
+its opinion against them, plays the other side, and keeps the figures, the
+rules, its judgment and its general knowledge (labelled as possibly out of
+date) apart. It never predicts prices, gives a target, scores, or gives an
+order, and it records nothing.
 
 - Off until the server is configured and Settings turns it on.
 - Tools: portfolio (holdings, weights, allocation, cash share, warnings),
@@ -624,14 +624,24 @@ scores, or tells the owner to buy, sell or hold, and it records nothing.
   amounts (`docs/security.md`, Omaha). "Amounts too" sends values, costs,
   units, cash, money received and paid, and transaction notes.
 - A missing figure is said to be missing, never guessed.
+- A simple question gets a short answer; a decision, a review or a thesis
+  test is worked through as long as it needs. A thesis test, or a question
+  about buying, adding, trimming or selling, a review, the case against or
+  the four steps, runs one reasoning effort higher than the one configured
+  (`AI_REASONING_EFFORT`: low to medium, medium to high); none set stays
+  none.
+- An empty chat offers questions that ask Omaha to think (walk the four
+  steps, make the case against, a pre-mortem), not to read back a figure
+  the page shows.
 - Test my thesis: on a stock with a written reason for owning it (or, not
   held, for buying it, which Omaha treats as a candidate), the
   question is sent with `mode: "thesis"`. Omaha gets the business
-  (the `business` view) with the question, and answers in order: the thesis
-  in one sentence; the figures for it and against it, each with its year; at
-  most five questions (circle of competence, what would prove it wrong, and
-  whether a value estimate over a year old still holds); the margin of safety
-  to the owner's value. No verdict, score, target or buy and sell words. A
+  (the `business` view) with the question, and reviews it as before a
+  decision: the thesis in one sentence; the four steps in order and where
+  the business stops, each figure with its year; the case against; a
+  pre-mortem (five years on, why it went badly); its opinion against the
+  owner's rules and what would change it, with a value estimate over a year
+  old flagged; at most three questions. No target, prediction or order. A
   fund, a coin, or a stock without a thesis is refused (400). The rest of the
   conversation is ordinary.
 - Conversations are kept with their focus (the portfolio, an account or an

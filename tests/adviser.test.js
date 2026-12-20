@@ -210,13 +210,15 @@ test('a thesis test reads the stock\'s business with its thesis, and is refused 
     assert.equal((await thesisAsk(onStock.id)).status, 200)
     const system = JSON.parse(requests[0].body).messages[0].content
     assert.match(system, /This question is a thesis test/)
-    assert.match(system, /Give no verdict/)
+    assert.match(system, /pre-mortem/)
+    assert.match(system, /Your opinion/)
+    assert.match(system, /Give no price target/)
     assert.match(system, /"thesis":"Customers stay for a decade."/)
     assert.match(system, /"valueEstimatePerShare":150/)
     // The next question in the same conversation is an ordinary one.
     requests.length = 0
     assert.equal((await ask(base, onStock.id, 'And the debt?')).status, 200)
-    assert.doesNotMatch(JSON.parse(requests[0].body).messages[0].content, /thesis test/)
+    assert.doesNotMatch(JSON.parse(requests[0].body).messages[0].content, /This question is a thesis test/)
   })
 })
 
@@ -251,4 +253,28 @@ test('the business and watchlist answers carry the checklist, nulls left out', a
   assert.deepEqual([owner.checklist, owner.treasuryYield], [view, 0.0485])
   const [row] = watchlistView({ rows: [{ asset, held: false, price: 210, date: '2026-12-14', checklist: list }] })
   assert.deepEqual(row.checklist, view)
+})
+
+test('Omaha\'s instructions follow its charter: who it is, the rules, the four steps, how it speaks', async () => {
+  const { ADVISER_PROMPT } = await import('../src/server/adviser/prompts.js')
+  for (const part of [/investing partner/, /Charlie Munger/, /not lose money/, /circle of competence/, /fat pitch/,
+    /1\. The business and its moat/, /2\. Financial health/, /3\. The people running it/, /4\. Price and the margin of safety/,
+    /You have opinions/, /Never predict a price/, /general knowledge/, /may be out of date/, /never make up a figure/, /Never say something was saved/]) {
+    assert.match(ADVISER_PROMPT, part)
+  }
+  // No word cap; never as Buffett.
+  assert.doesNotMatch(ADVISER_PROMPT, /150 words/)
+  assert.match(ADVISER_PROMPT, /never speak as him/)
+})
+
+test('a decision or a thesis test is thought through one step harder', async () => {
+  const { effortFor } = await import('../src/server/adviser/service.js')
+  assert.equal(effortFor('medium', 'What is my largest holding?'), 'medium')
+  assert.equal(effortFor('medium', 'Should I add to MFC.TO?'), 'high')
+  assert.equal(effortFor('medium', 'Make the case against my largest holding.'), 'high')
+  assert.equal(effortFor('medium', 'Test my thesis', 'thesis'), 'high')
+  assert.equal(effortFor('low', 'Walk the four steps for KO'), 'medium')
+  assert.equal(effortFor('high', 'Should I sell?'), 'high')
+  // None set stays none.
+  assert.equal(effortFor(null, 'Should I sell?', 'thesis'), null)
 })

@@ -26,7 +26,9 @@ test('starter questions fit the page, at most three, and never ask what to buy o
     assert.ok(list.length > 0 && list.length <= 3)
     for (const question of list) assert.doesNotMatch(question, /should I (buy|sell)/i)
   }
-  assert.match(starterQuestions('asset', 'MFC.TO', 'stock')[0], /MFC\.TO earn on its equity/)
+  // They ask Omaha to think, not to look up a figure the page shows.
+  assert.deepEqual(starterQuestions('asset', 'MFC.TO', 'stock').slice(0, 2), ['Walk the four steps for MFC.TO: where does it stop?', 'Make the case against MFC.TO.'])
+  assert.equal(starterQuestions('holdings', '')[0], 'Make the case against my largest holding.')
   assert.match(starterQuestions('overview', 'TFSA')[1], /TFSA/)
   assert.equal(sees(false), 'Omaha sees weights and ratios, not your amounts.')
   assert.equal(readingLabel('business'), 'Reading the business')

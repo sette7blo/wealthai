@@ -12,6 +12,17 @@ const MAX_TURNS = 20
 // Tool rounds per question; the last round is asked to answer without tools.
 const MAX_ROUNDS = 6
 const TITLE = 80
+// A decision, a review or a thesis test is thought through one step harder
+// than a plain question (docs/omaha.md, How Omaha speaks).
+const HARDER = { low: 'medium', medium: 'high', high: 'high' }
+const WEIGHTY = /\b(buy|buying|sell|selling|add|adding|trim|trimming|exit|should i|worth (owning|buying)|case against|four steps|review|pre-?mortem|thesis|wrong about)\b/i
+
+// The effort for a question: harder for a thesis test or a decision; none
+// set stays none, for providers without the setting.
+export function effortFor(base, question, mode = null) {
+  if (!base) return base
+  return mode === 'thesis' || WEIGHTY.test(question) ? HARDER[base] ?? base : base
+}
 
 function conversationOut(row) {
   return {
@@ -106,6 +117,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     const system = `${ADVISER_PROMPT}\n\nToday is ${readers.today()}. Totals are in ${baseCurrency}. ${focusLine(focus)}${thesis}`
     const messages = [{ role: 'system', content: system }, ...earlier, { role: 'user', content: question }]
 
+    const effort = effortFor(reasoningEffort, question, input.mode)
     let answer = ''
     try {
       for (let round = 0; round < MAX_ROUNDS; round += 1) {
@@ -115,7 +127,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
         let opened = false
         const reply = await ai.streamChat({
           model,
-          reasoningEffort,
+          reasoningEffort: effort,
           messages,
           tools: last ? [] : tools.definitions,
           signal,
