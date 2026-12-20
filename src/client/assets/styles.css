@@ -116,3 +116,11 @@
 .report-reader .field-hint, .report-reader .settings-status { margin: 0; }
 .report-form { display: grid; gap: var(--space-3); }
 .report-group { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+
+/* What Omaha found online: each fact, its source and dates, and Delete. */
+.owner-findings:empty { display: none; }
+.finding-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.finding { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; }
+.finding__fact { margin: 0; line-height: 1.45; }
+.finding__source { grid-column: 1; margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); }
+.finding .button { grid-column: 2; grid-row: 1 / span 2; }

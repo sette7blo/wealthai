@@ -170,10 +170,16 @@ computed, which are judgment, and which figures are missing.
   Omaha has learned about them (Settings, Your profile). The owner edits
   it; Omaha only proposes notes, kept when the owner presses Remember.
 - The text of annual reports the owner kept, to look up what management said.
-- Its own general knowledge of a business, labelled as such and as possibly
-  out of date. It never invents a figure.
+- What it found on the web about a company: each fact with its source, the
+  date the source gives and the day it was checked, kept and shown on the
+  asset's page, where the owner can delete it. It checks those first,
+  searches again when they are missing or too old for the question, and
+  cites the source and its date.
+- Its own general knowledge of a business, without a source, labelled as
+  such and as possibly out of date. It never invents a figure.
 
-It does not search the web.
+It searches through xAI's web search; only the search query leaves the
+server, never the owner's amounts, positions or profile.
 
 ## When Omaha speaks first
 

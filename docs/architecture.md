@@ -77,7 +77,7 @@ are never stored (ADR 002, ADR 003).
 | `portfolio` | holdings, summary, allocation, underlying (read only) | none | `transactions` (the pure ledger) |
 | `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
 | `ai` | the AI provider client (streaming, tool calls) | none | |
-| `adviser` | conversations, Omaha's tools and their allow-listed views | conversations | |
+| `adviser` | conversations, Omaha's tools and their allow-listed views, its web findings | conversations, findings | |
 | `fact-sheets` | fetching and reading a fact sheet (PDF or page) into a proposed split and holdings, and a company's annual report into a proposed fiscal year | none | |
 | `backup` | backup and restore of the database file | none | |
 | `auth` | API keys and scopes | api-keys | |

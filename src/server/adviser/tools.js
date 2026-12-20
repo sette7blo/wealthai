@@ -1,7 +1,8 @@
 // Omaha's tools: each reads through the portfolio's own services and
 // answers with a view from views.js. The readers passed in are read
 // functions only (app.js); the one tool that writes, propose_note, is run by
-// the service and only proposes: the owner accepts or dismisses it.
+// the service and only proposes: the owner accepts or dismisses it. The
+// service also runs search_web, which asks the web and keeps what it finds.
 import * as views from './views.js'
 
 const account = { type: 'string', description: 'An account name, to look at one account; leave out for the whole portfolio.' }
@@ -22,8 +23,13 @@ export const TOOLS = [
   tool('income', 'Dividend yield and yield on cost per holding, how often each pays, share of the coming year\'s income, and the coming ex-dates, payments and results dates.', { account }),
   tool('watchlist', 'Businesses the owner watches, sorted by how far through the checklist\'s two stages each gets (the business, then its price), then by earnings yield: price, their own value when set, earnings yield, return on equity, P/E, dividend yield, next results, and each test with its result and figure.'),
   tool('transactions', 'Trades and cash moves, newest first, with trades per year and each trade\'s fee rate.', { account, symbol }),
-  tool('assets', 'Every asset Wealthai knows, held or watched, with kind, country and sector.')
+  tool('assets', 'Every asset Wealthai knows, held or watched, with kind, country and sector.'),
+  tool('findings', 'What earlier web searches found about one company, newest first: each fact with its source, the source\'s date, the day checked and its age in days.', { symbol }, ['symbol'])
 ]
+
+// Looks a fact up on the web (xAI only); run by the service, at most three
+// times an answer. What is found about a company is kept with its dates.
+export const SEARCH_WEB = tool('search_web', 'Search the web for facts the figures do not hold (recent results, news, financing, management, lawsuits, products), instead of relying on what you remember. Answers findings, each with a source URL, title, the source\'s date (published) and the day checked; findings about a company are kept and come back in its business answer and from the findings tool. Send only the topic and company names, never the owner\'s amounts, positions or profile. At most three searches an answer.', { query: { type: 'string', description: 'What to look up, for example "Transat A.T. refinancing December 2026".' }, symbol }, ['query'])
 
 // Proposes a note for the owner's profile; saved only when they accept it.
 export const PROPOSE_NOTE = tool('propose_note', 'Propose one short note for the owner\'s profile, about the owner (a lasting preference, rule, goal or limit of their circle of competence they just stated), not about a company\'s figures. The owner sees it under your answer with Remember and Dismiss; nothing is saved unless they press Remember. At most one per answer, and never one already in their profile.', { text: { type: 'string', description: 'The note in the owner\'s terms, at most 300 characters, for example "Avoids airlines: too capital-hungry."' } }, ['text'])
@@ -60,7 +66,12 @@ export function createTools(readers) {
       const holding = readers.assetPosition(asset.id).holding
       const trades = readers.transactions({ assetId: asset.id }).filter((t) => ['buy', 'transfer_in', 'reward'].includes(t.type))
       const firstBuy = trades.length ? trades.at(-1).date : null
-      return views.ownerView(readers.ownerView(asset.id), holding && holding.quantity > 0 ? holding : null, firstBuy, options)
+      return { ...views.ownerView(readers.ownerView(asset.id), holding && holding.quantity > 0 ? holding : null, firstBuy, options), webFindings: views.findingsView(readers.findings(asset.id), readers.today()) }
+    },
+    findings: ({ args }) => {
+      const asset = findAsset(args.symbol)
+      if (!asset) return notFound(args.symbol || 'That asset')
+      return { symbol: asset.symbol, findings: views.findingsView(readers.findings(asset.id), readers.today()) }
     },
     look_through: ({ accountId }, options) => views.lookThroughView(readers.lookThrough({ accountId }), options),
     income: ({ accountId }, options) => views.incomeView(readers.incomeSummary({ accountId }), readers.incomeCalendar({ accountId }), options),

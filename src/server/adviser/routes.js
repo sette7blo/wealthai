@@ -3,6 +3,8 @@ import { readJsonBody, sendJson } from '../shared/http.js'
 const LIST = '/api/adviser/conversations'
 const ONE = /^\/api\/adviser\/conversations\/(\d+)$/
 const MESSAGES = /^\/api\/adviser\/conversations\/(\d+)\/messages$/
+const FINDINGS = '/api/adviser/findings'
+const FINDING = /^\/api\/adviser\/findings\/(\d+)$/
 
 // The answer streams as server-sent events: `text` pieces, `tool` while the
 // figures are read, then `done` or `error`. An error before the first event
@@ -29,6 +31,25 @@ export function createAdviserRoutes(service) {
       } else if (req.method === 'POST') sendJson(res, 201, { conversation: service.create(await readJsonBody(req)) })
       else if (req.method === 'DELETE') sendJson(res, 200, service.removeAll())
       else sendJson(res, 405, { error: 'Method not allowed' })
+      return true
+    }
+
+    // What Omaha found on the web about a company; the owner deletes them.
+    if (url.pathname === FINDINGS) {
+      const assetId = Number(params.get('assetId'))
+      if (req.method !== 'GET') sendJson(res, 405, { error: 'Method not allowed' })
+      else if (!Number.isInteger(assetId) || assetId <= 0) sendJson(res, 400, { error: 'assetId must name an asset' })
+      else sendJson(res, 200, { findings: service.listFindings(assetId) })
+      return true
+    }
+    const finding = FINDING.exec(url.pathname)
+    if (finding) {
+      if (req.method !== 'DELETE') sendJson(res, 405, { error: 'Method not allowed' })
+      else {
+        service.removeFinding(Number(finding[1]))
+        res.writeHead(204)
+        res.end()
+      }
       return true
     }
 
