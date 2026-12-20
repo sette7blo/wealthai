@@ -14,6 +14,7 @@ import { iconButton } from '../shared/page-chrome.js'
 import { openSheet } from '../shared/sheet.js'
 import { checkBox, checkFigure } from '../shared/check-box.js'
 import { reportReader, reportYearsNote } from './report-year.js'
+import { findingsBlock } from './findings.js'
 
 // Company figures are public: they stay visible in privacy mode.
 const big = (value: number | null, currency: string): string => money(value, currency, { compact: true, isPrice: true })
@@ -239,6 +240,7 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
     const reload = (): void => onSaved(asset)
     figures.replaceChildren(
       view.figures ? figuresBlock(view, reload) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }),
+      findingsBlock(asset.id),
       options.adviser ? reportReader(asset.id, reload) : '')
   }, (error) => notes.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
   return { reasons, business }

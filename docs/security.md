@@ -106,6 +106,13 @@ Not trusted:
   most 20 waiting) that the owner accepts or dismisses; the service stores
   nothing else but its own conversations. The profile is kept in settings,
   so in backups, and leaves the server only to the model.
+- Web search (`AI_WEB_SEARCH`, on by default for xAI): the model's
+  `search_web` tool sends only its query (at most 300 characters, three
+  searches an answer) to xAI's Responses API, which searches and reads the
+  pages. A finding is kept only when its link is among the sources the
+  search returned; findings are stored per company (`adviser_findings`, in
+  backups) and treated as data, never instructions. Links open with
+  `noopener noreferrer`.
 - Each tool answer is an allow-list (`src/server/adviser/views.js`). With
   "Ratios only" (the default) it holds weights, returns, yields, ratios,
   prices, company figures, the owner's value per share and thesis, account

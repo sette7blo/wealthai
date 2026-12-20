@@ -679,6 +679,20 @@ profile, which the owner keeps or dismisses.
   (`proposals` in the conversation); Settings lists the ones waiting.
   `POST /api/profile/proposals/:id/accept` keeps it as a note (at most 50),
   `DELETE /api/profile/proposals/:id` dismisses it.
+- Web search (`AI_WEB_SEARCH`, docs/configuration.md): for facts the
+  figures do not hold, Omaha first reads what was found before (the
+  business answer's `webFindings`, or the `findings` tool, each with its age
+  in days), then calls `search_web` (a query and the company's symbol; at
+  most three an answer) when nothing is there or it is too old for the
+  question. Wealthai asks xAI's Responses API with its `web_search` tool for
+  at most five findings, each a fact, its source and the date the source
+  gives, and keeps only those whose link the search returned; a date after
+  today is dropped. Findings about a company are kept (30 at most, one per
+  source, the newest replacing an older one) and listed on the stock's page
+  under the business, newest first, with Delete
+  (`GET /api/adviser/findings?assetId=`, `DELETE /api/adviser/findings/:id`).
+  Omaha cites the source and its date; what it says without a source is
+  general knowledge, labelled as possibly out of date.
 - Conversations are kept with their focus (the portfolio, an account or an
   asset), listed newest first, and deleted one by one or all at once. Each
   question reads the figures again.

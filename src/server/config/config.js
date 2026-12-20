@@ -1,3 +1,11 @@
+function hostOf(url) {
+  try {
+    return new URL(url).hostname
+  } catch {
+    return ''
+  }
+}
+
 function parseBoolean(value, fallback = false) {
   if (value === undefined || value === '') return fallback
   return value.toLowerCase() === 'true'
@@ -46,7 +54,10 @@ export function loadConfig(env = process.env) {
       baseUrl: (env.AI_BASE_URL || 'https://api.x.ai/v1').trim(),
       apiKey: env.AI_API_KEY || '',
       textModel: (env.AI_TEXT_MODEL || '').trim(),
-      reasoningEffort: parseEffort(env.AI_REASONING_EFFORT)
+      reasoningEffort: parseEffort(env.AI_REASONING_EFFORT),
+      // Omaha's web search uses xAI's Responses API: on by default for xAI,
+      // off for any other provider unless set.
+      webSearch: parseBoolean(env.AI_WEB_SEARCH, /(^|\.)x\.ai$/.test(hostOf(env.AI_BASE_URL || 'https://api.x.ai/v1')))
     }
   }
 }

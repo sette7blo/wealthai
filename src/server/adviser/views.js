@@ -3,6 +3,7 @@
 // per-share figures always; the owner's amounts (values, costs, units, cash,
 // money received or paid) only when `amounts` is true. A field that is not
 // named here never leaves the server. Unknown figures stay null.
+import { ageInDays } from './web-search.js'
 
 const ratio = (part, whole) => (Number.isFinite(part) && Number.isFinite(whole) && whole !== 0 ? part / whole : null)
 const round = (value, places = 4) => (Number.isFinite(value) ? Math.round(value * 10 ** places) / 10 ** places : null)
@@ -23,6 +24,7 @@ function assetFacts(asset) {
     watched: asset.watched
   }
 }
+
 
 export function portfolioView(summary, { amounts }) {
   const total = summary.summary.valueBase
@@ -262,4 +264,10 @@ export function transactionsView(transactions, { amounts, assetSymbol, accountNa
       ...(amounts ? { units: t.quantity, amount: money(t.amount), fee: money(t.fee), ...(t.note ? { note: t.note } : {}) } : {})
     }))
   }
+}
+
+// What web searches found about a company, with how old each is (from the
+// source's date, or the day checked without one).
+export function findingsView(rows, today) {
+  return rows.map((row) => ({ fact: row.fact, source: row.title ? `${row.title} (${row.url})` : row.url, published: row.published, checked: row.checked, ageDays: ageInDays(row, today) }))
 }

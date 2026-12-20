@@ -105,5 +105,39 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
     return { text, toolCalls: calls.filter((call) => call && call.name) }
   }
 
-  return { streamChat }
+  // One web search through xAI's Responses API (its web_search tool works
+  // nowhere else): the model searches, reads and answers with text. The
+  // result is that text and every URL the searches returned, to check the
+  // answer's sources against.
+  async function searchWeb({ model, instructions, query, signal = null }) {
+    const timeout = AbortSignal.timeout(timeoutMs)
+    let response
+    try {
+      response = await fetch(`${base}/responses`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
+        body: JSON.stringify({ model, input: [{ role: 'system', content: instructions }, { role: 'user', content: query }], tools: [{ type: 'web_search' }], include: ['no_inline_citations'] }),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout
+      })
+    } catch (error) {
+      if (error?.name === 'TimeoutError') throw httpError('The web search did not answer in time', 504)
+      if (error?.name === 'AbortError') throw httpError('The question was stopped', 499)
+      throw httpError('The web search could not be reached', 502)
+    }
+    if (response.status === 429) throw httpError('The AI service is busy or out of credit; try again later', 503)
+    if (!response.ok) {
+      const detail = await providerMessage(response, apiKey)
+      throw httpError(`The web search answered ${response.status}${detail ? `: ${detail}` : ''}`, 502)
+    }
+    const answer = await response.json().catch(() => null)
+    const output = Array.isArray(answer?.output) ? answer.output : []
+    const text = output.filter((item) => item?.type === 'message').flatMap((item) => (Array.isArray(item.content) ? item.content : []))
+      .filter((part) => part?.type === 'output_text' && typeof part.text === 'string').map((part) => part.text).join('\n')
+    const sources = output.filter((item) => item?.type === 'web_search_call')
+      .flatMap((item) => [item.action?.url, ...(Array.isArray(item.action?.sources) ? item.action.sources.map((source) => source?.url) : [])])
+      .filter((url) => typeof url === 'string')
+    return { text, sources, searches: output.filter((item) => item?.type === 'web_search_call').length }
+  }
+
+  return { streamChat, searchWeb }
 }

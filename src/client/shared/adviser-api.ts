@@ -33,6 +33,21 @@ export interface NoteProposal {
   createdAt: string
 }
 
+// A fact Omaha found on the web about a company, with its source, the
+// source's date (published, when it gives one) and the day it was checked.
+export interface Finding {
+  id: number
+  fact: string
+  url: string
+  title: string | null
+  published: string | null
+  checked: string
+}
+
+export const listFindings = async (assetId: number): Promise<Finding[]> =>
+  (await request<{ findings: Finding[] }>(`/api/adviser/findings?assetId=${assetId}`)).findings
+export const deleteFinding = (id: number): Promise<void> => request(`/api/adviser/findings/${id}`, { method: 'DELETE' })
+
 // Asks the dock to open, on a conversation or on the list for a focus.
 export const OPEN_EVENT = 'wealthai:adviser-open'
 // Sent by Settings when Omaha is turned on or off.

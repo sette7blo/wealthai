@@ -322,7 +322,30 @@ export const MIGRATIONS = [
       db.exec('ALTER TABLE assets ADD COLUMN mer REAL CHECK (mer IS NULL OR (mer >= 0 AND mer <= 10))')
     }
   },
-  ...FIGURE_MIGRATIONS
+  ...FIGURE_MIGRATIONS,
+  {
+    version: 24,
+    name: 'adviser findings',
+    up(db) {
+      // What Omaha found on the web about a company, with the source, the
+      // date the source gives and the day it was checked. Omaha's own
+      // record, deleted by the owner on the asset's page. instruction.md 9.12.
+      db.exec(`
+        CREATE TABLE adviser_findings (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+          fact TEXT NOT NULL,
+          url TEXT NOT NULL,
+          title TEXT,
+          published TEXT,
+          checked TEXT NOT NULL,
+          query TEXT,
+          conversation_id INTEGER REFERENCES adviser_conversations(id) ON DELETE SET NULL
+        );
+        CREATE INDEX adviser_findings_asset ON adviser_findings (asset_id, checked);
+      `)
+    }
+  }
 ]
 
 function ensureMigrationTable(db) {

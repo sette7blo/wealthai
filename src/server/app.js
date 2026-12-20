@@ -195,6 +195,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     // The one thing Omaha writes besides its conversations: a note it
     // proposes, kept only when the owner accepts it.
     proposeNote: (text, conversationId) => profileService.propose(text, conversationId),
+    webSearch: config.ai.webSearch,
     readers: {
       summary: (options) => portfolioService.summary(options),
       accounts: () => portfolioService.accounts(),

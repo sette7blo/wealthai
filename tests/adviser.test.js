@@ -21,7 +21,7 @@ function scriptedAi(requests, { status = 200 } = {}) {
     if (status !== 200) return new Response(JSON.stringify({ error: { message: 'bad key xai-test-key-123456' } }), { status })
     const round = requests.length
     if (round === 1) {
-      const args = { business: { symbol: 'VWCE.DE' }, transactions: { symbol: 'VWCE.DE' }, performance: { range: 'max' } }
+      const args = { business: { symbol: 'VWCE.DE' }, findings: { symbol: 'VWCE.DE' }, transactions: { symbol: 'VWCE.DE' }, performance: { range: 'max' } }
       return stream([{ content: 'Let me look.' }, ...TOOLS.map((tool, index) => call(index, tool.function.name, args[tool.function.name] ?? {}))])
     }
     return stream([{ content: 'Your largest holding ' }, { content: 'is VWCE.DE.' }])
@@ -123,8 +123,8 @@ test('with "Send amounts" on, the amounts are sent too', () => {
   })
 })
 
-test('the tools only read', () => {
-  assert.deepEqual(TOOLS.map((tool) => tool.function.name), ['portfolio', 'accounts', 'performance', 'results', 'business', 'look_through', 'income', 'watchlist', 'transactions', 'assets'])
+test('the tools only read; the service runs the two that propose or search', () => {
+  assert.deepEqual(TOOLS.map((tool) => tool.function.name), ['portfolio', 'accounts', 'performance', 'results', 'business', 'look_through', 'income', 'watchlist', 'transactions', 'assets', 'findings'])
 })
 
 test('a provider error keeps no half question and never shows the key', () => {
@@ -349,4 +349,85 @@ test('proposals are limited and can be dismissed', async () => {
   const { proposals } = profile.dismissProposal(profile.getProfile().proposals[0].id)
   assert.equal(proposals.length, 19)
   assert.throws(() => profile.dismissProposal('gone'), /not found/)
+})
+
+// xAI's Responses answer to one web search: searches with their sources,
+// then the model's JSON.
+function responsesAnswer(findings, sources) {
+  return new Response(JSON.stringify({ output: [
+    { type: 'web_search_call', action: { type: 'search', query: 'q', sources: sources.map((url) => ({ type: 'url', url })) } },
+    { type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ findings }) }] }
+  ] }), { status: 200, headers: { 'content-type': 'application/json' } })
+}
+
+test('findings keep only sources the search returned, with valid dates', async () => {
+  const { parseFindings, ageInDays } = await import('../src/server/adviser/web-search.js')
+  const found = parseFindings(`Here: ${JSON.stringify({ findings: [
+    { fact: ' Drew  400 million CAD of federal loans. ', url: 'https://example.com/a/', title: 'Q4 results', published: '2026-12-17' },
+    { fact: 'Made up.', url: 'https://invented.example/x', title: 'Nope', published: '2026-12-01' },
+    { fact: 'Future date.', url: 'https://example.com/b', title: null, published: '2027-01-01' },
+    { fact: 'Same source again.', url: 'https://example.com/a#part', published: null },
+    { fact: '', url: 'https://example.com/c' },
+    { fact: 'Not http.', url: 'javascript:alert(1)' }
+  ] })}`, ['https://example.com/a', 'https://example.com/b', 'https://example.com/c'], '2026-12-20')
+  assert.deepEqual(found, [
+    { fact: 'Drew 400 million CAD of federal loans.', url: 'https://example.com/a', title: 'Q4 results', published: '2026-12-17' },
+    { fact: 'Future date.', url: 'https://example.com/b', title: null, published: null }
+  ])
+  assert.deepEqual(parseFindings('not json', ['https://example.com/a'], '2026-12-20'), [])
+  assert.equal(ageInDays({ published: '2026-12-17', checked: '2026-12-20' }, '2026-12-20'), 3)
+  assert.equal(ageInDays({ published: null, checked: '2026-12-10' }, '2026-12-20'), 10)
+})
+
+test('Omaha searches the web, keeps what it found about a company, and the owner deletes it', async () => {
+  const chats = []
+  const searches = []
+  const aiFetch = async (url, init) => {
+    const body = JSON.parse(init.body)
+    if (url.endsWith('/responses')) {
+      searches.push(body)
+      return responsesAnswer([{ fact: 'VWCE cut its fee to 0.19%.', url: 'https://issuer.example/news', title: 'Fee cut', published: '2026-12-01' }], ['https://issuer.example/news'])
+    }
+    chats.push(body)
+    if (chats.length === 1) return stream([call(0, 'search_web', { query: 'VWCE fee change', symbol: 'VWCE.DE' })])
+    if (chats.length === 2) return stream([call(0, 'search_web', { query: 'a' }), call(1, 'search_web', { query: 'b' }), call(2, 'search_web', { query: 'c' })])
+    return stream([{ content: 'Per the issuer on 2026-12-01, the fee is 0.19%.' }])
+  }
+  return withApp({ providers: providers(), env: AI, aiFetch }, async ({ ok, api, base }) => {
+    const { vwce } = await seed(ok)
+    await ok('PATCH', '/api/profile', { adviser: true, rules: 'SECRET-RULE' })
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    assert.equal((await ask(base, conversation.id, 'Did VWCE change its fee?')).status, 200)
+    assert.ok(chats[0].tools.some((entry) => entry.function.name === 'search_web'))
+    // Only the query goes out: no profile, no amounts, nothing of the portfolio.
+    const sent = JSON.stringify(searches[0])
+    assert.equal(searches[0].tools[0].type, 'web_search')
+    assert.match(sent, /VWCE fee change/)
+    for (const secret of ['SECRET-RULE', ...SECRET]) assert.ok(!sent.includes(secret), secret)
+    // Three searches an answer: the fourth is refused to the model.
+    assert.equal(searches.length, 3)
+    assert.match(chats[2].messages.at(-1).content, /At most 3 searches/)
+    // Kept for the company, read back by the business tool and listed for the page.
+    const { findings } = await ok('GET', `/api/adviser/findings?assetId=${vwce.id}`)
+    assert.deepEqual(findings.map((f) => [f.fact, f.url, f.published]), [['VWCE cut its fee to 0.19%.', 'https://issuer.example/news', '2026-12-01']])
+    assert.equal((await api('GET', '/api/adviser/findings')).status, 400)
+    const res = await fetch(`${base}/api/adviser/findings/${findings[0].id}`, { method: 'DELETE' })
+    assert.equal(res.status, 204)
+    assert.deepEqual((await ok('GET', `/api/adviser/findings?assetId=${vwce.id}`)).findings, [])
+    assert.equal((await fetch(`${base}/api/adviser/findings/${findings[0].id}`, { method: 'DELETE' })).status, 404)
+  })
+})
+
+test('web search is offered only where the provider has it', async () => {
+  const chats = []
+  const aiFetch = async (url, init) => {
+    chats.push(JSON.parse(init.body))
+    return stream([{ content: 'Fine.' }])
+  }
+  return withApp({ providers: providers(), env: { ...AI, AI_BASE_URL: 'https://llm.example/v1' }, aiFetch }, async ({ ok, base }) => {
+    await ok('PATCH', '/api/profile', { adviser: true })
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    await ask(base, conversation.id, 'Any news?')
+    assert.ok(!chats[0].tools.some((entry) => entry.function.name === 'search_web'))
+  })
 })

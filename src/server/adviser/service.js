@@ -3,16 +3,20 @@
 // It writes nothing but its own conversations, and notes it proposes for
 // the owner's profile, kept only when the owner accepts them.
 import { createConversationRepository } from '../db/repositories/conversations.js'
+import { createFindingsRepository } from '../db/repositories/findings.js'
 import { httpError } from '../shared/http.js'
 import { ADVISER_PROMPT, focusLine, profileBlock } from './prompts.js'
 import { THESIS_PROMPT } from './thesis-prompt.js'
-import { createTools, PROPOSE_NOTE } from './tools.js'
+import { createTools, PROPOSE_NOTE, SEARCH_WEB } from './tools.js'
+import { parseFindings, SEARCH_INSTRUCTIONS } from './web-search.js'
 
 const MAX_QUESTION = 4000
 const MAX_TURNS = 20
 // Tool rounds per question; the last round is asked to answer without tools.
 const MAX_ROUNDS = 6
 const TITLE = 80
+// Web searches in one answer.
+const MAX_SEARCHES = 3
 // A decision, a review or a thesis test is thought through one step harder
 // than a plain question (docs/omaha.md, How Omaha speaks).
 const HARDER = { low: 'medium', medium: 'high', high: 'high' }
@@ -40,10 +44,13 @@ const messageOut = (row) => ({ id: Number(row.id), role: row.role, content: row.
 
 // ai: { ready, streamChat } or null; profile(): { adviser, adviserAmounts,
 // baseCurrency }; readers: see tools.js, plus accountRows and today.
-export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, proposeNote = null, readers }) {
+export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, proposeNote = null, webSearch = false, readers }) {
   const repository = createConversationRepository(db)
-  const tools = createTools(readers)
-  const definitions = proposeNote ? [...tools.definitions, PROPOSE_NOTE] : tools.definitions
+  const findings = createFindingsRepository(db)
+  const tools = createTools({ ...readers, findings: (assetId) => findings.list(assetId) })
+  // Web search only where the provider has it (xAI's Responses API).
+  const searching = Boolean(webSearch && ai?.searchWeb)
+  const definitions = [...tools.definitions, ...(proposeNote ? [PROPOSE_NOTE] : []), ...(searching ? [SEARCH_WEB] : [])]
 
   function focusOf(kind = 'portfolio', id = null) {
     if (kind === 'portfolio') return { kind, id: null }
@@ -112,6 +119,39 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     }
   }
 
+  // One web search for the model: the findings, with their sources checked
+  // against what the search returned; those about a company are kept.
+  async function search(args, conversationId, searches, signal) {
+    if (!searching) return JSON.stringify({ error: 'Web search is not available here' })
+    if (searches.count >= MAX_SEARCHES) return JSON.stringify({ error: `At most ${MAX_SEARCHES} searches an answer: answer with what you have` })
+    let parsed
+    try {
+      parsed = JSON.parse(args || '{}')
+    } catch {
+      return JSON.stringify({ error: 'The arguments were not JSON' })
+    }
+    const query = typeof parsed.query === 'string' ? parsed.query.replace(/\s+/g, ' ').trim().slice(0, 300) : ''
+    if (!query) return JSON.stringify({ error: 'Say what to look up' })
+    const asset = parsed.symbol ? tools.findAsset(parsed.symbol) : null
+    if (parsed.symbol && !asset) return JSON.stringify({ error: `${parsed.symbol} is not in Wealthai` })
+    searches.count += 1
+    try {
+      const day = readers.today()
+      const answer = await ai.searchWeb({ model, instructions: SEARCH_INSTRUCTIONS, query, signal })
+      const found = parseFindings(answer.text, answer.sources, day)
+      if (asset && found.length) findings.add(asset.id, found, { checked: day, query, conversationId })
+      return JSON.stringify({ query, checked: day, kept: Boolean(asset && found.length), findings: found })
+    } catch (error) {
+      if (signal?.aborted) throw error
+      return JSON.stringify({ error: error.statusCode ? error.message : 'The web search failed' })
+    }
+  }
+
+  const listFindings = (assetId) => findings.list(Number(assetId)).map((row) => ({ id: Number(row.id), fact: row.fact, url: row.url, title: row.title, published: row.published, checked: row.checked }))
+  function removeFinding(id) {
+    if (!findings.remove(Number(id))) throw httpError('Finding not found', 404)
+  }
+
   // emit(event, data) sends to the owner: 'text' pieces, 'tool' names while
   // the figures are read, then 'done' with the stored answer. A failure
   // removes the question again, so asking twice does not repeat it, and a
@@ -140,6 +180,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     const messages = [{ role: 'system', content: system }, ...earlier, { role: 'user', content: question }]
 
     const effort = effortFor(reasoningEffort, question, input.mode)
+    const searches = { count: 0 }
     let answer = ''
     try {
       for (let round = 0; round < MAX_ROUNDS; round += 1) {
@@ -166,11 +207,13 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
           content: reply.text || null,
           tool_calls: reply.toolCalls.map((call, index) => ({ id: call.id || `call_${round}_${index}`, type: 'function', function: { name: call.name, arguments: call.arguments || '{}' } }))
         })
-        for (const [index, call] of reply.toolCalls.entries()) {
-          emit('tool', { name: call.name })
-          const content = call.name === PROPOSE_NOTE.function.name ? propose(call.arguments, conversationId, emit) : tools.run(call.name, call.arguments, { amounts })
-          messages.push({ role: 'tool', tool_call_id: call.id || `call_${round}_${index}`, content })
-        }
+        // The calls of one round run together: web searches take seconds
+        // each, so asked at once they wait for each other only once.
+        for (const call of reply.toolCalls) emit('tool', { name: call.name })
+        const contents = await Promise.all(reply.toolCalls.map((call) => call.name === PROPOSE_NOTE.function.name ? propose(call.arguments, conversationId, emit)
+          : call.name === SEARCH_WEB.function.name ? search(call.arguments, conversationId, searches, signal)
+            : tools.run(call.name, call.arguments, { amounts })))
+        for (const [index, call] of reply.toolCalls.entries()) messages.push({ role: 'tool', tool_call_id: call.id || `call_${round}_${index}`, content: contents[index] })
       }
       answer = answer.trim()
       if (!answer) throw httpError('Omaha gave no answer; try asking again', 502)
@@ -188,5 +231,5 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     return messageOut(message)
   }
 
-  return { list, get, create, remove, removeAll, ask }
+  return { list, get, create, remove, removeAll, ask, listFindings, removeFinding, webSearch: searching }
 }
