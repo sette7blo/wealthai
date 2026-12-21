@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Fixed
+
+- An Omaha answer that searched the web for a minute or more could be cut off on a phone or behind a proxy: the stream now sends a keep-alive every 15 seconds, and the waiting dots stay under the first lines until the answer is done.
+
 ### Added
 
 - Omaha checks facts on the web (xAI's web search) instead of relying on what it remembers: recent results, news, financing, management. What it finds about a company is kept with the source, the date the source gives and the day it checked, listed on the stock's page where you can delete it, and used again in later conversations with its age. Only the search query is sent. xAI charges per search; `AI_WEB_SEARCH=false` turns it off.

@@ -114,12 +114,15 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
       const message: AdviserMessage = await askAdviser(conversationId, question, {
         signal: sheet.signal,
         mode,
-        onTool: (name) => { if (!text) wait.label(readingLabel(name)) },
+        // The dots stay under the text until the answer is done: after its
+        // first lines Omaha may still be searching for a minute or two.
+        onTool: (name) => { wait.label(readingLabel(name)) },
         onProposal: (proposal) => { if (!proposals.some((entry) => entry.id === proposal.id)) proposals.push(proposal) },
         onText: (piece) => {
           const follow = nearBottom()
           text += piece
           drawText(bubble, text)
+          bubble.append(wait.element)
           if (follow) toBottom()
         }
       })

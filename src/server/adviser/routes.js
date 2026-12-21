@@ -9,17 +9,28 @@ const FINDING = /^\/api\/adviser\/findings\/(\d+)$/
 // The answer streams as server-sent events: `text` pieces, `tool` while the
 // figures are read, then `done` or `error`. An error before the first event
 // is an ordinary JSON error response.
-function eventStream(res) {
+// Once the stream is open, a comment line every KEEP_ALIVE ms keeps it from
+// looking idle: a web search can leave it silent for minutes, and phones and
+// proxies drop a quiet connection.
+export const KEEP_ALIVE = 15_000
+
+function eventStream(res, every = KEEP_ALIVE) {
+  let timer = null
+  const open = () => {
+    if (res.headersSent) return
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' })
+    timer = setInterval(() => { if (!res.writableEnded) res.write(': keep-alive\n\n') }, every)
+    timer.unref()
+  }
   const send = (event, data) => {
-    if (!res.headersSent) {
-      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' })
-    }
+    open()
     res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
   }
+  send.close = () => clearInterval(timer)
   return send
 }
 
-export function createAdviserRoutes(service) {
+export function createAdviserRoutes(service, { keepAlive = KEEP_ALIVE } = {}) {
   async function handle(req, res, url) {
     if (!url.pathname.startsWith('/api/adviser/')) return false
     const params = url.searchParams
@@ -75,7 +86,8 @@ export function createAdviserRoutes(service) {
       // Closing the page stops the question, and the provider call with it.
       const stop = new AbortController()
       res.on('close', () => { if (!res.writableFinished) stop.abort() })
-      const emit = eventStream(res)
+      const emit = eventStream(res, keepAlive)
+      res.on('close', emit.close)
       try {
         await service.ask(Number(messages[1]), body, { emit, signal: stop.signal })
       } catch (error) {
@@ -83,6 +95,7 @@ export function createAdviserRoutes(service) {
         if (!error.statusCode) console.error(error)
         emit('error', { error: error.statusCode ? error.message : 'Omaha could not answer' })
       }
+      emit.close()
       res.end()
       return true
     }

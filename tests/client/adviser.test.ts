@@ -53,4 +53,6 @@ test('server-sent events are read as they arrive, the rest waits', () => {
   const second = readEvents(`${first.rest}lo"}\n\nevent: done\ndata: {"message":{"id":1}}\n\n`)
   assert.deepEqual(second.events, [{ event: 'text', data: { text: 'Hello' } }, { event: 'done', data: { message: { id: 1 } } }])
   assert.equal(second.rest, '')
+  // A keep-alive comment is no event the reader acts on.
+  assert.deepEqual(readEvents(': keep-alive\n\n').events, [{ event: 'message', data: null }])
 })
