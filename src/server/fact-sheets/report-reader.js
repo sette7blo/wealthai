@@ -39,9 +39,11 @@ export function statementPages(pages) {
   return [...picked].sort((a, b) => a - b).map((index) => `[Page ${index + 1}]\n${pages[index]}`).join('\n\n')
 }
 
-function reportText(file, type) {
-  const isPdf = file.subarray(0, 1024).includes('%PDF-')
-  if (!isPdf) return documentText(file, type)
+const isPdf = (file) => file.subarray(0, 1024).includes('%PDF-')
+
+// Every page's text of a report's PDF.
+export function readReportPages(file) {
+  if (!isPdf(file)) throw httpError('Upload the report as a PDF', 415)
   let pages
   try {
     pages = pdfPages(file, { maxPages: MAX_PAGES, maxText: MAX_TEXT, maxInflated: MAX_INFLATED })
@@ -49,9 +51,14 @@ function reportText(file, type) {
     if (error.statusCode) throw httpError(error.message === 'The PDF is encrypted' ? 'The PDF needs a password to open' : error.message, error.statusCode)
     throw httpError('The PDF could not be read', 422)
   }
-  const all = pages.join('\n\n')
-  if (all.replace(/\s/g, '').length < 200) throw httpError('No text was found in the PDF. A scanned report has none to read.', 422)
-  return statementPages(pages) ?? all
+  if (pages.join('').replace(/\s/g, '').length < 200) throw httpError('No text was found in the PDF. A scanned report has none to read.', 422)
+  return pages
+}
+
+function reportText(file, type) {
+  if (!isPdf(file)) return documentText(file, type)
+  const pages = readReportPages(file)
+  return statementPages(pages) ?? pages.join('\n\n')
 }
 
 function parseReply(text) {

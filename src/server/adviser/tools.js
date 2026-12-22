@@ -24,7 +24,8 @@ export const TOOLS = [
   tool('watchlist', 'Businesses the owner watches, sorted by how far through the checklist\'s two stages each gets (the business, then its price), then by earnings yield: price, their own value when set and why it needs checking (valueReview), earnings yield, return on equity, P/E, dividend yield, next results, and each test with its result and figure.'),
   tool('transactions', 'Trades and cash moves, newest first, with trades per year and each trade\'s fee rate.', { account, symbol }),
   tool('assets', 'Every asset Wealthai knows, held or watched, with kind, country and sector.'),
-  tool('findings', 'What earlier web searches found about one company, newest first: each fact with its source, the source\'s date, the day checked and its age in days.', { symbol }, ['symbol'])
+  tool('findings', 'What earlier web searches found about one company, newest first: each fact with its source, the source\'s date, the day checked and its age in days.', { symbol }, ['symbol']),
+  tool('report_text', 'What a company said in the reports the owner kept (keptReports in its business answer lists them): the passages that best match, at most six, each with its report, fiscal year end, section and page. For what the figures cannot say: strategy, competition, pricing, capital allocation, what spending maintains the business, risks, pensions and claims, mistakes admitted. It matches words, so ask with the words a report would use, one subject at a time; ask several at once in the same turn. No passages means those words are not in it, not that the company never said it: try other words once.', { symbol, query: { type: 'string', description: 'Key words, for example "share repurchases dividend capital allocation" or "maintenance capital expenditures".' }, year: { type: 'integer', description: 'Only reports of the fiscal year that ended in this year; leave out for all.' } }, ['symbol', 'query'])
 ]
 
 // Looks a fact up on the web (xAI only); run by the service, at most three
@@ -44,7 +45,7 @@ function notFound(what) {
 
 // readers: { summary, accounts, accountRows, history, years, periods,
 // assetPosition, ownerView, lookThrough, incomeSummary, incomeCalendar,
-// watchlist, transactions, assets }
+// watchlist, transactions, assets, keptReports, searchReports }
 export function createTools(readers) {
   const findAccount = (name) => {
     if (!name) return { id: null }
@@ -70,12 +71,20 @@ export function createTools(readers) {
       const holding = readers.assetPosition(asset.id).holding
       const trades = readers.transactions({ assetId: asset.id }).filter((t) => ['buy', 'transfer_in', 'reward'].includes(t.type))
       const firstBuy = trades.length ? trades.at(-1).date : null
-      return { ...views.ownerView(readers.ownerView(asset.id), holding && holding.quantity > 0 ? holding : null, firstBuy, options), webFindings: views.findingsView(readers.findings(asset.id), readers.today()) }
+      return { ...views.ownerView(readers.ownerView(asset.id), holding && holding.quantity > 0 ? holding : null, firstBuy, options), webFindings: views.findingsView(readers.findings(asset.id), readers.today()), keptReports: (readers.keptReports?.(asset.id) ?? []).map(({ title, periodEnd, pages }) => ({ title, fiscalYearEnd: periodEnd, pages })) }
     },
     findings: ({ args }) => {
       const asset = findAsset(args.symbol)
       if (!asset) return notFound(args.symbol || 'That asset')
       return { symbol: asset.symbol, findings: views.findingsView(readers.findings(asset.id), readers.today()) }
+    },
+    report_text: ({ args }) => {
+      const asset = findAsset(args.symbol)
+      if (!asset) return notFound(args.symbol || 'That asset')
+      const kept = readers.keptReports(asset.id)
+      if (!kept.length) return { symbol: asset.symbol, passages: [], note: 'The owner has kept no report of this company; they can on its page, with "Keep a report for Omaha".' }
+      const year = Number.isInteger(args.year) ? args.year : null
+      return { symbol: asset.symbol, reports: kept.map(({ title, periodEnd }) => ({ title, fiscalYearEnd: periodEnd })), passages: readers.searchReports(asset.id, String(args.query ?? '').slice(0, 300), { year }) }
     },
     look_through: ({ accountId }, options) => views.lookThroughView(readers.lookThrough({ accountId }), options),
     income: ({ accountId }, options) => views.incomeView(readers.incomeSummary({ accountId }), readers.incomeCalendar({ accountId }), options),

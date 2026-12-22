@@ -147,3 +147,7 @@
 .value-history ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .value-history li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 2px 12px; font-size: var(--text-meta); }
 .value-history li .num { white-space: normal; }
+
+.kept-reports { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.kept-reports:empty { display: none; }
+.kept-reports .field-hint:empty { display: none; }

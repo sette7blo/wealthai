@@ -3,6 +3,7 @@ import { MAX_DOCUMENT_BYTES } from './fetch-document.js'
 import { MAX_REPORT_BYTES } from './report-reader.js'
 
 const FACT_SHEET = /^\/api\/assets\/(\d+)\/fact-sheet$/
+const KEPT = /^\/api\/assets\/(\d+)\/reports(?:\/(\d+))?$/
 const REPORT = /^\/api\/assets\/(\d+)\/annual-report$/
 
 // POST a JSON { url } to read a linked fact sheet, or the file itself, a PDF,
@@ -11,8 +12,24 @@ const REPORT = /^\/api\/assets\/(\d+)\/annual-report$/
 const FILE_TYPES = new Set(['application/pdf', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'text/csv', 'application/octet-stream'])
 // POST a company's annual report, a PDF (25 MB at most): the answer is a
 // proposed fiscal year.
-export function createFactSheetRoutes(service, reports) {
+export function createFactSheetRoutes(service, reports, kept) {
+  // The reports kept: GET lists them, POST keeps a PDF's text (?title=&periodEnd=).
+  async function handleKept(req, res, url, assetId, id) {
+    if (id === null && req.method === 'GET') sendJson(res, 200, { reports: kept.list(assetId) })
+    else if (id === null && req.method === 'POST') {
+      const file = await readRequestBuffer(req, { maxBytes: MAX_REPORT_BYTES, tooLargeMessage: 'The file is larger than 25 MB' })
+      sendJson(res, 201, kept.keep(assetId, { file, title: url.searchParams.get('title'), periodEnd: url.searchParams.get('periodEnd') }))
+    } else if (id !== null && req.method === 'DELETE') {
+      kept.remove(assetId, id)
+      res.writeHead(204)
+      res.end()
+    } else sendJson(res, 405, { error: 'Method not allowed' })
+    return true
+  }
+
   async function handle(req, res, url) {
+    const keep = KEPT.exec(url.pathname)
+    if (keep) return handleKept(req, res, url, Number(keep[1]), keep[2] ? Number(keep[2]) : null)
     const report = REPORT.exec(url.pathname)
     if (report) {
       if (req.method !== 'POST') {

@@ -24,6 +24,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- Keep the text of a company's reports, and Omaha looks up what management said in them: on a stock's page, "Keep a report for Omaha" takes a PDF. Omaha answers with the report, section and page. Only the text is kept, on your server; a question sends the few passages that match it. The database gains two tables (migration 28).
 - ETFs and funds get their own check, on their page and in the review before buying: the yearly fee, whether the price held up while the fund paid out, and its return against your benchmark over the same time. Income shows what companies and what funds pay apart, and says when a fund's price fell while it paid.
 - Your value per share says when it needs checking: the company reported since you set it, a fiscal year ended, or it is more than a year old. Press "Still right" or change it. Earlier values are kept with the price of their day and listed on the asset's page, and Omaha sees both. The database gains a table (migration 27).
 - Review a purchase before you make it: on an asset's page, look at the checklist, the price against your value and the weight it would have, write why in a sentence, and choose Buy it or Not now. The decision is kept with what was known that day, and a buy can name the one it came from. The database gains a table (migration 26).

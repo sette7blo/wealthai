@@ -16,6 +16,7 @@ import { reviewNote, valueHistory } from './value-history.js'
 import { fundCheckSection } from './fund-check.js'
 import { checkGroups } from './check-groups.js'
 import { reportReader, reportYearsNote } from './report-year.js'
+import { keptReportsBlock } from './kept-reports.js'
 import { findingsBlock } from './findings.js'
 
 // Company figures are public: they stay visible in privacy mode.
@@ -258,7 +259,8 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
     figures.replaceChildren(
       view.figures ? figuresBlock(view, reload) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }),
       findingsBlock(asset.id),
-      options.adviser ? reportReader(asset.id, reload) : '')
+      options.adviser ? reportReader(asset.id, reload) : '',
+      keptReportsBlock(asset.id, { adviser: options.adviser === true, lastYear: view.figures?.years[0]?.periodEnd ?? null }))
   }, (error) => notes.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
   return { reasons, business, editValue: () => edit('value') }
 }

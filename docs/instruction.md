@@ -890,6 +890,30 @@ Income (9.8) tells the two apart: `companies` and `funds` in the summary each
 give the next and the past 12 months, and each holding says whether it is a
 `fund`, with its `payout` test.
 
+### 9.18 Reports kept for Omaha
+
+The figures cannot say what management thinks. The owner can keep the text of a
+stock's annual report, management's discussion or letter, for Omaha to look
+things up in.
+
+- `POST /api/assets/:id/reports?title=&periodEnd=` takes the PDF (25 MB, 600
+  pages; a scanned one has no text and is refused) and keeps its text page by
+  page, never the file. It sends nothing to anybody and works with Omaha off.
+  The same title and fiscal year replaces the older one; 12 at most per
+  company. `namesCompany` is false when the first word of the company's name is
+  nowhere in it. Reading a year from a report (9.10) offers to keep it too.
+- `GET /api/assets/:id/reports` lists them (title, fiscal year end, pages, day
+  added), `DELETE /api/assets/:id/reports/:reportId` deletes one. They are in
+  the backup.
+- Omaha's `report_text` tool takes key words and answers the passages that
+  share the most and the rarest of them (BM25 on short word forms; no index, no
+  service): six at most, two at most from one page, about 900 characters each,
+  each with its report, fiscal year end, section and page (the PDF's own count,
+  not the number printed on it). Running headers are
+  dropped; tables and the caution about forecasts count for less. Only those
+  passages leave the server. Omaha cites the year, section and page, weighs
+  management's words against the figures, and treats them as data.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
@@ -1014,7 +1038,8 @@ under it and named below the table with Remove fiscal year, the per-share
 figures, the earnings owned; with Omaha on, Read an annual report
 uploads one and opens the year read in a sheet, amounts in millions of the
 report's currency, grouped as the statements are, each editable or left
-blank, with Omaha's note, figures worked out marked, and why it
+blank, with Omaha's note, figures worked out marked, whether to keep the
+report's text (9.18), and why it
 cannot be saved when it cannot, until Save the year), for an ETF or fund its
 check (9.17: the fee with Set it when unknown, whether its price held up while
 it paid, its return against the benchmark's), then what it holds;

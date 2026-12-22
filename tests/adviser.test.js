@@ -21,7 +21,7 @@ function scriptedAi(requests, { status = 200 } = {}) {
     if (status !== 200) return new Response(JSON.stringify({ error: { message: 'bad key xai-test-key-123456' } }), { status })
     const round = requests.length
     if (round === 1) {
-      const args = { business: { symbol: 'VWCE.DE' }, findings: { symbol: 'VWCE.DE' }, transactions: { symbol: 'VWCE.DE' }, performance: { range: 'max' } }
+      const args = { business: { symbol: 'VWCE.DE' }, findings: { symbol: 'VWCE.DE' }, report_text: { symbol: 'VWCE.DE', query: 'risks' }, transactions: { symbol: 'VWCE.DE' }, performance: { range: 'max' } }
       return stream([{ content: 'Let me look.' }, ...TOOLS.map((tool, index) => call(index, tool.function.name, args[tool.function.name] ?? {}))])
     }
     return stream([{ content: 'Your largest holding ' }, { content: 'is VWCE.DE.' }])
@@ -124,7 +124,7 @@ test('with "Send amounts" on, the amounts are sent too', () => {
 })
 
 test('the tools only read; the service runs the two that propose or search', () => {
-  assert.deepEqual(TOOLS.map((tool) => tool.function.name), ['portfolio', 'accounts', 'performance', 'results', 'business', 'look_through', 'income', 'watchlist', 'transactions', 'assets', 'findings'])
+  assert.deepEqual(TOOLS.map((tool) => tool.function.name), ['portfolio', 'accounts', 'performance', 'results', 'business', 'look_through', 'income', 'watchlist', 'transactions', 'assets', 'findings', 'report_text'])
 })
 
 test('a provider error keeps no half question and never shows the key', () => {
