@@ -26,7 +26,8 @@ export interface AdviserSheet {
   amounts: boolean
   show(screen: Screen, options?: { replace?: boolean }): void
   back(): void
-  // Aborted when the sheet closes, so a question in flight stops.
+  // Aborted when the sheet closes, so the page stops listening; the server
+  // finishes the answer and keeps it.
   signal: AbortSignal
 }
 

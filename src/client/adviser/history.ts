@@ -42,7 +42,7 @@ export function showHistory(sheet: AdviserSheet, options: { focus: AdviserFocus 
   const row = (conversation: Conversation): HTMLElement => {
     const open = el('button', { type: 'button', class: 'adviser-history__open' },
       el('strong', { text: conversation.title }),
-      el('span', { text: `${focusName(conversation.focus)} · ${shortDate(conversation.updatedAt.slice(0, 10))} · ${conversation.messages} message${conversation.messages === 1 ? '' : 's'}` }))
+      el('span', { text: `${focusName(conversation.focus)} · ${shortDate(conversation.updatedAt.slice(0, 10))} · ${conversation.answering ? 'Answering now' : `${conversation.messages} message${conversation.messages === 1 ? '' : 's'}`}` }))
     open.addEventListener('click', () => showChat(sheet, { conversationId: conversation.id }))
     const remove = confirmButton(`Delete "${conversation.title}"`, 'Delete', async () => {
       try {

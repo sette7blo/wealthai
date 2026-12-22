@@ -14,6 +14,8 @@ export interface Conversation {
   title: string
   focus: AdviserFocus
   messages: number
+  // An answer is being written in it now.
+  answering: boolean
   createdAt: string
   updatedAt: string
 }
@@ -69,12 +71,20 @@ export const listConversations = async (focus?: AdviserFocus): Promise<Conversat
   const search = focus ? `?focus=${focus.kind}${focus.id ? `&id=${focus.id}` : ''}` : ''
   return (await request<{ conversations: Conversation[] }>(`/api/adviser/conversations${search}`)).conversations
 }
-export type FullConversation = Conversation & { messageList: AdviserMessage[], proposals: NoteProposal[] }
+// The answer being written: its text so far, the tool it reads with, and how
+// long it has been going.
+export interface Progress {
+  text: string
+  tool: string | null
+  elapsedMs: number
+}
+export type FullConversation = Conversation & { messageList: AdviserMessage[], proposals: NoteProposal[], progress: Progress | null }
 export const getConversation = async (id: number): Promise<FullConversation> =>
   (await request<{ conversation: FullConversation }>(`/api/adviser/conversations/${id}`)).conversation
 export const createConversation = async (focus: AdviserFocus): Promise<Conversation> =>
   (await request<{ conversation: Conversation }>('/api/adviser/conversations', { method: 'POST', body: { focus } })).conversation
 export const deleteConversation = (id: number): Promise<void> => request(`/api/adviser/conversations/${id}`, { method: 'DELETE' })
+export const stopAnswer = (id: number): Promise<void> => request(`/api/adviser/conversations/${id}/answer`, { method: 'DELETE' })
 export const deleteAllConversations = (): Promise<{ deleted: number }> => request('/api/adviser/conversations', { method: 'DELETE' })
 
 export interface StreamEvent {
@@ -112,25 +122,50 @@ export interface AskHandlers {
   mode?: 'thesis'
 }
 
+// The connection is taken for lost after this long without a byte; the server
+// sends one every 15 seconds.
+const SILENCE_MS = 45_000
+
 // One question; the answer streams in through the handlers and the stored
-// message is returned at the end.
+// message is returned at the end. An ApiError with status 0 means the
+// connection was lost, not the answer: the server goes on writing it.
 export async function askAdviser(conversationId: number, content: string, handlers: AskHandlers): Promise<AdviserMessage> {
+  const link = new AbortController()
+  const leave = (): void => link.abort()
+  let timer = window.setTimeout(leave, SILENCE_MS)
+  const heard = (): void => {
+    window.clearTimeout(timer)
+    timer = window.setTimeout(leave, SILENCE_MS)
+  }
+  handlers.signal?.addEventListener('abort', leave)
+  try {
+    return await readAnswer(conversationId, content, handlers, link.signal, heard)
+  } finally {
+    window.clearTimeout(timer)
+    handlers.signal?.removeEventListener('abort', leave)
+  }
+}
+
+async function readAnswer(conversationId: number, content: string, handlers: AskHandlers, signal: AbortSignal, heard: () => void): Promise<AdviserMessage> {
+  const lost = (): ApiError => new ApiError('The connection was lost.', 0)
   let response: Response
   try {
     response = await fetch(`/api/adviser/conversations/${conversationId}/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ content, ...(handlers.mode ? { mode: handlers.mode } : {}) }),
-      signal: handlers.signal
+      signal
     })
   } catch {
-    if (handlers.signal?.aborted) throw new ApiError('The question was stopped.', 499)
-    throw new ApiError('Wealthai could not be reached. Check the connection and try again.', 0)
+    throw lost()
   }
   if (!response.ok || !response.body) {
     const data = await response.json().catch(() => null) as { error?: string } | null
+    // A proxy that gave up waiting, not Wealthai refusing.
+    if (!data?.error && response.status >= 500) throw lost()
     throw new ApiError(data?.error || `Request failed (${response.status})`, response.status)
   }
+  heard()
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
@@ -139,9 +174,10 @@ export async function askAdviser(conversationId: number, content: string, handle
     try {
       chunk = await reader.read()
     } catch {
-      throw new ApiError(handlers.signal?.aborted ? 'The question was stopped.' : 'The answer was cut off. Try asking again.', 499)
+      throw lost()
     }
     if (chunk.done) break
+    heard()
     buffer += decoder.decode(chunk.value, { stream: true })
     const { events, rest } = readEvents(buffer)
     buffer = rest
@@ -154,5 +190,5 @@ export async function askAdviser(conversationId: number, content: string, handle
       else if (event === 'error') throw new ApiError(body.error || 'Omaha could not answer.', 502)
     }
   }
-  throw new ApiError('The answer was cut off. Try asking again.', 502)
+  throw lost()
 }
