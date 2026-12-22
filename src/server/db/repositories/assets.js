@@ -1,4 +1,4 @@
-const COLUMNS = `id, symbol, name, kind, currency, provider, provider_id, isin, country, sector, website, value_estimate, value_estimate_date, thesis, watched_since, mer, created_at, updated_at,
+const COLUMNS = `id, symbol, name, kind, currency, provider, provider_id, isin, country, sector, website, value_estimate, value_estimate_date, value_confirmed_date, thesis, watched_since, mer, created_at, updated_at,
   (SELECT fetched_at FROM asset_logos WHERE asset_id = assets.id AND data IS NOT NULL) AS logo_at`
 
 export function createAssetRepository(db) {
@@ -18,11 +18,13 @@ export function createAssetRepository(db) {
   function update(id, asset) {
     db.prepare(`
       UPDATE assets SET symbol = ?, name = ?, kind = ?, currency = ?, isin = ?, country = ?, sector = ?, website = ?,
-        value_estimate = ?, value_estimate_date = ?, thesis = ?, watched_since = ?, mer = ?, updated_at = datetime('now')
+        value_estimate = ?, value_estimate_date = ?, value_confirmed_date = ?, thesis = ?, watched_since = ?, mer = ?, updated_at = datetime('now')
       WHERE id = ?
-    `).run(asset.symbol, asset.name, asset.kind, asset.currency, asset.isin, asset.country, asset.sector, asset.website, asset.valueEstimate ?? null, asset.valueEstimateDate ?? null, asset.thesis ?? null, asset.watchedSince ?? null, asset.mer ?? null, id)
+    `).run(asset.symbol, asset.name, asset.kind, asset.currency, asset.isin, asset.country, asset.sector, asset.website, asset.valueEstimate ?? null, asset.valueEstimateDate ?? null, asset.valueConfirmedDate ?? null, asset.thesis ?? null, asset.watchedSince ?? null, asset.mer ?? null, id)
     return get(id)
   }
+
+  const confirmValue = (id, date) => db.prepare("UPDATE assets SET value_confirmed_date = ?, updated_at = datetime('now') WHERE id = ?").run(date, id)
 
   // Stocks never looked up for their country and sector, and ETFs for their
   // issuer's site.
@@ -51,5 +53,5 @@ export function createAssetRepository(db) {
 
   const remove = (id) => db.prepare('DELETE FROM assets WHERE id = ?').run(id).changes > 0
 
-  return { list, get, findBySource, findBySymbol, insert, update, unprofiled, fillProfile, unlogoed, saveLogo, logo, forgetLogo, remove }
+  return { list, get, findBySource, findBySymbol, insert, update, confirmValue, unprofiled, fillProfile, unlogoed, saveLogo, logo, forgetLogo, remove }
 }

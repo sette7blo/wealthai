@@ -12,6 +12,7 @@ import { funnelText } from '../shared/owner-api.js'
 import { openSheet } from '../shared/sheet.js'
 import type { Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
+import { reviewText } from './value-history.js'
 import { checkGroups } from './check-groups.js'
 
 export function priceText(review: Pick<PurchaseReview, 'price' | 'priceDate' | 'currency' | 'valueEstimate' | 'marginOfSafety' | 'marginWanted'>): string {
@@ -46,7 +47,7 @@ export function openPurchaseReview(asset: Asset, options: ReviewOptions): void {
   let review: PurchaseReview | null = null
 
   const drawKnown = (current: PurchaseReview): void => {
-    const setValue = el('button', { type: 'button', class: 'link-button', text: 'Set your value' })
+    const setValue = el('button', { type: 'button', class: 'link-button', text: current.valueEstimate === null ? 'Set your value' : 'Check your value' })
     setValue.addEventListener('click', () => {
       dialog.close()
       options.onSetValue()
@@ -57,7 +58,8 @@ export function openPurchaseReview(asset: Asset, options: ReviewOptions): void {
         el('h3', { class: 'owner-label', text: current.checklist ? `Checklist: ${funnelText(current.checklist)}` : 'Checklist' }),
         ...(current.checklist ? checkGroups(current.checklist) : [el('p', { class: 'muted', text: 'No business figures for this listing yet, so the checklist cannot help.' })])),
       el('section', { class: 'review-part' }, el('h3', { class: 'owner-label', text: 'The price' }),
-        el('p', {}, `${priceText(current)} `, current.valueEstimate === null ? setValue : '')),
+        el('p', {}, `${priceText(current)} `, current.valueEstimate === null ? setValue : ''),
+        current.valueReview ? el('p', { class: 'message message--warning' }, `${reviewText(current.valueReview)} `, setValue) : ''),
       thesis ? el('section', { class: 'review-part' }, el('h3', { class: 'owner-label', text: 'What you wrote about it' }), el('p', { class: 'owner-thesis', text: thesis })) : '')
   }
   const drawWeight = (current: PurchaseReview): void => {

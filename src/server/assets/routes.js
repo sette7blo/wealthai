@@ -2,6 +2,7 @@ import { readJsonBody, sendJson } from '../shared/http.js'
 
 const ASSET = /^\/api\/assets\/(\d+)$/
 const LOGO = /^\/api\/assets\/(\d+)\/logo$/
+const CONFIRM_VALUE = /^\/api\/assets\/(\d+)\/confirm-value$/
 const BREAKDOWN = /^\/api\/assets\/(\d+)\/breakdown$/
 
 export function createAssetRoutes(service, breakdowns) {
@@ -53,6 +54,12 @@ export function createAssetRoutes(service, breakdowns) {
         res.writeHead(204)
         res.end()
       } else sendJson(res, 405, { error: 'Method not allowed' })
+      return true
+    }
+    const confirm = CONFIRM_VALUE.exec(url.pathname)
+    if (confirm) {
+      if (req.method === 'POST') sendJson(res, 200, { asset: service.confirmValue(Number(confirm[1])) })
+      else sendJson(res, 405, { error: 'Method not allowed' })
       return true
     }
     const match = ASSET.exec(url.pathname)

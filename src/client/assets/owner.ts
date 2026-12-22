@@ -12,6 +12,7 @@ import { getAsset, updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
 import { iconButton } from '../shared/page-chrome.js'
 import { openSheet } from '../shared/sheet.js'
+import { reviewNote, valueHistory } from './value-history.js'
 import { checkGroups } from './check-groups.js'
 import { reportReader, reportYearsNote } from './report-year.js'
 import { findingsBlock } from './findings.js'
@@ -168,22 +169,25 @@ function openOwnerSheet(asset: Asset, held: boolean, focus: Focus, onSaved: (ass
 }
 
 // Your value per share against the price, or an invitation to set one.
-function estimateBlock(asset: Asset, view: OwnerView, edit: (focus: Focus) => void): HTMLElement {
+function estimateBlock(asset: Asset, view: OwnerView, edit: (focus: Focus) => void, onSaved: (asset: Asset) => void): HTMLElement {
   const label = el('h3', { class: 'owner-label', text: `Your value per share, ${asset.currency}` })
   if (asset.valueEstimate === null) {
     const set = el('button', { type: 'button', class: 'button button--small', text: 'Set your value' })
     set.addEventListener('click', () => edit('value'))
     return el('div', { class: 'owner-note' }, label,
       el('p', { class: 'field-hint', text: 'Your own estimate of what one share is worth, to set the price against. Wealthai never makes one.' }),
-      el('div', { class: 'row' }, set))
+      el('div', { class: 'row' }, set),
+      valueHistory(view.valueHistory))
   }
   const margin = view.marginOfSafety
   return el('div', { class: 'owner-note' }, label,
     el('p', { class: 'owner-value' }, money(asset.valueEstimate, asset.currency, { isPrice: true })),
     el('p', { class: `field-hint${margin !== null && margin >= 0 ? ' margin-below' : ''}`, text: [
       margin === null ? '' : `The price is ${percent(Math.abs(margin))} ${margin >= 0 ? 'below' : 'above'} it. `,
-      asset.valueEstimateDate ? `Set ${shortDate(asset.valueEstimateDate)}.` : ''
-    ].join('').trim() }))
+      asset.valueEstimateDate ? `Set ${shortDate(asset.valueEstimateDate)}${asset.valueConfirmedDate ? `, still right on ${shortDate(asset.valueConfirmedDate)}` : ''}.` : ''
+    ].join('').trim() }),
+    reviewNote(asset, view.valueReview, () => edit('value'), onSaved),
+    valueHistory(view.valueHistory))
 }
 
 // An empty box is hard to fill: Omaha asks, and drafts it from the answers.
@@ -244,7 +248,7 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
       pencil.addEventListener('click', () => edit('thesis'))
       head.append(pencil)
     }
-    notes.replaceChildren(thesisBlock(asset, edit, options.adviser === true, held), estimateBlock(asset, view, edit))
+    notes.replaceChildren(thesisBlock(asset, edit, options.adviser === true, held), estimateBlock(asset, view, edit, onSaved))
     const reload = (): void => onSaved(asset)
     figures.replaceChildren(
       view.figures ? figuresBlock(view, reload) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }),

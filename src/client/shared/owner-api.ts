@@ -68,6 +68,13 @@ export interface CurrentFigures {
   marketValue: number | null
 }
 
+// Why your value needs checking: results on that date, or a fiscal year that
+// ended then, after the day it was set or confirmed; or more than a year old.
+export interface ValueReview { reason: 'results' | 'year' | 'age', date: string | null, valuedOn: string }
+export interface ValueEntry { date: string, action: 'set' | 'confirmed' | 'removed', value: number | null, price: number | null, currency: string }
+
+export const confirmValue = (assetId: number): Promise<Asset> => request<{ asset: Asset }>(`/api/assets/${assetId}/confirm-value`, { method: 'POST' }).then((data) => data.asset)
+
 export interface OwnerView {
   currency: string
   asset: Asset
@@ -78,6 +85,8 @@ export interface OwnerView {
   valueEstimate: number | null
   valueEstimateDate: string | null
   marginOfSafety: number | null
+  valueReview: ValueReview | null
+  valueHistory: ValueEntry[]
   thesis: string | null
   lookThrough: { units: number, earnings: number | null, earningsBase: number | null } | null
   checklist: Checklist | null
@@ -113,6 +122,7 @@ export interface WatchRow {
   dayChange: number | null
   valueEstimate: number | null
   marginOfSafety: number | null
+  valueReview: ValueReview | null
   earningsYield: number | null
   returnOnEquity: number | null
   priceEarnings: number | null
@@ -143,6 +153,8 @@ export interface CheckTest {
   owing?: boolean
   unreported?: boolean
   wanted?: number
+  // The owner's value needs checking.
+  review?: boolean
   reason?: 'bond' | 'equity' | 'financial' | 'figures' | 'value'
 }
 // The guide's funnel: the business, then its price. A stage passes when

@@ -1,6 +1,6 @@
 // Reviewing a purchase and the decisions kept. instruction.md 9.16.
 import { request } from './http.js'
-import type { Checklist } from './owner-api.js'
+import type { Checklist, ValueReview } from './owner-api.js'
 
 export interface PurchaseReview {
   assetId: number
@@ -10,6 +10,7 @@ export interface PurchaseReview {
   baseCurrency: string
   valueEstimate: number | null
   marginOfSafety: number | null
+  valueReview: ValueReview | null
   marginWanted: number
   checklist: Checklist | null
   quantity: number | null

@@ -35,7 +35,7 @@
 /* Filled passed, empty failed, a dash unknown: shape, not colour. */
 @media (max-width: 559px) {
   .check-row { grid-template-columns: 18px 1fr; }
-  .check-figure { grid-column: 2; text-align: left; color: var(--color-muted); font-size: var(--text-meta); }
+  .check-figure { grid-column: 2; text-align: left; white-space: normal; color: var(--color-muted); font-size: var(--text-meta); }
 }
 .watch-button[aria-pressed="true"] svg { fill: currentColor; }
 .announcements { display: grid; gap: var(--space-3); }
@@ -138,3 +138,12 @@
 .decision + .decision { border-top: var(--border-subtle); }
 .decision p { margin: 0; }
 .decision__head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+
+/* Your value: why to check it, and what it was before. */
+.value-review { display: grid; gap: 10px; }
+.value-review p { margin: 0; }
+.value-review .field-error:empty { display: none; }
+.value-history summary { min-height: var(--touch); display: flex; align-items: center; font-size: var(--text-meta); font-weight: var(--weight-medium); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.value-history ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.value-history li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 2px 12px; font-size: var(--text-meta); }
+.value-history li .num { white-space: normal; }

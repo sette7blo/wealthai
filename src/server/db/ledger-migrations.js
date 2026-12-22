@@ -34,5 +34,28 @@ export const LEDGER_MIGRATIONS = [
       ALTER TABLE transactions ADD COLUMN decision_id INTEGER REFERENCES decisions(id) ON DELETE SET NULL;
       CREATE INDEX transactions_decision ON transactions (decision_id);
     `)
+  },
+  {
+    version: 27,
+    name: 'values over time',
+    // The owner's values per share, set, confirmed or removed, starting with
+    // the ones there are, at the last close of their day. instruction.md 5.
+    up: (db) => db.exec(`
+      CREATE TABLE value_estimates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        date TEXT NOT NULL,
+        action TEXT NOT NULL CHECK (action IN ('set', 'confirmed', 'removed')),
+        value REAL,
+        price REAL,
+        currency TEXT NOT NULL,
+        UNIQUE (asset_id, date)
+      );
+      ALTER TABLE assets ADD COLUMN value_confirmed_date TEXT;
+      INSERT INTO value_estimates (asset_id, date, action, value, price, currency)
+        SELECT id, value_estimate_date, 'set', value_estimate,
+          (SELECT close FROM prices WHERE asset_id = assets.id AND date <= assets.value_estimate_date ORDER BY date DESC LIMIT 1), currency
+        FROM assets WHERE value_estimate IS NOT NULL AND value_estimate_date IS NOT NULL;
+    `)
   }
 ]

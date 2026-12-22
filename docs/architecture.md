@@ -71,7 +71,7 @@ are never stored (ADR 002, ADR 003).
 | --- | --- | --- | --- |
 | `profile` | base currency | settings | |
 | `accounts` | accounts | accounts | |
-| `assets` | assets, a fund's sector and country split | assets, breakdowns | |
+| `assets` | assets, a fund's sector and country split | assets, breakdowns, value-estimates | |
 | `transactions` | transactions, ledger, CSV import | transactions | |
 | `market-data` | providers, prices, FX rates, dividend events, company figures, ETF splits, refresh | prices, fx-rates, settings, dividends, financials, fund-splits | |
 | `portfolio` | holdings, summary, allocation, underlying (read only) | none | `transactions` (the pure ledger) |
@@ -86,6 +86,7 @@ are never stored (ADR 002, ADR 003).
 Cross-feature needs are passed in by `app.js`:
 
 - `accounts` and `assets` get transaction counts (to refuse deleting history).
+- `assets` gets the last price, kept beside each value the owner sets.
 - `assets` gets `describe` from market data, and starts a price refresh for a new asset.
 - `transactions` gets account and asset lookups, symbol search for imports, and
   starts a price refresh for the assets it changes.
