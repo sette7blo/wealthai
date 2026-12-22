@@ -101,9 +101,10 @@ Not trusted:
   want, and the notes they accepted; sent also with "Ratios only", which
   Settings says beside the fields), and the answers of the tools the model
   calls.
-- The tools call the portfolio's read functions in process. The one that
-  writes, `propose_note`, only adds a proposal (at most 300 characters, at
-  most 20 waiting) that the owner accepts or dismisses; the service stores
+- The tools call the portfolio's read functions in process. Of those that
+  write, `propose_note` only adds a proposal (at most 300 characters, at
+  most 20 waiting) that the owner accepts or dismisses, and
+  `propose_reason` a draft (one per asset) that they save or dismiss; the service stores
   nothing else but its own conversations. The profile is kept in settings,
   so in backups, and leaves the server only to the model.
 - Web search (`AI_WEB_SEARCH`, on by default for xAI): the model's

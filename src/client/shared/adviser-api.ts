@@ -35,6 +35,16 @@ export interface NoteProposal {
   createdAt: string
 }
 
+// Why the owner owns something, drafted by Omaha from their answers, waiting
+// for them to edit and save it.
+export interface ReasonDraft {
+  assetId: number
+  symbol: string
+  text: string
+  // The asset has a reason already, which saving would replace.
+  replaces: boolean
+}
+
 // A fact Omaha found on the web about a company, with its source, the
 // source's date (published, when it gives one) and the day it was checked.
 export interface Finding {
@@ -52,6 +62,8 @@ export const deleteFinding = (id: number): Promise<void> => request(`/api/advise
 
 // Asks the dock to open, on a conversation or on the list for a focus.
 export const OPEN_EVENT = 'wealthai:adviser-open'
+// Sent by the chat when a reason was saved on an asset, with its id.
+export const REASON_EVENT = 'wealthai:reason-saved'
 // Sent by Settings when Omaha is turned on or off.
 export const PROFILE_EVENT = 'wealthai:adviser-profile'
 
@@ -61,6 +73,8 @@ export interface OpenRequest {
   list?: boolean
   // Starts a thesis test on the focus (a stock with a written thesis).
   thesis?: boolean
+  // Asks this at once.
+  question?: string
 }
 
 export function openAdviser(detail: OpenRequest): void {
@@ -78,13 +92,14 @@ export interface Progress {
   tool: string | null
   elapsedMs: number
 }
-export type FullConversation = Conversation & { messageList: AdviserMessage[], proposals: NoteProposal[], progress: Progress | null }
+export type FullConversation = Conversation & { messageList: AdviserMessage[], proposals: NoteProposal[], reasons: ReasonDraft[], progress: Progress | null }
 export const getConversation = async (id: number): Promise<FullConversation> =>
   (await request<{ conversation: FullConversation }>(`/api/adviser/conversations/${id}`)).conversation
 export const createConversation = async (focus: AdviserFocus): Promise<Conversation> =>
   (await request<{ conversation: Conversation }>('/api/adviser/conversations', { method: 'POST', body: { focus } })).conversation
 export const deleteConversation = (id: number): Promise<void> => request(`/api/adviser/conversations/${id}`, { method: 'DELETE' })
 export const stopAnswer = (id: number): Promise<void> => request(`/api/adviser/conversations/${id}/answer`, { method: 'DELETE' })
+export const dismissReason = (assetId: number): Promise<void> => request(`/api/profile/reasons/${assetId}`, { method: 'DELETE' })
 export const deleteAllConversations = (): Promise<{ deleted: number }> => request('/api/adviser/conversations', { method: 'DELETE' })
 
 export interface StreamEvent {
@@ -118,6 +133,7 @@ export interface AskHandlers {
   onText: (text: string) => void
   onTool: (name: string) => void
   onProposal?: (proposal: NoteProposal) => void
+  onReason?: (reason: ReasonDraft) => void
   signal?: AbortSignal
   mode?: 'thesis'
 }
@@ -182,10 +198,11 @@ async function readAnswer(conversationId: number, content: string, handlers: Ask
     const { events, rest } = readEvents(buffer)
     buffer = rest
     for (const { event, data } of events) {
-      const body = (data ?? {}) as { text?: string, name?: string, message?: AdviserMessage, error?: string, proposal?: NoteProposal }
+      const body = (data ?? {}) as { text?: string, name?: string, message?: AdviserMessage, error?: string, proposal?: NoteProposal, reason?: ReasonDraft }
       if (event === 'text' && typeof body.text === 'string') handlers.onText(body.text)
       else if (event === 'tool' && typeof body.name === 'string') handlers.onTool(body.name)
       else if (event === 'proposal' && body.proposal) handlers.onProposal?.(body.proposal)
+      else if (event === 'reason' && body.reason) handlers.onReason?.(body.reason)
       else if (event === 'done' && body.message) return body.message
       else if (event === 'error') throw new ApiError(body.error || 'Omaha could not answer.', 502)
     }

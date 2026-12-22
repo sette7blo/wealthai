@@ -8,7 +8,7 @@ import { httpError } from '../shared/http.js'
 import { createAnswers } from './answers.js'
 import { ADVISER_PROMPT, focusLine, profileBlock } from './prompts.js'
 import { THESIS_PROMPT } from './thesis-prompt.js'
-import { createTools, PROPOSE_NOTE, SEARCH_WEB } from './tools.js'
+import { createTools, PROPOSE_NOTE, PROPOSE_REASON, SEARCH_WEB } from './tools.js'
 import { parseFindings, SEARCH_INSTRUCTIONS } from './web-search.js'
 
 const MAX_QUESTION = 4000
@@ -46,7 +46,7 @@ const messageOut = (row) => ({ id: Number(row.id), role: row.role, content: row.
 
 // ai: { ready, streamChat } or null; profile(): { adviser, adviserAmounts,
 // baseCurrency }; readers: see tools.js, plus accountRows and today.
-export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, proposeNote = null, webSearch = false, readers }) {
+export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, proposeNote = null, reasons = null, webSearch = false, readers }) {
   const repository = createConversationRepository(db)
   const findings = createFindingsRepository(db)
   const answers = createAnswers()
@@ -56,7 +56,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
   const tools = createTools({ ...readers, findings: (assetId) => findings.list(assetId) })
   // Web search only where the provider has it (xAI's Responses API).
   const searching = Boolean(webSearch && ai?.searchWeb)
-  const definitions = [...tools.definitions, ...(proposeNote ? [PROPOSE_NOTE] : []), ...(searching ? [SEARCH_WEB] : [])]
+  const definitions = [...tools.definitions, ...(proposeNote ? [PROPOSE_NOTE] : []), ...(reasons ? [PROPOSE_REASON] : []), ...(searching ? [SEARCH_WEB] : [])]
 
   function focusOf(kind = 'portfolio', id = null) {
     if (kind === 'portfolio') return { kind, id: null }
@@ -91,7 +91,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     ...conversationOut(found(id), answers.has(id)),
     progress: answers.progress(id),
     messageList: repository.messages(id).map(messageOut),
-    proposals: profile().proposals.filter((entry) => entry.conversationId === id)
+    proposals: profile().proposals.filter((entry) => entry.conversationId === id),
+    reasons: (reasons?.list() ?? []).filter((entry) => entry.conversationId === id).map(reasonOut).filter((entry) => entry.symbol)
   })
 
   function create(input = {}) {
@@ -134,6 +135,26 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     } catch (error) {
       return JSON.stringify({ error: error.statusCode ? error.message : 'The note could not be proposed' })
     }
+  }
+
+  // A drafted reason goes to the owner as a 'reason' event, to edit and save.
+  function draftReason(args, conversationId, emit) {
+    if (!reasons) return JSON.stringify({ error: 'Reasons cannot be proposed here' })
+    try {
+      const parsed = JSON.parse(args || '{}')
+      const asset = tools.findAsset(parsed.symbol)
+      if (!asset) return JSON.stringify({ error: `${parsed.symbol} is not in Wealthai` })
+      emit('reason', { reason: reasonOut(reasons.propose(asset.id, parsed.text, conversationId)) })
+      return JSON.stringify({ proposed: true, saved: false, note: 'The owner sees the draft under your answer, to edit and save. Do not repeat it.' })
+    } catch (error) {
+      return JSON.stringify({ error: error.statusCode ? error.message : 'The reason could not be proposed' })
+    }
+  }
+
+  // With the asset's symbol and whether it has a reason already.
+  function reasonOut(draft) {
+    const asset = readers.assets().find((row) => row.id === draft.assetId)
+    return { assetId: draft.assetId, symbol: asset?.symbol ?? '', text: draft.text, replaces: Boolean(asset?.thesis?.trim()) }
   }
 
   // One web search for the model: the findings, with their sources checked
@@ -240,6 +261,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
           emit('tool', { name: call.name })
         }
         const contents = await Promise.all(reply.toolCalls.map((call) => call.name === PROPOSE_NOTE.function.name ? propose(call.arguments, conversationId, emit)
+          : call.name === PROPOSE_REASON.function.name ? draftReason(call.arguments, conversationId, emit)
           : call.name === SEARCH_WEB.function.name ? search(call.arguments, conversationId, searches, signal)
             : tools.run(call.name, call.arguments, { amounts })))
         for (const [index, call] of reply.toolCalls.entries()) messages.push({ role: 'tool', tool_call_id: call.id || `call_${round}_${index}`, content: contents[index] })

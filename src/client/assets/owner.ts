@@ -7,8 +7,8 @@ import { amount, pct } from '../shared/figures.js'
 import { factList } from './fact-list.js'
 import { money, percent, shortDate } from '../shared/money.js'
 import { CHECK_LABELS, FIGURE_SOURCES, STAGE_NAMES, funnelText, getOwnerView, type BusinessYear, type CheckTest, type FigureSource, type MarginRange, type OwnerView, type RetainedEarnings } from '../shared/owner-api.js'
-import { openAdviser } from '../shared/adviser-api.js'
-import { updateAsset, type Asset } from '../shared/wealth-api.js'
+import { openAdviser, REASON_EVENT } from '../shared/adviser-api.js'
+import { getAsset, updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
 import { iconButton } from '../shared/page-chrome.js'
 import { openSheet } from '../shared/sheet.js'
@@ -194,6 +194,13 @@ function estimateBlock(asset: Asset, view: OwnerView, edit: (focus: Focus) => vo
     ].join('').trim() }))
 }
 
+// An empty box is hard to fill: Omaha asks, and drafts it from the answers.
+function askMe(asset: Asset): HTMLElement {
+  const button = el('button', { type: 'button', class: 'button button--small button--quiet', text: 'Let Omaha ask you' })
+  button.addEventListener('click', () => openAdviser({ focus: { kind: 'asset', id: asset.id }, question: 'Help me write my reason for this one, by asking me.' }))
+  return button
+}
+
 // Held, the reason is why you own it and what would make you sell; watched
 // only, it is the case for buying, written before you buy. Omaha
 // questions a written reason against the business.
@@ -207,7 +214,7 @@ function thesisBlock(asset: Asset, edit: (focus: Focus) => void, adviser: boolea
       el('p', { class: 'field-hint', text: held
         ? 'What the business does, why it will be worth more in ten years, and what would make you sell. Shown again when you record a sale.'
         : 'The case for buying, written before you buy: kept when you buy, and shown again when you sell.' }),
-      el('div', { class: 'row' }, write))
+      el('div', { class: 'row' }, write, adviser ? askMe(asset) : ''))
   }
   const test = el('button', { type: 'button', class: 'button button--small', text: 'Test it with Omaha' })
   test.addEventListener('click', () => openAdviser({ focus: { kind: 'asset', id: asset.id }, thesis: true }))
@@ -229,6 +236,15 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
   const business = asset.kind === 'stock' ? el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'The business' })), figures) : ''
   const edit = (focus: Focus): void => openOwnerSheet(asset, held, focus, onSaved)
   const head = reasons.querySelector('.panel-head')!
+  // A reason saved in the chat over this page shows at once.
+  const saved = (event: Event): void => {
+    if (!reasons.isConnected) window.removeEventListener(REASON_EVENT, saved)
+    else if ((event as CustomEvent<number>).detail === asset.id) {
+      window.removeEventListener(REASON_EVENT, saved)
+      getAsset(asset.id).then(onSaved, () => {})
+    }
+  }
+  window.addEventListener(REASON_EVENT, saved)
   getOwnerView(asset.id).then((view) => {
     // Once either is written, the pencil changes both.
     if (asset.thesis?.trim() || asset.valueEstimate !== null) {

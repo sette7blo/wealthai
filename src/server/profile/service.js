@@ -11,7 +11,7 @@ import { createSettingsRepository } from '../db/repositories/settings.js'
 import { currencyCode, id } from '../shared/fields.js'
 import { httpError } from '../shared/http.js'
 
-const KEYS = { baseCurrency: 'profile.baseCurrency', benchmark: 'profile.benchmarkAssetId', longView: 'profile.longView', adviser: 'profile.adviser', adviserAmounts: 'profile.adviserAmounts', marginWanted: 'profile.marginWanted', goals: 'profile.goals', horizon: 'profile.horizon', circle: 'profile.circle', rules: 'profile.rules', cashCushion: 'profile.cashCushion', notes: 'profile.notes', proposals: 'profile.proposals' }
+const KEYS = { baseCurrency: 'profile.baseCurrency', benchmark: 'profile.benchmarkAssetId', longView: 'profile.longView', adviser: 'profile.adviser', adviserAmounts: 'profile.adviserAmounts', marginWanted: 'profile.marginWanted', goals: 'profile.goals', horizon: 'profile.horizon', circle: 'profile.circle', rules: 'profile.rules', cashCushion: 'profile.cashCushion', notes: 'profile.notes', proposals: 'profile.proposals', reasons: 'profile.reasonDrafts' }
 const DEFAULT_CURRENCY = 'EUR'
 // The discount below the owner's value the price test wants: a quarter by
 // default, up to nine tenths. instruction.md 9.11.
@@ -23,6 +23,8 @@ const CUSHION_MAX = 0.9
 const NOTE_MAX = 300
 const NOTES_MAX = 50
 const PROPOSALS_MAX = 20
+// As long as the reason on an asset may be.
+const REASON_MAX = 2000
 
 // assetExists(id): whether an asset can be the benchmark.
 export function createProfileService(db, { assetExists = () => true, onBenchmarkChanged = () => {}, today = () => new Date().toISOString().slice(0, 10) } = {}) {
@@ -126,5 +128,27 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
     return getProfile()
   }
 
-  return { getProfile, updateProfile, propose, acceptProposal, dismissProposal }
+  // Drafts of why the owner owns something, from their own answers to Omaha:
+  // one per asset, the newest, until they save it on the asset or dismiss it.
+  function reasonDrafts() {
+    const drafts = settings.getMany([KEYS.reasons])[KEYS.reasons]
+    return Array.isArray(drafts) ? drafts : []
+  }
+
+  function draftReason(assetId, text, conversationId = null) {
+    const clean = typeof text === 'string' ? text.trim() : ''
+    if (!clean) throw httpError('A reason needs text', 400)
+    if (clean.length > REASON_MAX) throw httpError(`A reason is at most ${REASON_MAX} characters`, 400)
+    const draft = { assetId, text: clean, conversationId, createdAt: today() }
+    settings.setMany([[KEYS.reasons, [...reasonDrafts().filter((entry) => entry.assetId !== assetId), draft]]])
+    return draft
+  }
+
+  function dismissReason(assetId) {
+    const drafts = reasonDrafts()
+    if (!drafts.some((entry) => entry.assetId === assetId)) throw httpError('No draft for that asset', 404)
+    settings.setMany([[KEYS.reasons, drafts.filter((entry) => entry.assetId !== assetId)]])
+  }
+
+  return { reasonDrafts, draftReason, dismissReason, getProfile, updateProfile, propose, acceptProposal, dismissProposal }
 }

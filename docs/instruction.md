@@ -679,6 +679,16 @@ profile, which the owner keeps or dismisses.
   (`proposals` in the conversation); Settings lists the ones waiting.
   `POST /api/profile/proposals/:id/accept` keeps it as a note (at most 50),
   `DELETE /api/profile/proposals/:id` dismisses it.
+- Writing a reason: "Let Omaha ask you", beside the empty reason on an
+  asset's page, opens a chat where Omaha asks one short question at a time
+  (what the business does, why it will earn more in ten years and what keeps
+  rivals away, what would make the owner sell; for a fund or coin, what it is
+  for), then calls `propose_reason` with the owner's answers tidied up, never
+  adding a fact or an argument. The chat shows the draft in a box to edit,
+  with Save (writes it on the asset; "Replace my reason" when it has one) and
+  Dismiss (`DELETE /api/profile/reasons/:assetId`), also when the
+  conversation is opened again (`reasons` in the conversation). One draft per
+  asset waits, at most 2000 characters; nothing is saved until the owner does.
 - Web search (`AI_WEB_SEARCH`, docs/configuration.md): for facts the
   figures do not hold, Omaha first reads what was found before (the
   business answer's `webFindings`, or the `findings` tool, each with its age

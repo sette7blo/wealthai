@@ -44,6 +44,7 @@ export interface OpenOptions {
   conversationId?: number
   list?: boolean
   thesis?: boolean
+  question?: string
 }
 
 export function openAdviserSheet(options: OpenOptions): void {
@@ -103,6 +104,7 @@ export function openAdviserSheet(options: OpenOptions): void {
   if (options.conversationId) showChat(sheet, { conversationId: options.conversationId })
   else if (options.list) showHistory(sheet, { focus: options.focus })
   else if (options.thesis) showChat(sheet, { question: THESIS_QUESTION, mode: 'thesis' })
+  else if (options.question) showChat(sheet, { question: options.question })
 }
 
 // The greeting, what Omaha is looking at, three questions that fit the
