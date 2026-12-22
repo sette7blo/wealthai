@@ -702,6 +702,8 @@ profile, which the owner keeps or dismisses.
   Dismiss (`DELETE /api/profile/reasons/:assetId`), also when the
   conversation is opened again (`reasons` in the conversation). One draft per
   asset waits, at most 2000 characters; nothing is saved until the owner does.
+  An answer that says a draft waits without having made one is not left so:
+  the server asks the model for the draft alone, and fails when none comes.
 - Web search (`AI_WEB_SEARCH`, docs/configuration.md): for facts the
   figures do not hold, Omaha first reads what was found before (the
   business answer's `webFindings`, or the `findings` tool, each with its age
