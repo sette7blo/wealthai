@@ -8,6 +8,7 @@ import { acceptProposal, dismissProposal } from '../shared/wealth-api.js'
 import { blocks, maskAmounts, readingLabel, sees, THINKING } from './persona.js'
 import { reasonCard } from './reason-card.js'
 import { adviserAvatar, questionForm, type AdviserSheet } from './sheet.js'
+import { waiting } from './waiting.js'
 
 interface Turn {
   role: 'user' | 'assistant'
@@ -57,27 +58,9 @@ function proposalCard(proposal: NoteProposal, onDone: () => void): HTMLElement {
   return card
 }
 
-const elapsed = (ms: number): string => {
-  const seconds = Math.max(0, Math.floor(ms / 1000))
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { window.setTimeout(resolve, ms) })
 // How often an answer the page no longer streams is looked at.
 const LOOK_EVERY_MS = 2000
-
-// Dots, what Omaha is reading, the time so far, and Stop.
-function waiting(onStop: () => void, since = 0): { element: HTMLElement, label: (text: string) => void, stop: () => void } {
-  const text = el('span', { text: THINKING })
-  const time = el('span', { class: 'adviser-waiting__time', 'aria-hidden': 'true', text: elapsed(since) })
-  const stop = el('button', { class: 'button button--small button--quiet', type: 'button', text: 'Stop', 'aria-label': 'Stop answering' })
-  stop.addEventListener('click', onStop)
-  const element = el('div', { class: 'adviser-waiting', role: 'status' },
-    el('span', { class: 'adviser-dots', 'aria-hidden': 'true' }, el('span'), el('span'), el('span')), text, time, stop)
-  const started = Date.now() - since
-  const timer = window.setInterval(() => { time.textContent = elapsed(Date.now() - started) }, 1000)
-  return { element, label: (value) => { text.textContent = value }, stop: () => window.clearInterval(timer) }
-}
 
 export function showChat(sheet: AdviserSheet, options: { question?: string, conversationId?: number, mode?: 'thesis' }): void {
   let conversationId = options.conversationId ?? null
@@ -118,7 +101,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
       if (conversationId === null) return
       wait.label('Stopping')
       stopAnswer(conversationId).catch(() => {})
-    }, since)
+    }, { since })
     const bubble = el('div', { class: 'adviser-turn adviser-turn--assistant' }, wait.element)
     live = el('div', { class: 'adviser-row' }, adviserAvatar(), bubble)
     redraw()

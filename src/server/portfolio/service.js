@@ -14,6 +14,7 @@ import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
 import { rangeReturns, growthIndex, rebase } from './returns.js'
 import { purchaseEffect } from './purchase.js'
+import { yearRecord } from './year-record.js'
 import { httpError } from '../shared/http.js'
 
 const EPSILON = 1e-9
@@ -328,7 +329,16 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { baseCurrency: baseCurrency(), currency, group, from, to, ...result }
   }
 
+  // Each holding over one year, up to `to`. instruction.md 9.19.
+  function holdingYear({ from, to }) {
+    const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
+    const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
+    const transactions = transactionRows().filter(inScope(null, accounts))
+    const { points, currency } = series({ range: 'max' })
+    return { currency, ...yearRecord({ transactions, accounts, assets, closes: closes(to), fx: fxTable(), currency, points, from, to }) }
+  }
+
   const { ownerView, lookThrough, watchlist, fundChecks } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, ownerValues, closes, benchmarkAssetId, today })
 
-  return { summary, holdings, assetPosition, purchase, fundChecks, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years }
+  return { summary, holdings, assetPosition, purchase, fundChecks, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years, holdingYear }
 }

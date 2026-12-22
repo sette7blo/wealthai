@@ -78,7 +78,7 @@ are never stored (ADR 002, ADR 003).
 | `decisions` | the owner's decisions about purchases | decisions | |
 | `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
 | `ai` | the AI provider client (streaming, tool calls) | none | |
-| `adviser` | conversations, Omaha's tools and their allow-listed views, its web findings | conversations, findings | |
+| `adviser` | conversations, Omaha's tools and their allow-listed views, its web findings, the yearly letters | conversations, findings, letters | |
 | `fact-sheets` | fetching and reading a fact sheet (PDF or page) into a proposed split and holdings, and a company's annual report into a proposed fiscal year; the reports kept and their search | reports | |
 | `backup` | backup and restore of the database file | none | |
 | `auth` | API keys and scopes | api-keys | |
@@ -100,7 +100,7 @@ Cross-feature needs are passed in by `app.js`:
   dates from market data, the FX table and the base currency.
 - `adviser` gets the AI client (only when configured), the profile, and read
   functions only: the portfolio's and income's answers, transactions, accounts,
-  assets and the reports kept. It is given nothing that writes.
+  assets, decisions and the reports kept. It is given nothing that writes.
 - `assets` gets the market's ETF splits from market data; the owner's split wins.
 - `portfolio` gets every fund's split in effect and saved holdings, to spread it in the allocation and see through it in the underlying view.
 - `fact-sheets` gets the AI client, the profile, the asset lookup and the

@@ -80,5 +80,22 @@ export const LEDGER_MIGRATIONS = [
         PRIMARY KEY (report_id, page)
       );
     `)
+  },
+  {
+    version: 29,
+    name: 'yearly letters',
+    // Omaha's letter on each year, with Wealthai's own figures for it as they
+    // were that day. instruction.md 9.19.
+    up: (db) => db.exec(`
+      CREATE TABLE yearly_letters (
+        year INTEGER PRIMARY KEY,
+        content TEXT NOT NULL,
+        note TEXT,
+        written_on TEXT NOT NULL,
+        through TEXT NOT NULL,
+        amounts INTEGER NOT NULL DEFAULT 0,
+        record TEXT NOT NULL
+      );
+    `)
   }
 ]

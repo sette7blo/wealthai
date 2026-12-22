@@ -18,6 +18,7 @@ import { mountShell } from './shell.js'
 import { startTheme } from './theme.js'
 import { mountAdviserDock } from '../adviser/dock.js'
 import { pages as accountPages } from '../accounts/pages.js'
+import { pages as adviserPages } from '../adviser/pages.js'
 import { pages as assetPages } from '../assets/pages.js'
 import { pages as holdingPages } from '../holdings/pages.js'
 import { pages as overviewPages } from '../overview/pages.js'
@@ -32,6 +33,7 @@ const pages: PageRoute[] = [
   ...assetPages,
   ...transactionPages,
   ...accountPages,
+  ...adviserPages,
   ...settingsPages
 ]
 
