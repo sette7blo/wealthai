@@ -397,6 +397,7 @@ function checkRepositoryAccess(filePath, imports) {
       ai: new Set([]),
       portfolio: new Set([]),
       decisions: new Set(['decisions']),
+      'fact-sheets': new Set(['reports']),
       backup: new Set([]),
       auth: new Set(['api-keys'])
     }

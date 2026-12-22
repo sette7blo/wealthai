@@ -10,6 +10,7 @@ import {
   MAX_REPORT_BYTES, readAnnualReport, removeReportYear, saveReportYear,
   type ReportField, type ReportFigures, type ReportProposal
 } from '../shared/owner-api.js'
+import { keepReport } from './kept-reports.js'
 import { errorText, field } from './asset-sheets.js'
 
 const MILLION = 1_000_000
@@ -60,7 +61,7 @@ export function fromMillions(text: string): number | undefined {
   return Number.isFinite(value) ? Math.round(value * MILLION) : undefined
 }
 
-function openProposal(assetId: number, proposal: ReportProposal, onSaved: () => void): void {
+function openProposal(assetId: number, proposal: ReportProposal, chosen: File, onSaved: () => void): void {
   const periodEnd = el('input', { class: 'input', type: 'date', value: proposal.periodEnd, max: today(), required: true })
   const inputs = new Map<ReportField, HTMLInputElement>()
   const groups = GROUPS.map(([title, fields]) => el('fieldset', { class: 'report-group' },
@@ -74,11 +75,13 @@ function openProposal(assetId: number, proposal: ReportProposal, onSaved: () => 
   const message = el('p', { class: 'field-error', role: 'alert', text: proposal.problem ?? '' })
   const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save the year', form: 'report-year' })
   save.disabled = Boolean(proposal.problem)
+  const keep = el('input', { type: 'checkbox', checked: true })
   const form = el('form', { class: 'report-form', id: 'report-year' },
     proposal.note ? el('p', { class: 'split-note', text: proposal.note }) : '',
     el('p', { class: 'field-hint', text: `Read from the report's financial statements. Amounts in millions of ${proposal.currency}. Check each one against the report before you save; leave a figure blank when the report does not give it.` }),
     field('Fiscal year ends', periodEnd),
     ...groups,
+    el('label', { class: 'check' }, keep, el('span', {}, 'Keep the report\'s text', el('small', { class: 'field-hint', text: 'Omaha can then look up what management said in it.' }))),
     message)
   const dialog = openSheet({ title: 'Check the year read', content: form, footer: [save] })
   form.addEventListener('submit', async (event) => {
@@ -91,6 +94,8 @@ function openProposal(assetId: number, proposal: ReportProposal, onSaved: () => 
     save.disabled = true
     try {
       await saveReportYear(assetId, { periodEnd: periodEnd.value, currency: proposal.currency, figures })
+      // The year is saved; its text not kept is said, not undone.
+      if (keep.checked) await keepReport(assetId, chosen, 'Annual report', periodEnd.value).catch((error) => window.alert(`The year is saved, but the report's text was not kept: ${errorText(error)}`))
       dialog.close()
       onSaved()
     } catch (error) {
@@ -116,7 +121,7 @@ export function reportReader(assetId: number, onSaved: () => void): HTMLElement 
     try {
       const proposal = await readAnnualReport(assetId, chosen)
       status.textContent = ''
-      openProposal(assetId, proposal, onSaved)
+      openProposal(assetId, proposal, chosen, onSaved)
     } catch (error) {
       status.textContent = errorText(error)
     }

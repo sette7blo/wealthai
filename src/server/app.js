@@ -36,6 +36,7 @@ import { createAdviserRoutes } from './adviser/routes.js'
 import { createFactSheetService } from './fact-sheets/service.js'
 import { createFactSheetRoutes } from './fact-sheets/routes.js'
 import { createReportReader } from './fact-sheets/report-reader.js'
+import { createKeptReports } from './fact-sheets/kept-reports.js'
 import { fetchDocument } from './fact-sheets/fetch-document.js'
 import { createBackupService } from './backup/service.js'
 import { createBackupRoutes } from './backup/routes.js'
@@ -201,6 +202,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     companyFigures: (id) => marketDataService.companyFigures().get(id) ?? null,
     today: clock
   })
+  const keptReports = createKeptReports(db, { getAsset: (id) => assetService.getAsset(id), today: clock })
   // Omaha reads through these functions only; none of them writes.
   const adviserService = createAdviserService(db, {
     ai,
@@ -227,6 +229,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
       incomeCalendar: (options) => incomeService.calendar(options),
       transactions: (options) => transactionService.list(options),
       assets: () => assetService.listAssets(),
+      keptReports: (id) => keptReports.list(id),
+      searchReports: (id, query, options) => keptReports.search(id, query, options),
       today: clock
     }
   })
@@ -242,7 +246,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createDecisionRoutes(decisionService),
     createIncomeRoutes(incomeService),
     createAdviserRoutes(adviserService),
-    createFactSheetRoutes(factSheetService, reportReader),
+    createFactSheetRoutes(factSheetService, reportReader, keptReports),
     createBackupRoutes(createBackupService(db, { dataDir: config.server.dataDir }))
   ]
 

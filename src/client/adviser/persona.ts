@@ -50,7 +50,8 @@ const READING: Record<string, string> = {
   propose_note: 'Writing a note for you',
   propose_reason: 'Putting your answers together',
   search_web: 'Searching the web',
-  findings: 'Reading what was found'
+  findings: 'Reading what was found',
+  report_text: 'Looking in the company\'s reports'
 }
 
 export const THINKING = 'Thinking it over'

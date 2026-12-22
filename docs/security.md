@@ -135,6 +135,9 @@ Not trusted:
   only: it runs nothing, decodes only Flate, ASCII85 and hex streams
   (inflated output capped at 16 MB a stream and 64 MB a document), and stops
   at 40 pages; an encrypted PDF is refused.
+- A company report kept for Omaha is stored as text only, 3 million characters
+  and 600 pages at most. A question sends the passages that match it; they are
+  marked as data in Omaha's instructions, since a report could hold any text.
   The proposal is shown for the owner to check; nothing is saved until they
   save it.
 

@@ -1,4 +1,4 @@
-// Migrations of the transactions, kept apart to keep migrations.js short.
+// Migrations of the transactions and of what the owner keeps, apart to keep migrations.js short.
 // Never edit one that has been released.
 export const LEDGER_MIGRATIONS = [
   {
@@ -56,6 +56,29 @@ export const LEDGER_MIGRATIONS = [
         SELECT id, value_estimate_date, 'set', value_estimate,
           (SELECT close FROM prices WHERE asset_id = assets.id AND date <= assets.value_estimate_date ORDER BY date DESC LIMIT 1), currency
         FROM assets WHERE value_estimate IS NOT NULL AND value_estimate_date IS NOT NULL;
+    `)
+  },
+  {
+    version: 28,
+    name: 'kept company reports',
+    // The text of the reports the owner keeps for Omaha. instruction.md 9.18.
+    up: (db) => db.exec(`
+      CREATE TABLE company_reports (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        period_end TEXT NOT NULL,
+        title TEXT NOT NULL,
+        pages INTEGER NOT NULL,
+        characters INTEGER NOT NULL,
+        added TEXT NOT NULL
+      );
+      CREATE INDEX company_reports_asset ON company_reports (asset_id, period_end);
+      CREATE TABLE company_report_pages (
+        report_id INTEGER NOT NULL REFERENCES company_reports(id) ON DELETE CASCADE,
+        page INTEGER NOT NULL,
+        text TEXT NOT NULL,
+        PRIMARY KEY (report_id, page)
+      );
     `)
   }
 ]
