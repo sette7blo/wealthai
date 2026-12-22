@@ -30,6 +30,10 @@ export function effortFor(base, question, mode = null) {
   return mode === 'thesis' || WEIGHTY.test(question) ? HARDER[base] ?? base : base
 }
 
+// An answer that says a draft waits for the owner, to edit and save.
+const SAYS_DRAFT = /\bbelow,? for you to edit\b|\bdraft\b[^.?!]{0,40}\b(?:below|waits|waiting|ready)\b|\benough to draft\b/i
+export const saysDraft = (text) => SAYS_DRAFT.test(text)
+
 function conversationOut(row, answering = false) {
   return {
     id: Number(row.id),
@@ -151,6 +155,21 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     }
   }
 
+  // Asks once for the draft alone; anything it writes beside it is left out.
+  async function makeDraft(messages, said, { conversationId, effort, signal, emit }) {
+    const reply = await ai.streamChat({
+      model,
+      reasoningEffort: effort,
+      messages: [...messages, { role: 'assistant', content: said }, { role: 'user', content: 'You said a draft is waiting, but you did not call propose_reason, so there is none. Call it now with my answers from this conversation.' }],
+      tools: [PROPOSE_REASON],
+      toolChoice: PROPOSE_REASON.function.name,
+      signal
+    })
+    const call = reply.toolCalls.find((entry) => entry.name === PROPOSE_REASON.function.name)
+    const result = call ? JSON.parse(draftReason(call.arguments, conversationId, emit)) : {}
+    if (!result.proposed) throw httpError('Omaha could not make the draft; ask it again', 502)
+  }
+
   // With the asset's symbol and whether it has a reason already.
   function reasonOut(draft) {
     const asset = readers.assets().find((row) => row.id === draft.assetId)
@@ -225,6 +244,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     const effort = effortFor(reasoningEffort, question, input.mode)
     const searches = { count: 0 }
     let answer = ''
+    let drafted = false
     try {
       for (let round = 0; round < MAX_ROUNDS; round += 1) {
         const last = round === MAX_ROUNDS - 1
@@ -248,7 +268,13 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
           }
         })
         if (signal.aborted) throw httpError('The question was stopped', 499)
-        if (!reply.toolCalls.length) break
+        if (!reply.toolCalls.length) {
+          // It says a draft waits and never made one: it makes it now, so
+          // what the owner reads is true.
+          if (reasons && !drafted && saysDraft(reply.text)) await makeDraft(messages, reply.text, { conversationId, effort, signal, emit })
+          break
+        }
+        drafted ||= reply.toolCalls.some((call) => call.name === PROPOSE_REASON.function.name)
         messages.push({
           role: 'assistant',
           content: reply.text || null,

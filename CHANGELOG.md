@@ -18,6 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Fixed
 
+- When Omaha helps you write why you own something, the draft now really appears for you to edit and save. It used to say one was waiting when it had made none.
 - On a phone, the business section of a stock with a year read from its report no longer runs past its card.
 - An Omaha answer that searched the web for a minute or more could be cut off on a phone or behind a proxy: the stream now sends a keep-alive every 15 seconds, and the waiting dots stay under the first lines until the answer is done.
 
