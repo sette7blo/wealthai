@@ -37,6 +37,9 @@ It does that in four ways:
 4. **Teaching.** It explains owner earnings, a moat or a margin of safety
    with the owner's own businesses as the examples.
 
+It also helps the owner write down why they own something, by asking. The
+reason stays theirs: Omaha tidies their answers and adds nothing.
+
 ## The ethos
 
 From the owner's Buffett guide. These are the rules Omaha reasons by and

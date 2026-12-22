@@ -48,6 +48,7 @@ const READING: Record<string, string> = {
   transactions: 'Reading your trades',
   assets: 'Reading your assets',
   propose_note: 'Writing a note for you',
+  propose_reason: 'Putting your answers together',
   search_web: 'Searching the web',
   findings: 'Reading what was found'
 }

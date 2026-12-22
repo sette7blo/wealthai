@@ -102,5 +102,7 @@
 .adviser-proposal__label { margin: 0; color: var(--color-muted-strong); font-size: var(--text-caption); }
 .adviser-proposal__text { margin: 4px 0 8px; line-height: 1.45; }
 .adviser-proposal__actions { display: flex; gap: 8px; }
+.adviser-proposal__actions--after { margin-top: 8px; }
+.adviser-proposal .textarea { margin-top: 8px; width: 100%; }
 .adviser-proposal__result { margin: 6px 0 0; color: var(--color-danger); font-size: var(--text-meta); }
 .adviser-proposal__result:empty { display: none; }

@@ -34,6 +34,10 @@ export const SEARCH_WEB = tool('search_web', 'Search the web for facts the figur
 // Proposes a note for the owner's profile; saved only when they accept it.
 export const PROPOSE_NOTE = tool('propose_note', 'Propose one short note for the owner\'s profile, about the owner (a lasting preference, rule, goal or limit of their circle of competence they just stated), not about a company\'s figures. The owner sees it under your answer with Remember and Dismiss; nothing is saved unless they press Remember. At most one per answer, and never one already in their profile.', { text: { type: 'string', description: 'The note in the owner\'s terms, at most 300 characters, for example "Avoids airlines: too capital-hungry."' } }, ['text'])
 
+// Offers the owner's reason for an asset, drafted from their answers; saved
+// only when they save it, edited as they like.
+export const PROPOSE_REASON = tool('propose_reason', 'Offer the owner a draft of why they own (or would buy) something, made only of what they answered you in this conversation, when they asked for help writing it. They see it under your answer in a box they can edit, with Save and Dismiss; nothing is saved unless they press Save.', { symbol, text: { type: 'string', description: 'The reason in the first person and in their words, at most 2000 characters: a few plain sentences, with no fact, figure or argument they did not give.' } }, ['symbol', 'text'])
+
 function notFound(what) {
   return { error: `${what} is not in Wealthai` }
 }

@@ -9,6 +9,16 @@ export function createProfileRoutes(service) {
       else sendJson(res, 405, { error: 'Method not allowed' })
       return true
     }
+    const reason = /^\/api\/profile\/reasons\/(\d+)$/.exec(url.pathname)
+    if (reason) {
+      if (req.method !== 'DELETE') sendJson(res, 405, { error: 'Method not allowed' })
+      else {
+        service.dismissReason(Number(reason[1]))
+        res.writeHead(204)
+        res.end()
+      }
+      return true
+    }
     if (url.pathname !== '/api/profile') return false
     if (req.method === 'GET') {
       sendJson(res, 200, { profile: service.getProfile() })

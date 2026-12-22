@@ -2,10 +2,11 @@
 // for the next question. The answer is text, drawn with textContent only.
 import { el } from '../shared/dom.js'
 import { privacyOn } from '../shared/money.js'
-import { askAdviser, createConversation, getConversation, stopAnswer, type FullConversation, type NoteProposal, type Progress } from '../shared/adviser-api.js'
+import { askAdviser, createConversation, getConversation, stopAnswer, type FullConversation, type NoteProposal, type Progress, type ReasonDraft } from '../shared/adviser-api.js'
 import { ApiError } from '../shared/http.js'
 import { acceptProposal, dismissProposal } from '../shared/wealth-api.js'
 import { blocks, maskAmounts, readingLabel, sees, THINKING } from './persona.js'
+import { reasonCard } from './reason-card.js'
 import { adviserAvatar, questionForm, type AdviserSheet } from './sheet.js'
 
 interface Turn {
@@ -86,6 +87,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
   let live: HTMLElement | null = null
   // Proposals waiting for the owner, shown after the last answer.
   let proposals: NoteProposal[] = []
+  let reasons: ReasonDraft[] = []
   const log = el('div', { class: 'adviser-log', 'aria-live': 'polite' })
   const status = el('p', { class: 'adviser-error', role: 'alert' })
   const body = el('div', { class: 'adviser-chat' }, log, status)
@@ -103,7 +105,8 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
   }
   const settled = (id: string) => (): void => { proposals = proposals.filter((entry) => entry.id !== id) }
   const redraw = (): void => {
-    log.replaceChildren(...turns.map(turnElement), ...(live ? [live] : []), ...proposals.map((proposal) => proposalCard(proposal, settled(proposal.id))))
+    log.replaceChildren(...turns.map(turnElement), ...(live ? [live] : []), ...proposals.map((proposal) => proposalCard(proposal, settled(proposal.id))),
+      ...reasons.map((reason) => reasonCard(reason, () => { reasons = reasons.filter((entry) => entry.assetId !== reason.assetId) })))
   }
 
   // Shows the answer being written until `get` has it. One that fails puts
@@ -174,6 +177,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
         const last = conversation.messageList.at(-1)
         if (last?.role !== 'assistant' || conversation.messageList.length <= turns.length) break
         proposals = conversation.proposals
+        reasons = conversation.reasons
         return last.content
       }
       await pause(LOOK_EVERY_MS)
@@ -195,6 +199,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
           mode,
           onTool: (name) => view.label(readingLabel(name)),
           onProposal: (proposal) => { if (!proposals.some((entry) => entry.id === proposal.id)) proposals.push(proposal) },
+          onReason: (reason) => { reasons = [...reasons.filter((entry) => entry.assetId !== reason.assetId), reason] },
           onText: view.text
         })
         return message.content
@@ -211,6 +216,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
     getConversation(conversationId).then((conversation) => {
       turns.push(...conversation.messageList.map((m) => ({ role: m.role, content: m.content })))
       proposals = conversation.proposals ?? []
+      reasons = conversation.reasons ?? []
       focus = conversation.focus
       const { id, progress } = conversation
       const last = turns.at(-1)
