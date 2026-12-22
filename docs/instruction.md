@@ -781,6 +781,13 @@ API: `GET /api/adviser/conversations` (optional `?focus=asset&id=4`),
 `DELETE` all; `POST /api/adviser/conversations/:id/messages` with
 `{ content }` answers as server-sent events: `text` pieces, `tool` names while
 it reads, then `done` with the stored answer, or `error`.
+The answer goes on when the connection closes; meanwhile the list and `GET`
+by id say `answering`, and `GET` by id has `progress` (`text`, `tool`,
+`elapsedMs`), null when nothing is being written.
+`DELETE /api/adviser/conversations/:id/answer` stops it, as do deleting the
+conversation and, before anything more is sent, turning Omaha off. A second
+question meanwhile gets a 409. One a restart left unanswered is removed when
+the server starts.
 
 ## 10. Web app
 
@@ -1064,7 +1071,11 @@ that fit the page; the question box is always there.
   anywhere else, the whole portfolio.
 - The answer streams in. Until the first words, a line says what it is
   reading (your holdings, the business, your income) with the time so far.
-  Closing the sheet stops the question; a question that fails is not kept.
+  Closing the sheet or losing the connection does not stop the answer: the
+  server finishes and keeps it, and the conversation, opened again, shows the
+  text so far until it is done. A lost connection is picked up by itself.
+  Stop ends an answer; a question that fails or is stopped is not kept, and
+  goes back in the box. The list says "Answering now".
 - Earlier conversations: listed newest first with their focus and date, to
   open and carry on or delete, one or all, with a second tap to confirm.
 - An asset's page says "Talked about with Omaha N times" when it has

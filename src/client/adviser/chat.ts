@@ -2,7 +2,8 @@
 // for the next question. The answer is text, drawn with textContent only.
 import { el } from '../shared/dom.js'
 import { privacyOn } from '../shared/money.js'
-import { askAdviser, createConversation, getConversation, type AdviserMessage, type NoteProposal } from '../shared/adviser-api.js'
+import { askAdviser, createConversation, getConversation, stopAnswer, type FullConversation, type NoteProposal, type Progress } from '../shared/adviser-api.js'
+import { ApiError } from '../shared/http.js'
 import { acceptProposal, dismissProposal } from '../shared/wealth-api.js'
 import { blocks, maskAmounts, readingLabel, sees, THINKING } from './persona.js'
 import { adviserAvatar, questionForm, type AdviserSheet } from './sheet.js'
@@ -60,20 +61,29 @@ const elapsed = (ms: number): string => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-// Dots, what Omaha is reading, and the time so far.
-function waiting(): { element: HTMLElement, label: (text: string) => void, stop: () => void } {
+const pause = (ms: number): Promise<void> => new Promise((resolve) => { window.setTimeout(resolve, ms) })
+// How often an answer the page no longer streams is looked at.
+const LOOK_EVERY_MS = 2000
+
+// Dots, what Omaha is reading, the time so far, and Stop.
+function waiting(onStop: () => void, since = 0): { element: HTMLElement, label: (text: string) => void, stop: () => void } {
   const text = el('span', { text: THINKING })
-  const time = el('span', { class: 'adviser-waiting__time', 'aria-hidden': 'true', text: '0:00' })
+  const time = el('span', { class: 'adviser-waiting__time', 'aria-hidden': 'true', text: elapsed(since) })
+  const stop = el('button', { class: 'button button--small button--quiet', type: 'button', text: 'Stop', 'aria-label': 'Stop answering' })
+  stop.addEventListener('click', onStop)
   const element = el('div', { class: 'adviser-waiting', role: 'status' },
-    el('span', { class: 'adviser-dots', 'aria-hidden': 'true' }, el('span'), el('span'), el('span')), text, time)
-  const started = Date.now()
+    el('span', { class: 'adviser-dots', 'aria-hidden': 'true' }, el('span'), el('span'), el('span')), text, time, stop)
+  const started = Date.now() - since
   const timer = window.setInterval(() => { time.textContent = elapsed(Date.now() - started) }, 1000)
   return { element, label: (value) => { text.textContent = value }, stop: () => window.clearInterval(timer) }
 }
 
 export function showChat(sheet: AdviserSheet, options: { question?: string, conversationId?: number, mode?: 'thesis' }): void {
   let conversationId = options.conversationId ?? null
+  let focus = sheet.focus
   const turns: Turn[] = []
+  // The answer being written, under the turns.
+  let live: HTMLElement | null = null
   // Proposals waiting for the owner, shown after the last answer.
   let proposals: NoteProposal[] = []
   const log = el('div', { class: 'adviser-log', 'aria-live': 'polite' })
@@ -93,53 +103,106 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
   }
   const settled = (id: string) => (): void => { proposals = proposals.filter((entry) => entry.id !== id) }
   const redraw = (): void => {
-    log.replaceChildren(...turns.map(turnElement), ...proposals.map((proposal) => proposalCard(proposal, settled(proposal.id))))
+    log.replaceChildren(...turns.map(turnElement), ...(live ? [live] : []), ...proposals.map((proposal) => proposalCard(proposal, settled(proposal.id))))
   }
 
-  async function ask(question: string): Promise<void> {
+  // Shows the answer being written until `get` has it. One that fails puts
+  // the question back in the box: the server did not keep it either.
+  async function answering(question: string, get: (view: { progress: (progress: Progress) => void, text: (piece: string) => void, label: (label: string) => void }) => Promise<string>, since = 0): Promise<void> {
     send.disabled = true
     status.textContent = ''
-    turns.push({ role: 'user', content: question })
-    redraw()
-    const wait = waiting()
+    const wait = waiting(() => {
+      if (conversationId === null) return
+      wait.label('Stopping')
+      stopAnswer(conversationId).catch(() => {})
+    }, since)
     const bubble = el('div', { class: 'adviser-turn adviser-turn--assistant' }, wait.element)
-    log.append(el('div', { class: 'adviser-row' }, adviserAvatar(), bubble))
+    live = el('div', { class: 'adviser-row' }, adviserAvatar(), bubble)
+    redraw()
     toBottom()
     let text = ''
-    const first = turns.length === 1
-    // The thesis mode goes with the question that opened the chat only.
-    const mode = first && question === options.question ? options.mode : undefined
+    // The dots stay under the text until the answer is done: after its
+    // first lines Omaha may still be searching for a minute or two.
+    const draw = (next: string): void => {
+      if (next === text) return
+      const follow = nearBottom()
+      text = next
+      drawText(bubble, text)
+      bubble.append(wait.element)
+      if (follow) toBottom()
+    }
     try {
-      if (conversationId === null) conversationId = (await createConversation(sheet.focus)).id
-      const message: AdviserMessage = await askAdviser(conversationId, question, {
-        signal: sheet.signal,
-        mode,
-        // The dots stay under the text until the answer is done: after its
-        // first lines Omaha may still be searching for a minute or two.
-        onTool: (name) => { wait.label(readingLabel(name)) },
-        onProposal: (proposal) => { if (!proposals.some((entry) => entry.id === proposal.id)) proposals.push(proposal) },
-        onText: (piece) => {
-          const follow = nearBottom()
-          text += piece
-          drawText(bubble, text)
-          bubble.append(wait.element)
-          if (follow) toBottom()
-        }
+      const content = await get({
+        progress: (progress) => {
+          draw(progress.text)
+          wait.label(progress.tool ? readingLabel(progress.tool) : THINKING)
+        },
+        text: (piece) => draw(text + piece),
+        label: wait.label
       })
-      turns.push({ role: 'assistant', content: message.content })
+      turns.push({ role: 'assistant', content })
     } catch (error) {
       if (sheet.signal.aborted) return
       turns.pop()
       // The server removed a conversation whose first question failed.
-      if (first && !options.conversationId) conversationId = null
+      if (!turns.length) conversationId = null
       input.value = question
       status.textContent = error instanceof Error ? error.message : 'Omaha could not answer.'
     } finally {
       wait.stop()
+      live = null
       send.disabled = false
     }
     redraw()
     if (!status.textContent) toBottom()
+  }
+
+  // An answer the page does not stream (opened midway, or the connection was
+  // lost): looked at until the server has stored it.
+  async function follow(id: number, onProgress: (progress: Progress) => void, onLost: () => void): Promise<string> {
+    for (;;) {
+      if (sheet.signal.aborted) throw new ApiError('Closed', 499)
+      let conversation: FullConversation | null = null
+      try {
+        conversation = await getConversation(id)
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) break
+        onLost()
+      }
+      if (conversation?.progress) onProgress(conversation.progress)
+      else if (conversation) {
+        const last = conversation.messageList.at(-1)
+        if (last?.role !== 'assistant' || conversation.messageList.length <= turns.length) break
+        proposals = conversation.proposals
+        return last.content
+      }
+      await pause(LOOK_EVERY_MS)
+    }
+    throw new ApiError('Omaha did not finish this answer. Try asking again.', 502)
+  }
+
+  async function ask(question: string): Promise<void> {
+    const first = turns.length === 0
+    // The thesis mode goes with the question that opened the chat only.
+    const mode = first && question === options.question ? options.mode : undefined
+    turns.push({ role: 'user', content: question })
+    await answering(question, async (view) => {
+      const id = conversationId ?? (await createConversation(focus)).id
+      conversationId = id
+      try {
+        const message = await askAdviser(id, question, {
+          signal: sheet.signal,
+          mode,
+          onTool: (name) => view.label(readingLabel(name)),
+          onProposal: (proposal) => { if (!proposals.some((entry) => entry.id === proposal.id)) proposals.push(proposal) },
+          onText: view.text
+        })
+        return message.content
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 0) throw error
+        return follow(id, view.progress, () => view.label('Reconnecting'))
+      }
+    })
   }
 
   sheet.show({ title: 'Omaha', body, footer, redraw })
@@ -148,6 +211,16 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
     getConversation(conversationId).then((conversation) => {
       turns.push(...conversation.messageList.map((m) => ({ role: m.role, content: m.content })))
       proposals = conversation.proposals ?? []
+      focus = conversation.focus
+      const { id, progress } = conversation
+      const last = turns.at(-1)
+      if (progress && last?.role === 'user') {
+        void answering(last.content, (view) => {
+          view.progress(progress)
+          return follow(id, view.progress, () => view.label('Reconnecting'))
+        }, progress.elapsedMs)
+        return
+      }
       redraw()
       toBottom()
     }, (error) => {

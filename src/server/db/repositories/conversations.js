@@ -26,9 +26,18 @@ export function createConversationRepository(db) {
   }
 
   const removeMessage = (id) => db.prepare('DELETE FROM adviser_messages WHERE id = ?').run(id)
+  // Questions with no answer after them, and conversations left with nothing.
+  function removeUnanswered() {
+    const rows = db.prepare(`SELECT m.id, m.conversation_id FROM adviser_messages m WHERE m.role = 'user'
+      AND m.id = (SELECT MAX(id) FROM adviser_messages WHERE conversation_id = m.conversation_id)`).all()
+    for (const row of rows) {
+      removeMessage(row.id)
+      if (!messages(row.conversation_id).length) remove(row.conversation_id)
+    }
+  }
   const setTitle = (id, title) => db.prepare('UPDATE adviser_conversations SET title = ? WHERE id = ?').run(title, id)
   const remove = (id) => db.prepare('DELETE FROM adviser_conversations WHERE id = ?').run(id).changes > 0
   const removeAll = () => Number(db.prepare('DELETE FROM adviser_conversations').run().changes)
 
-  return { list, get, create, messages, addMessage, removeMessage, setTitle, remove, removeAll }
+  return { list, get, create, messages, addMessage, removeMessage, removeUnanswered, setTitle, remove, removeAll }
 }

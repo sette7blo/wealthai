@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+
+- Omaha finishes and keeps an answer when you close the page or lose the connection: open the conversation again to see it. A Stop button ends an answer, and stops what it costs; closing the page no longer does.
+
 ### Fixed
 
 - An Omaha answer that searched the web for a minute or more could be cut off on a phone or behind a proxy: the stream now sends a keep-alive every 15 seconds, and the waiting dots stay under the first lines until the answer is done.

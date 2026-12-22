@@ -5,6 +5,7 @@
 import { createConversationRepository } from '../db/repositories/conversations.js'
 import { createFindingsRepository } from '../db/repositories/findings.js'
 import { httpError } from '../shared/http.js'
+import { createAnswers } from './answers.js'
 import { ADVISER_PROMPT, focusLine, profileBlock } from './prompts.js'
 import { THESIS_PROMPT } from './thesis-prompt.js'
 import { createTools, PROPOSE_NOTE, SEARCH_WEB } from './tools.js'
@@ -29,12 +30,13 @@ export function effortFor(base, question, mode = null) {
   return mode === 'thesis' || WEIGHTY.test(question) ? HARDER[base] ?? base : base
 }
 
-function conversationOut(row) {
+function conversationOut(row, answering = false) {
   return {
     id: Number(row.id),
     title: row.title,
     focus: { kind: row.focus_kind, id: row.focus_id === null ? null : Number(row.focus_id) },
     messages: Number(row.messages),
+    answering,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   }
@@ -47,6 +49,10 @@ const messageOut = (row) => ({ id: Number(row.id), role: row.role, content: row.
 export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, proposeNote = null, webSearch = false, readers }) {
   const repository = createConversationRepository(db)
   const findings = createFindingsRepository(db)
+  const answers = createAnswers()
+  // A question the last run was still answering is not kept, like one that
+  // failed.
+  repository.removeUnanswered()
   const tools = createTools({ ...readers, findings: (assetId) => findings.list(assetId) })
   // Web search only where the provider has it (xAI's Responses API).
   const searching = Boolean(webSearch && ai?.searchWeb)
@@ -70,7 +76,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
   function list({ focusKind = null, focusId = null } = {}) {
     if (focusKind && !['portfolio', 'account', 'asset'].includes(focusKind)) throw httpError('focus must be portfolio, account or asset', 400)
     // One started but never answered is not a conversation yet.
-    return repository.list({ focusKind, focusId: focusKind === 'portfolio' ? null : focusId }).filter((row) => Number(row.messages) > 0).map(conversationOut)
+    return repository.list({ focusKind, focusId: focusKind === 'portfolio' ? null : focusId }).filter((row) => Number(row.messages) > 0).map((row) => conversationOut(row, answers.has(Number(row.id))))
   }
 
   function found(id) {
@@ -79,9 +85,11 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     return row
   }
 
-  // With the notes Omaha proposed here that wait for the owner.
+  // With the notes Omaha proposed here that wait for the owner, and the
+  // answer being written now, if any.
   const get = (id) => ({
-    ...conversationOut(found(id)),
+    ...conversationOut(found(id), answers.has(id)),
+    progress: answers.progress(id),
     messageList: repository.messages(id).map(messageOut),
     proposals: profile().proposals.filter((entry) => entry.conversationId === id)
   })
@@ -93,11 +101,20 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     return conversationOut(repository.create({ title, focusKind: resolved.kind, focusId: resolved.id }))
   }
 
+  // Deleting a conversation stops the answer being written in it.
   function remove(id) {
+    answers.stop(id)
     if (!repository.remove(id)) throw httpError('Conversation not found', 404)
   }
 
-  const removeAll = () => ({ deleted: repository.removeAll() })
+  function removeAll() {
+    answers.stopAll()
+    return { deleted: repository.removeAll() }
+  }
+
+  function stopAnswer(id) {
+    if (!answers.stop(id)) throw httpError('Nothing is being answered here', 404)
+  }
 
   // Checked before anything is stored or sent.
   function assertReady() {
@@ -155,8 +172,9 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
   // emit(event, data) sends to the owner: 'text' pieces, 'tool' names while
   // the figures are read, then 'done' with the stored answer. A failure
   // removes the question again, so asking twice does not repeat it, and a
-  // conversation whose first question fails is removed with it.
-  async function ask(conversationId, input = {}, { emit = () => {}, signal = null } = {}) {
+  // conversation whose first question fails is removed with it. It goes on
+  // when nobody listens any more; stopAnswer ends it.
+  async function ask(conversationId, input = {}, { emit = () => {} } = {}) {
     assertReady()
     const row = found(conversationId)
     const question = typeof input.content === 'string' ? input.content.trim() : ''
@@ -175,7 +193,11 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     } else if (input.mode !== undefined && input.mode !== null) throw httpError('mode must be thesis', 400)
 
     const earlier = repository.messages(conversationId).slice(-MAX_TURNS).map((m) => ({ role: m.role, content: m.content }))
+    const running = answers.start(conversationId)
+    const { signal } = running.stop
+    const first = Number(row.messages) === 0
     const questionId = repository.addMessage(conversationId, 'user', question)
+    if (first) repository.setTitle(conversationId, question.replace(/\s+/g, ' ').slice(0, TITLE))
     const system = `${ADVISER_PROMPT}\n\nToday is ${readers.today()}. Totals are in ${baseCurrency}. ${focusLine(focus)}\n\n${profileBlock(owner)}${thesis}`
     const messages = [{ role: 'system', content: system }, ...earlier, { role: 'user', content: question }]
 
@@ -185,6 +207,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     try {
       for (let round = 0; round < MAX_ROUNDS; round += 1) {
         const last = round === MAX_ROUNDS - 1
+        // Omaha turned off meanwhile: nothing more is sent.
+        if (round && !profile().adviser) throw httpError('Omaha is off; turn it on in Settings', 409)
         // Text before a tool call ("I'll look at the figures") is its own
         // paragraph, apart from what follows.
         let opened = false
@@ -198,9 +222,11 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
             const text = !opened && answer && !answer.endsWith('\n') ? `\n\n${piece}` : piece
             opened = true
             answer += text
+            running.text = answer
             emit('text', { text })
           }
         })
+        if (signal.aborted) throw httpError('The question was stopped', 499)
         if (!reply.toolCalls.length) break
         messages.push({
           role: 'assistant',
@@ -209,7 +235,10 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
         })
         // The calls of one round run together: web searches take seconds
         // each, so asked at once they wait for each other only once.
-        for (const call of reply.toolCalls) emit('tool', { name: call.name })
+        for (const call of reply.toolCalls) {
+          running.tool = call.name
+          emit('tool', { name: call.name })
+        }
         const contents = await Promise.all(reply.toolCalls.map((call) => call.name === PROPOSE_NOTE.function.name ? propose(call.arguments, conversationId, emit)
           : call.name === SEARCH_WEB.function.name ? search(call.arguments, conversationId, searches, signal)
             : tools.run(call.name, call.arguments, { amounts })))
@@ -217,19 +246,20 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
       }
       answer = answer.trim()
       if (!answer) throw httpError('Omaha gave no answer; try asking again', 502)
+      const id = repository.addMessage(conversationId, 'assistant', answer)
+      const message = messageOut(repository.messages(conversationId).find((m) => Number(m.id) === id))
+      answers.finish(conversationId)
+      emit('done', { message })
+      return message
     } catch (error) {
       repository.removeMessage(questionId)
       // A first question that fails leaves nothing behind.
-      if (Number(row.messages) === 0) repository.remove(conversationId)
+      if (first) repository.remove(conversationId)
       throw error
+    } finally {
+      answers.finish(conversationId)
     }
-
-    if (Number(row.messages) === 0) repository.setTitle(conversationId, question.replace(/\s+/g, ' ').slice(0, TITLE))
-    const id = repository.addMessage(conversationId, 'assistant', answer)
-    const message = repository.messages(conversationId).find((m) => Number(m.id) === id)
-    emit('done', { message: messageOut(message) })
-    return messageOut(message)
   }
 
-  return { list, get, create, remove, removeAll, ask, listFindings, removeFinding, webSearch: searching }
+  return { list, get, create, remove, removeAll, ask, stopAnswer, listFindings, removeFinding, webSearch: searching }
 }
