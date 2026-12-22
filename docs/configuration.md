@@ -34,7 +34,7 @@ file). Everything has a default; an empty `.env` works.
 | `AI_API_KEY` | empty | Secret, sent as a Bearer token to `AI_BASE_URL` only. |
 | `AI_TEXT_MODEL` | empty | The chat model, for example `grok-4.7`. |
 | `AI_REASONING_EFFORT` | empty | `low`, `medium` or `high` for a reasoning model; empty for the provider's default. |
-| `AI_WEB_SEARCH` | `true` for xAI, else `false` | Lets Omaha search the web through xAI's Responses API (`/v1/responses`, tool `web_search`; xAI charges per search). Only the search query is sent. Set `false` to turn it off. |
+| `AI_WEB_SEARCH` | `true` for xAI, else `false` | Lets Omaha search the web through xAI's Responses API (`/v1/responses`, tool `web_search`; xAI charges per search and for the pages it reads, so a search takes two steps at most, at low effort when `AI_REASONING_EFFORT` is set). Only the search query is sent. Set `false` to turn it off. |
 
 Omaha is available when `AI_ENABLED=true` and a key and model are set; it
 is then turned on, and told whether it may see amounts, in Settings. Off,

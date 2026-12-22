@@ -709,7 +709,8 @@ profile, which the owner keeps or dismisses.
   business answer's `webFindings`, or the `findings` tool, each with its age
   in days), then calls `search_web` (a query and the company's symbol; at
   most three an answer) when nothing is there or it is too old for the
-  question. Wealthai asks xAI's Responses API with its `web_search` tool for
+  question. Wealthai asks xAI's Responses API with its `web_search` tool, in
+  two steps at most and at low effort (each step bills the pages read), for
   at most five findings, each a fact, its source and the date the source
   gives, and keeps only those whose link the search returned; a date after
   today is dropped. Findings about a company are kept (30 at most, one per

@@ -402,6 +402,8 @@ test('Omaha searches the web, keeps what it found about a company, and the owner
     // Only the query goes out: no profile, no amounts, nothing of the portfolio.
     const sent = JSON.stringify(searches[0])
     assert.equal(searches[0].tools[0].type, 'web_search')
+    // Each search reads only so much; without a configured effort none is sent.
+    assert.ok(searches.every((search) => search.max_turns === 2 && search.reasoning === undefined))
     assert.match(sent, /VWCE fee change/)
     for (const secret of ['SECRET-RULE', ...SECRET]) assert.ok(!sent.includes(secret), secret)
     // Three searches an answer: the fourth is refused to the model.
@@ -415,6 +417,21 @@ test('Omaha searches the web, keeps what it found about a company, and the owner
     assert.equal(res.status, 204)
     assert.deepEqual((await ok('GET', `/api/adviser/findings?assetId=${vwce.id}`)).findings, [])
     assert.equal((await fetch(`${base}/api/adviser/findings/${findings[0].id}`, { method: 'DELETE' })).status, 404)
+  })
+})
+
+test('a search thinks lightly whatever the effort of the answer', async () => {
+  const searches = []
+  const aiFetch = async (url, init) => {
+    if (!url.endsWith('/responses')) return stream([searches.length ? { content: 'Nothing new.' } : call(0, 'search_web', { query: 'news' })])
+    searches.push(JSON.parse(init.body))
+    return responsesAnswer([], [])
+  }
+  return withApp({ providers: providers(), env: { ...AI, AI_REASONING_EFFORT: 'medium' }, aiFetch }, async ({ ok, base }) => {
+    await ok('PATCH', '/api/profile', { adviser: true })
+    const { conversation } = await ok('POST', '/api/adviser/conversations', {})
+    assert.equal((await ask(base, conversation.id, 'Any news?')).status, 200)
+    assert.deepEqual(searches.map((search) => [search.max_turns, search.reasoning]), [[2, { effort: 'low' }]])
   })
 })
 

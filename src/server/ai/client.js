@@ -4,6 +4,9 @@
 
 export const TIMEOUT_MS = 300 * 1000
 const MAX_DETAIL = 200
+// Steps in one web search: look, then open what looks best. Each step bills
+// every page read so far again; at the limit xAI answers with what it has.
+const SEARCH_TURNS = 2
 
 function httpError(message, statusCode) {
   return Object.assign(new Error(message), { statusCode })
@@ -110,14 +113,14 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
   // nowhere else): the model searches, reads and answers with text. The
   // result is that text and every URL the searches returned, to check the
   // answer's sources against.
-  async function searchWeb({ model, instructions, query, signal = null }) {
+  async function searchWeb({ model, instructions, query, reasoningEffort = null, signal = null }) {
     const timeout = AbortSignal.timeout(timeoutMs)
     let response
     try {
       response = await fetch(`${base}/responses`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
-        body: JSON.stringify({ model, input: [{ role: 'system', content: instructions }, { role: 'user', content: query }], tools: [{ type: 'web_search' }], include: ['no_inline_citations'] }),
+        body: JSON.stringify({ model, input: [{ role: 'system', content: instructions }, { role: 'user', content: query }], tools: [{ type: 'web_search' }], include: ['no_inline_citations'], max_turns: SEARCH_TURNS, ...(reasoningEffort ? { reasoning: { effort: reasoningEffort } } : {}) }),
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout
       })
     } catch (error) {
