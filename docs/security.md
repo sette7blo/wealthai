@@ -125,6 +125,10 @@ Not trusted:
 - Conversations are kept in the database and in backups until deleted. A
   `read` key may list and read them but not ask or delete (it would spend the
   owner's credit).
+- The yearly letter (instruction.md 9.19) is one request, only when the owner
+  asks for it: the year's facts, built on the same allow-lists as the tools'
+  answers, the owner's profile, their note on the year and the letter before
+  it. With "Ratios only" a letter written with amounts is not sent back.
 - Fact sheets (instruction.md 9.13): only the document's text, the fund's
   name and its symbol are sent; never amounts, units or holdings. A linked
   fact sheet is fetched by the server from http(s) only, never with a user

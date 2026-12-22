@@ -7,12 +7,14 @@ import { el } from '../shared/dom.js'
 import { entryChecksNote } from '../shared/entry-checks.js'
 import { infoButton, pct, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
+import { listLetters } from '../shared/letters-api.js'
 import { money, percent, shortDate, tone } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
 import { getProfile, getSummary, getYears, listAccounts, type Account, type Summary, type Years } from '../shared/wealth-api.js'
 import { businessesPanel } from './businesses.js'
 import { incomePanel } from './income.js'
+import { letterPanel } from './letter.js'
 import { returnPanel } from './return-panel.js'
 import { ownedPanel } from './owned.js'
 import { valuePanel } from './value-chart.js'
@@ -77,7 +79,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
   let account: number | null = scopedAccount(context)
 
   const load = (): void => {
-    Promise.all([getSummary(account), listAccounts(), getProfile(), getYears(account).catch(() => null)]).then(([data, accounts, profile, yearData]) => {
+    Promise.all([getSummary(account), listAccounts(), getProfile(), getYears(account).catch(() => null), listLetters().catch(() => null)]).then(([data, accounts, profile, yearData, letters]) => {
       const filter = accountSelector(accounts, account, (id) => {
         account = id
         context.navigate(id ? `/?account=${id}` : '/', { replace: true })
@@ -98,6 +100,8 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
         warningsNote(data.warnings) ?? '',
         entryChecksNote(account),
         hero(data, yearData, account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? 'Account value', longView),
+        // The letter is on the whole portfolio.
+        account === null ? letterPanel(letters) : '',
         // The long view: the record first, then the businesses, then results.
         ...(longView
           ? [years, value, businessesPanel(account), incomePanel({ account }), returnPanel(data)]

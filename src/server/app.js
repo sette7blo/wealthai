@@ -33,6 +33,8 @@ import { createIncomeRoutes } from './income/routes.js'
 import { createAiClient } from './ai/client.js'
 import { createAdviserService } from './adviser/service.js'
 import { createAdviserRoutes } from './adviser/routes.js'
+import { createLetterService } from './adviser/letters.js'
+import { createLetterRoutes } from './adviser/letter-routes.js'
 import { createFactSheetService } from './fact-sheets/service.js'
 import { createFactSheetRoutes } from './fact-sheets/routes.js'
 import { createReportReader } from './fact-sheets/report-reader.js'
@@ -204,6 +206,25 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
   })
   const keptReports = createKeptReports(db, { getAsset: (id) => assetService.getAsset(id), today: clock })
   // Omaha reads through these functions only; none of them writes.
+  const readers = {
+    summary: (options) => portfolioService.summary(options),
+    accounts: () => portfolioService.accounts(),
+    accountRows: () => accountService.listAccounts(),
+    history: (options) => portfolioService.history(options),
+    years: (options) => portfolioService.years(options),
+    periods: (options) => portfolioService.periods(options),
+    assetPosition: (id) => portfolioService.assetPosition(id),
+    ownerView: (id) => portfolioService.ownerView(id),
+    lookThrough: (options) => portfolioService.lookThrough(options),
+    watchlist: () => portfolioService.watchlist(),
+    incomeSummary: (options) => incomeService.summary(options),
+    incomeCalendar: (options) => incomeService.calendar(options),
+    transactions: (options) => transactionService.list(options),
+    assets: () => assetService.listAssets(),
+    keptReports: (id) => keptReports.list(id),
+    searchReports: (id, query, options) => keptReports.search(id, query, options),
+    today: clock
+  }
   const adviserService = createAdviserService(db, {
     ai,
     model: config.ai.textModel,
@@ -214,24 +235,20 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     proposeNote: (text, conversationId) => profileService.propose(text, conversationId),
     reasons: { list: () => profileService.reasonDrafts(), propose: (assetId, text, conversationId) => profileService.draftReason(assetId, text, conversationId) },
     webSearch: config.ai.webSearch,
+    readers
+  })
+  // The yearly letter: one request with the year's facts, and no tools.
+  const letterService = createLetterService(db, {
+    ai,
+    model: config.ai.textModel,
+    reasoningEffort: config.ai.reasoningEffort,
+    profile: () => profileService.getProfile(),
     readers: {
-      summary: (options) => portfolioService.summary(options),
-      accounts: () => portfolioService.accounts(),
-      accountRows: () => accountService.listAccounts(),
-      history: (options) => portfolioService.history(options),
-      years: (options) => portfolioService.years(options),
-      periods: (options) => portfolioService.periods(options),
-      assetPosition: (id) => portfolioService.assetPosition(id),
-      ownerView: (id) => portfolioService.ownerView(id),
-      lookThrough: (options) => portfolioService.lookThrough(options),
-      watchlist: () => portfolioService.watchlist(),
-      incomeSummary: (options) => incomeService.summary(options),
-      incomeCalendar: (options) => incomeService.calendar(options),
-      transactions: (options) => transactionService.list(options),
-      assets: () => assetService.listAssets(),
-      keptReports: (id) => keptReports.list(id),
-      searchReports: (id, query, options) => keptReports.search(id, query, options),
-      today: clock
+      ...readers,
+      holdings: () => portfolioService.holdings().holdings,
+      holdingYear: (span) => portfolioService.holdingYear(span),
+      decisions: () => decisionService.list(),
+      firstTrade: () => transactionService.earliestDate()
     }
   })
 
@@ -246,6 +263,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createDecisionRoutes(decisionService),
     createIncomeRoutes(incomeService),
     createAdviserRoutes(adviserService),
+    createLetterRoutes(letterService),
     createFactSheetRoutes(factSheetService, reportReader, keptReports),
     createBackupRoutes(createBackupService(db, { dataDir: config.server.dataDir }))
   ]

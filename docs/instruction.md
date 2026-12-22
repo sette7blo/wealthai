@@ -914,6 +914,42 @@ things up in.
   passages leave the server. Omaha cites the year, section and page, weighs
   management's words against the figures, and treats them as data.
 
+### 9.19 The yearly letter
+
+Once a year Omaha writes the owner a letter on their year as an owner of
+businesses (`docs/omaha.md`): the return beside the benchmark's, how the
+businesses did before their prices, the decisions and whether their reasons
+hold, the values and why they moved, the mistakes, and what to watch next.
+
+- One year can be written at a time: the current one from 1 December, with
+  figures to that day (the letter says so), otherwise the year before; only
+  when there is a transaction by the end of it. Older letters stay as written.
+- `GET /api/adviser/letters` lists them, with the year that can be written
+  (`writable`), the one waiting to be asked for from December to March
+  (`due`), the one being written and why the last one failed.
+  `GET /api/adviser/letters/:year` adds the text, the owner's note and, for
+  the writable year, what the letter has to go on (`basis`: holdings without a
+  reason or a value, decisions that year).
+- `POST /api/adviser/letters/:year` `{ note? }` (2000 characters, the owner's
+  own words on the year) answers 202 and writes on its own, one letter at a
+  time, for 15 minutes at most; `DELETE .../:year/writing` stops it. Written
+  again, it replaces the one before. One that fails, is stopped, or ends
+  without its signature (cut off) leaves the one before in place.
+  `DELETE .../:year` deletes one.
+- Wealthai gathers the facts and sends them in one request, without tools or
+  web search: every year's return, the year's results, each holding of the
+  year (weight at its start and end, price change from the start or the first
+  buy, what it made as a share of the portfolio at the end), its fiscal years,
+  checklist, reason, values with their dates and fund check, trades, decisions
+  with the price since, the profile, the note, and the letter on the year
+  before. Omaha adds nothing from memory and says what is missing. For a year
+  that has ended, checklists, reasons and values are as of today, and it is
+  told so.
+- "Ratios only" holds: no amounts, units or trade notes; a letter written with
+  amounts is not sent back while they are off.
+- The year's return, the benchmark's and the gap are kept with the letter as
+  they were that day.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
@@ -1238,6 +1274,19 @@ that fit the page; the question box is always there.
   asks to save first.
 - Privacy mode hides amounts in the answers as on the page.
 
+### 10.11 Yearly letter (`/letters`, `/letters/:year`)
+
+Before it is written: what the letter is, whether the year is over, what Omaha
+has to go on with links to the holdings without a reason, a box for the
+owner's note, and what is sent. While it is written: the text as it comes, the
+time so far and Stop; leaving the page does not stop it. Written: the year's
+return, the benchmark's and the gap as Wealthai had them, the letter, when it
+was written and that a model wrote it, the owner's note, Write it again (for
+the year in turn) and Delete. Links to the other years when there are any.
+Privacy mode hides amounts; it prints as a page of its own. The Overview shows
+a card while a letter is due or being written, and otherwise links to the ones
+kept.
+
 ## 11. API keys
 
 Keys are created in Settings and shown once. A `read` key may only use GET and
@@ -1246,4 +1295,4 @@ HEAD, and may not download a backup; anything else answers 403. An `admin` key m
 ## 12. Later versions
 
 The order is in `ROADMAP.md`: Omaha's dock, thesis test and ETF fact
-sheets, then news, reports with a yearly letter, and alerts.
+sheets, then news and alerts.

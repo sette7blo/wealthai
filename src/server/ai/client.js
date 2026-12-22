@@ -52,8 +52,9 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
 
   // One streamed answer. onText gets each piece of text as it arrives; the
   // result is the whole text and the tool calls the model asked for.
-  async function streamChat({ model, messages, tools = [], toolChoice = null, reasoningEffort = null, onText = () => {}, signal = null }) {
-    const timeout = AbortSignal.timeout(timeoutMs)
+  // patience: how long this one may take, when longer than usual.
+  async function streamChat({ model, messages, tools = [], toolChoice = null, reasoningEffort = null, onText = () => {}, signal = null, patience = timeoutMs }) {
+    const timeout = AbortSignal.timeout(patience)
     let response
     try {
       response = await fetch(`${base}/chat/completions`, {

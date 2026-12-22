@@ -177,3 +177,10 @@
 .share-sheet .check[hidden] { display: none; }
 
 .income-table .income-group th, .income-table .income-group td { font-weight: var(--weight-bold); }
+
+/* Omaha's yearly letter: due, being written, or kept. */
+.overview-letter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.overview-letter > div { flex: 1 1 280px; }
+.overview-letter p { margin: 4px 0 0; color: var(--color-muted-strong); line-height: 1.45; }
+.overview-letters { margin: 0; color: var(--color-muted-strong); }
+.overview-letters a { color: var(--color-text); font-weight: var(--weight-medium); text-decoration: underline; text-underline-offset: 3px; }
