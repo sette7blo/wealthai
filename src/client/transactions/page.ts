@@ -3,6 +3,7 @@
 import type { PageContext } from '../app/pages.js'
 import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { el } from '../shared/dom.js'
+import { entryChecksNote } from '../shared/entry-checks.js'
 import { ApiError } from '../shared/http.js'
 import { iconButton, pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
@@ -42,6 +43,13 @@ export function renderActivity(main: HTMLElement, context: PageContext): void {
         history.replaceState(null, '', '/transactions')
         open()
       }
+      // ?edit=<id> (from the entries to check) opens that one once.
+      const editing = transactions.find((t) => String(t.id) === context.query.get('edit'))
+      if (editing) {
+        context.query.delete('edit')
+        history.replaceState(null, '', '/transactions')
+        open(editing)
+      }
       const types = GROUPS.find(([key]) => key === group)?.[2] ?? []
       const shown = transactions.filter((t) => !types.length || types.includes(t.type))
       const filters = el('div', { class: 'activity-filters' },
@@ -58,7 +66,7 @@ export function renderActivity(main: HTMLElement, context: PageContext): void {
           secondary: accounts.length ? { label: 'Import a CSV', href: '/transactions/import' } : undefined }))
         return
       }
-      body.replaceChildren(filters,
+      body.replaceChildren(filters, entryChecksNote(account),
         shown.length ? transactionList(shown, lookup, (t) => open(t), { showAccount: accounts.length > 1 }) : el('p', { class: 'muted', text: 'Nothing of this kind.' }))
     }, (error) => body.replaceChildren(pageError(error instanceof ApiError ? error.message : 'Activity could not be loaded.', load)))
   }

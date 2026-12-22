@@ -3,6 +3,7 @@
 import { normaliseSector } from '../shared/sectors.js'
 import { FIGURE_MIGRATIONS } from './figure-migrations.js'
 import { FUND_MIGRATIONS } from './fund-migrations.js'
+import { LEDGER_MIGRATIONS } from './ledger-migrations.js'
 export const MIGRATIONS = [
   {
     version: 1,
@@ -345,7 +346,8 @@ export const MIGRATIONS = [
         CREATE INDEX adviser_findings_asset ON adviser_findings (asset_id, checked);
       `)
     }
-  }
+  },
+  ...LEDGER_MIGRATIONS
 ]
 
 function ensureMigrationTable(db) {

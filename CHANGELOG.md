@@ -13,14 +13,17 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- The watchlist shows how many of each stage's tests pass ("2/4") and marks a stage with an X as soon as one fails, as its page does. A mix of passed and failed tests used to show a dash, like an unknown. On a phone the table now fits the screen: it shows the tests, or the earnings yield when sorted by it.
 - Omaha finishes and keeps an answer when you close the page or lose the connection: open the conversation again to see it. A Stop button ends an answer, and stops what it costs; closing the page no longer does.
 
 ### Fixed
 
+- On a phone, the business section of a stock with a year read from its report no longer runs past its card.
 - An Omaha answer that searched the web for a minute or more could be cut off on a phone or behind a proxy: the stream now sends a keep-alive every 15 seconds, and the waiting dots stay under the first lines until the answer is done.
 
 ### Added
 
+- The Overview and Activity point out entries that make your returns wrong: a trade recorded far from the market price of its day, and cash that was below zero for a while because a deposit is dated too late. Fix it, or press "It is right". The database gains a column (migration 25).
 - Omaha checks facts on the web (xAI's web search) instead of relying on what it remembers: recent results, news, financing, management. What it finds about a company is kept with the source, the date the source gives and the day it checked, listed on the stock's page where you can delete it, and used again in later conversations with its age. Only the search query is sent. xAI charges per search; `AI_WEB_SEARCH=false` turns it off.
 
 ## [v0.9.0] - 2026-12-20

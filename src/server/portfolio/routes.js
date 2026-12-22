@@ -27,6 +27,7 @@ export function createPortfolioRoutes(service) {
     else if (url.pathname === '/api/portfolio/look-through') sendJson(res, 200, service.lookThrough({ accountId: accountFilter(url) }))
     else if (OWNER.test(url.pathname)) sendJson(res, 200, service.ownerView(Number(OWNER.exec(url.pathname)[1])))
     else if (url.pathname === '/api/portfolio/years') sendJson(res, 200, service.years({ accountId: accountFilter(url) }))
+    else if (url.pathname === '/api/portfolio/entry-checks') sendJson(res, 200, service.entryChecks({ accountId: accountFilter(url) }))
     else if (url.pathname === '/api/portfolio/accounts') sendJson(res, 200, service.accounts())
     else {
       const match = ASSET.exec(url.pathname)

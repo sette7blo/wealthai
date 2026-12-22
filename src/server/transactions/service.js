@@ -61,6 +61,13 @@ export function createTransactionService(db, { getAccountRow, getAssetRow, findA
     return saved
   }
 
+  // The owner says a price far from the market's is right; changing the
+  // trade's date, price, type or asset asks again.
+  function confirmPrice(id) {
+    get(id)
+    repository.confirmPrice(id)
+  }
+
   function remove(id) {
     const current = get(id)
     checkPosition(current.accountId, current.assetId, { removeId: id })
@@ -84,7 +91,7 @@ export function createTransactionService(db, { getAccountRow, getAssetRow, findA
   }
 
   return {
-    list, get, create, update, remove, importPreview, importCommit,
+    list, get, create, update, confirmPrice, remove, importPreview, importCommit,
     rows: () => repository.list(),
     firstDates: repository.firstDates,
     earliestDate: repository.earliestDate,

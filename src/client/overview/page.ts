@@ -4,6 +4,7 @@ import type { PageContext } from '../app/pages.js'
 import { accountSelector, scopedAccount } from '../shared/account-scope.js'
 import { benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
+import { entryChecksNote } from '../shared/entry-checks.js'
 import { infoButton, pct, warningsNote } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
 import { money, percent, shortDate, tone } from '../shared/money.js'
@@ -95,6 +96,7 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
       body.replaceChildren(
         filter,
         warningsNote(data.warnings) ?? '',
+        entryChecksNote(account),
         hero(data, yearData, account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? 'Account value', longView),
         // The long view: the record first, then the businesses, then results.
         ...(longView

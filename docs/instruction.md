@@ -789,6 +789,29 @@ conversation and, before anything more is sent, turning Omaha off. A second
 question meanwhile gets a 409. One a restart left unanswered is removed when
 the server starts.
 
+### 9.15 Entries to check
+
+Some entries are allowed but make the returns (9.5, 9.9) wrong. They are
+pointed out, never changed or refused:
+
+- A buy or sale more than 20% below the lowest close, or 25% above the
+  highest, of the 7 days before and after it (a thinly traded listing moves a
+  lot from day to day), closes scaled for the splits recorded since. The usual
+  cause is a wrong date: an old cost on a late date counts as a gain of one
+  day. Without a close around that day nothing is said.
+- Tracked cash (9.7) below zero for more than 7 days, now over: usually a
+  deposit dated after what it paid for. Less than 1% of the account's
+  deposits in that currency is rounding. Cash below zero today is the
+  summary's own warning.
+
+`GET /api/portfolio/entry-checks` (optional `?account=`) answers `{ trades:
+[{ transactionId, assetId, symbol, type, date, quantity, price, currency, low,
+high }], cash: [{ accountId, account, currency, from, to }] }`. The Overview
+and Activity show them above the figures, each with a link to it.
+`POST /api/transactions/:id/confirm-price` ("It is right") leaves a trade out
+until its date, price, type or asset changes. The history's `warnings`, which
+Omaha reads, say the same for its range, without amounts.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
@@ -1045,15 +1068,17 @@ noSource }] }`.
 ### 10.9 Watchlist (`/watchlist`)
 
 The watchlist (9.11): each asset with its price, its checklist (Tests: "Business" and
-"Price", each with one box summing up its tests: a green check when every
-test passes, a red X when every test fails, a grey dash when some pass and
-some do not or are unknown; a test not judged for a bank or insurer left
-out; hover a box for each test, its result and its figure) and the earnings
+"Price", each with how many of its tests pass out of those judged ("2/4") and
+a box with the stage's result as on the asset's page: a green check when every
+test passes, a red X as soon as one fails, a grey dash when none fails but one
+is unknown; a test not judged for a bank or insurer left out; hover a box for
+each test, its result and its figure) and the earnings
 yield with P/E on wide screens ("Loss" for a loss-maker), and, on wide screens, return on equity,
 dividend yield and next results date. Your value is optional: when set, the
 price has under it how far it is below or above (your value on hover), below
 in bold and above quiet, with no green or red (they mean gain and loss).
-A switch sorts by Checklist (the default), Earnings yield or, with a value
+On a phone the table shows the tests, or the earnings yield when sorted by it,
+so it fits without scrolling sideways. A switch sorts by Checklist (the default), Earnings yield or, with a value
 on any row, Your value: the deepest discount first, then above, then without
 a value. No
 day change: a watched price's daily move is noise. Add opens the asset

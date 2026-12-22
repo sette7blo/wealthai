@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { byMargin, byYield, stageMark } from '../../src/client/holdings/watchlist.js'
+import { byMargin, byYield, stageCount } from '../../src/client/holdings/watchlist.js'
 import { checkFigure } from '../../src/client/shared/check-box.js'
 import type { CheckTest, WatchRow } from '../../src/client/shared/owner-api.js'
 
@@ -17,17 +17,11 @@ test('by earnings yield: most first, a loss after every profit, then none in the
   assert.deepEqual(byYield(rows).map((entry) => entry.asset.symbol), ['BCE', 'TM', 'TRZ', 'VFV', 'XMR'])
 })
 
-test('a stage sums up as a check when every test passes, an X when every test fails, else a dash', () => {
+test('a stage counts the tests that pass out of those judged', () => {
   const tests = (...passed: Array<boolean | null>): CheckTest[] => passed.map((value) => ({ key: 'debt', passed: value }))
-  assert.equal(stageMark(tests(true, true, true)), true)
-  assert.equal(stageMark(tests(false, false)), false)
-  assert.equal(stageMark(tests(true, false)), null)
-  assert.equal(stageMark(tests(false, null)), null)
-  // A test not judged for a bank or insurer is left out.
-  assert.equal(stageMark([...tests(true, true), { key: 'debt', passed: null, reason: 'financial' }]), true)
-  assert.equal(stageMark([{ key: 'debt', passed: null, reason: 'financial' }]), null)
-  // So is return on equity over equity below zero.
-  assert.equal(stageMark([...tests(true, true), { key: 'returnOnEquity', passed: null, owing: true, reason: 'equity' }]), true)
+  assert.deepEqual(stageCount(tests(true, false, null, true)), { passed: 2, judged: 4 })
+  // A test not judged for a bank or insurer, or over equity below zero, is in neither number.
+  assert.deepEqual(stageCount([...tests(true, true), { key: 'debt', passed: null, reason: 'financial' }, { key: 'returnOnEquity', passed: null, owing: true, reason: 'equity' }]), { passed: 2, judged: 2 })
 })
 
 test('equity below zero reads as not meaningful, and debt shows the cover it was judged on', () => {
