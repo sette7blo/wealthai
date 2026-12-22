@@ -6,13 +6,13 @@ import { el } from '../shared/dom.js'
 import { amount, pct } from '../shared/figures.js'
 import { factList } from './fact-list.js'
 import { money, percent, shortDate } from '../shared/money.js'
-import { CHECK_LABELS, FIGURE_SOURCES, STAGE_NAMES, funnelText, getOwnerView, type BusinessYear, type CheckTest, type FigureSource, type MarginRange, type OwnerView, type RetainedEarnings } from '../shared/owner-api.js'
+import { FIGURE_SOURCES, funnelText, getOwnerView, type BusinessYear, type FigureSource, type MarginRange, type OwnerView, type RetainedEarnings } from '../shared/owner-api.js'
 import { openAdviser, REASON_EVENT } from '../shared/adviser-api.js'
 import { getAsset, updateAsset, type Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
 import { iconButton } from '../shared/page-chrome.js'
 import { openSheet } from '../shared/sheet.js'
-import { checkBox, checkFigure } from '../shared/check-box.js'
+import { checkGroups } from './check-groups.js'
 import { reportReader, reportYearsNote } from './report-year.js'
 import { findingsBlock } from './findings.js'
 
@@ -115,23 +115,15 @@ function fetchedYears(count: number, source: FigureSource, currency: string): st
   return `From ${FIGURE_SOURCES[source]}: ${count === 1 ? 'the last fiscal year' : `the last ${count} fiscal years`}, in ${currency}.`
 }
 
-const STAGE_RESULT = (passed: boolean | null): string => (passed === true ? 'passes' : passed === false ? 'does not pass' : 'unknown')
-
 // The guide's funnel on the business: its two stages in order, the business
 // then its price, each test marked like a school test (a green check, an X,
 // or a dash when unknown) with the figure it used.
 function checklistBlock(view: OwnerView): HTMLElement | string {
   const list = view.checklist
   if (!list) return ''
-  const row = (test: CheckTest): HTMLElement => el('li', { class: `check-row check-row--${test.passed === true ? 'pass' : test.passed === false ? 'fail' : 'unknown'}` },
-    checkBox(test.passed),
-    el('span', { class: 'check-test', text: CHECK_LABELS[test.key] }),
-    el('span', { class: 'check-figure', text: checkFigure(test) }))
   return el('div', { class: 'owner-checklist' },
     el('h3', { class: 'owner-label', text: `Checklist: ${funnelText(list)}` }),
-    ...list.stages.map((stage) => el('div', { class: 'check-group' },
-      el('h4', { class: 'check-group-name', text: `${STAGE_NAMES[stage.key]}: ${STAGE_RESULT(stage.passed)}` }),
-      el('ul', {}, ...stage.tests.map(row)))),
+    ...checkGroups(list),
     el('p', { class: 'field-hint', text: `A stage passes only when every test in it passes, as your guide's funnel does. ${view.bondYield ? `Against the 10-year Treasury yield of ${percent(view.bondYield.value)} on ${shortDate(view.bondYield.date)}. ` : ''}The yearly tests use the fiscal years below, without one-time items. No test can tell whether an advantage will last: that is for why you own it.` }))
 }
 
@@ -228,7 +220,7 @@ function thesisBlock(asset: Asset, edit: (focus: Focus) => void, adviser: boolea
 // The business is left out for funds and coins, which have none.
 // adviser: Omaha is set up and on, so the thesis can be tested.
 // held: units are held; otherwise the asset is a candidate (watched or sold).
-export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean, held?: boolean } = {}): { reasons: HTMLElement, business: HTMLElement | '' } {
+export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean, held?: boolean } = {}): { reasons: HTMLElement, business: HTMLElement | '', editValue: () => void } {
   const held = options.held !== false
   const notes = el('div', { class: 'owner-notes' })
   const reasons = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: held ? 'Why you own it' : 'Why you would buy it' })), notes)
@@ -259,5 +251,5 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
       findingsBlock(asset.id),
       options.adviser ? reportReader(asset.id, reload) : '')
   }, (error) => notes.replaceChildren(el('p', { class: 'field-error', text: errorText(error) })))
-  return { reasons, business }
+  return { reasons, business, editValue: () => edit('value') }
 }

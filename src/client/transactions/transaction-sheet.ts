@@ -4,6 +4,7 @@
 // tax withheld, and the other way round.
 import { openAssetPicker } from '../assets/asset-picker.js'
 import { errorText, field, select } from '../assets/asset-sheets.js'
+import { decisionsFor, listDecisions, type Decision } from '../shared/decisions-api.js'
 import { currencySelect } from '../shared/currency-select.js'
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
@@ -23,7 +24,7 @@ export interface SheetOptions {
   marketData: boolean
   transaction?: Transaction
   // A suggested dividend fills the rest too.
-  preset?: { accountId?: number, assetId?: number, type?: TransactionType, date?: string, amount?: number, fee?: number, currency?: string }
+  preset?: { accountId?: number, assetId?: number, type?: TransactionType, date?: string, amount?: number, fee?: number, currency?: string, quantity?: number, decisionId?: number }
   onSaved: () => void
 }
 
@@ -37,7 +38,7 @@ export function openTransactionSheet(options: SheetOptions): void {
   const type = select(Object.entries(TYPE_LABELS) as Array<[string, string]>, existing?.type ?? options.preset?.type ?? 'buy')
   const account = select(open.map((entry) => [String(entry.id), entry.name]), String(existing?.accountId ?? options.preset?.accountId ?? open[0]?.id ?? ''))
   const date = el('input', { class: 'input', type: 'date', required: true, max: today, value: existing?.date ?? options.preset?.date ?? today })
-  const quantityInput = number({ value: existing && existing.type !== 'split' ? existing.quantity : '' })
+  const quantityInput = number({ value: existing && existing.type !== 'split' ? existing.quantity : options.preset?.quantity ?? '' })
   const ratio = number({ value: existing?.type === 'split' ? existing.quantity : '', placeholder: '2 for a two-for-one split' })
   const price = number({ value: existing?.price || '' })
   const fee = number({ value: existing?.fee || options.preset?.fee || '', placeholder: '0' })
@@ -51,6 +52,12 @@ export function openTransactionSheet(options: SheetOptions): void {
   const thesis = el('div', { class: 'tx-sheet-thesis', hidden: true })
   const pastTrades = new Map<number, Transaction[]>()
   const message = el('p', { class: 'field-error', role: 'alert' })
+  // A buy can name the decision it came from; the page's own is chosen, and
+  // for a new buy the newest without one yet.
+  const decision = el('select', { class: 'select' })
+  const decisions = new Map<number, Decision[]>()
+  let chosen: string | null = existing ? String(existing.decisionId ?? '') : options.preset?.decisionId ? String(options.preset.decisionId) : null
+  decision.addEventListener('change', () => { chosen = decision.value })
 
   let asset: Asset | null = existing?.assetId ? options.assets.get(existing.assetId) ?? null : options.preset?.assetId ? options.assets.get(options.preset.assetId) ?? null : null
   const assetButton = el('button', { type: 'button', class: 'input tx-asset-button' })
@@ -74,7 +81,8 @@ export function openTransactionSheet(options: SheetOptions): void {
     amount: field('Amount', amount),
     received: field('Received', received, 'What landed in your account. The tax withheld is the difference.'),
     withheld: field('Tax withheld', fee),
-    currency: field('Currency', currency)
+    currency: field('Currency', currency),
+    decision: field('From your decision', decision, undefined, true)
   }
 
   function drawSale(t: TransactionType): void {
@@ -96,6 +104,25 @@ export function openTransactionSheet(options: SheetOptions): void {
     thesis.hidden = !selling || !lines.length
   }
 
+  function drawDecisions(t: TransactionType): void {
+    const known = t === 'buy' && asset ? decisions.get(asset.id) : undefined
+    if (t === 'buy' && asset && !known) {
+      const id = asset.id
+      decisions.set(id, [])
+      listDecisions(id).then((list) => {
+        decisions.set(id, list)
+        drawDecisions(type.value as TransactionType)
+      }, () => {})
+    }
+    const near = decisionsFor(known ?? [], date.value || today)
+    const offered = (known ?? []).filter((entry) => near.includes(entry) || String(entry.id) === chosen)
+    const wanted = chosen ?? String(near.find((entry) => !entry.buys.length)?.id ?? '')
+    decision.replaceChildren(el('option', { value: '', text: 'None' }), ...offered.map((entry) =>
+      el('option', { value: String(entry.id), text: `${shortDate(entry.date)}: ${entry.reason.length > 60 ? `${entry.reason.slice(0, 57)}...` : entry.reason}` })))
+    decision.value = offered.some((entry) => String(entry.id) === wanted) ? wanted : ''
+    fields.decision.hidden = !offered.length
+  }
+
   function update(): void {
     const t = type.value as TransactionType
     const trade = TRADES.includes(t)
@@ -111,6 +138,7 @@ export function openTransactionSheet(options: SheetOptions): void {
     fields.amount.querySelector('.field-label')!.textContent = WITHHELD.includes(t) ? 'Amount before tax' : 'Amount'
     fields.currency.hidden = trade || t === 'split'
     drawSale(t)
+    drawDecisions(t)
     // The fee input lives in two fields; put it where this type shows it.
     if (WITHHELD.includes(t)) fields.withheld.insertBefore(fee, fields.withheld.querySelector('.field-hint'))
     else fields.fee.append(fee)
@@ -122,7 +150,10 @@ export function openTransactionSheet(options: SheetOptions): void {
       : ''
   }
   for (const input of [type, quantityInput, price, fee]) input.addEventListener('input', update)
-  for (const input of [account, date]) input.addEventListener('change', () => drawSale(type.value as TransactionType))
+  for (const input of [account, date]) input.addEventListener('change', () => {
+    drawSale(type.value as TransactionType)
+    drawDecisions(type.value as TransactionType)
+  })
 
   // Before tax = received + withheld: the field you did not type follows.
   const round = (value: number): string => String(Math.round(value * 100) / 100)
@@ -140,7 +171,7 @@ export function openTransactionSheet(options: SheetOptions): void {
 
   const form = el('form', { class: 'form-grid', id: 'tx-form' },
     field('Type', type), field('Account', account),
-    fields.asset, thesis, field('Date', date), fields.quantity, fields.price, fields.fee, fields.ratio, fields.amount, fields.received, fields.withheld, fields.currency,
+    fields.asset, thesis, field('Date', date), fields.quantity, fields.price, fields.fee, fields.ratio, fields.amount, fields.received, fields.withheld, fields.currency, fields.decision,
     field('Note', note, undefined, true), el('div', { class: 'field--wide' }, total, message))
   const save = el('button', { type: 'submit', class: 'button button--accent', form: 'tx-form', text: existing ? 'Save' : 'Add' })
   const footer: HTMLElement[] = [save]
@@ -171,6 +202,8 @@ export function openTransactionSheet(options: SheetOptions): void {
     const body: Record<string, unknown> = { type: t, accountId: Number(account.value), date: date.value, note: note.value || null }
     if (WITH_ASSET.includes(t)) body.assetId = asset!.id
     else body.assetId = null
+    // Left alone when its decisions could not be read.
+    if (t === 'buy' && !fields.decision.hidden) body.decisionId = decision.value ? Number(decision.value) : null
     if (TRADES.includes(t)) Object.assign(body, { quantity: quantityInput.value, price: price.value || 0, fee: fee.value || 0 })
     else if (t === 'split') body.quantity = ratio.value
     else {

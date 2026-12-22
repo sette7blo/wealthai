@@ -75,6 +75,7 @@ are never stored (ADR 002, ADR 003).
 | `transactions` | transactions, ledger, CSV import | transactions | |
 | `market-data` | providers, prices, FX rates, dividend events, company figures, ETF splits, refresh | prices, fx-rates, settings, dividends, financials, fund-splits | |
 | `portfolio` | holdings, summary, allocation, underlying (read only) | none | `transactions` (the pure ledger) |
+| `decisions` | the owner's decisions about purchases | decisions | |
 | `income` | dividend suggestions, yield, calendar | dismissed-dividends | |
 | `ai` | the AI provider client (streaming, tool calls) | none | |
 | `adviser` | conversations, Omaha's tools and their allow-listed views, its web findings | conversations, findings | |
@@ -91,6 +92,8 @@ Cross-feature needs are passed in by `app.js`:
 - `market-data` gets the asset list and first trade dates.
 - `portfolio` gets rows, quotes, the FX table, the base currency, the
   benchmark asset, dividend events and company figures.
+- `decisions` gets the purchase review from the portfolio and the buys that name
+  a decision from `transactions`, which gets the decision lookup in turn.
 - `profile` checks a benchmark asset exists and starts its price refresh.
 - `income` gets rows, the portfolio's holdings, dividend events and earnings
   dates from market data, the FX table and the base currency.

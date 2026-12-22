@@ -70,6 +70,7 @@ const SERVER_FEATURES = new Set([
   'transactions',
   'market-data',
   'portfolio',
+  'decisions',
   'income',
   'adviser',
   'ai',
@@ -99,6 +100,7 @@ const ALLOWED_SERVER_FEATURE_IMPORTS = {
   transactions: new Set([]),
   'market-data': new Set([]),
   portfolio: new Set(['transactions']),
+  decisions: new Set([]),
   income: new Set([]),
   adviser: new Set([]),
   ai: new Set([]),
@@ -394,6 +396,7 @@ function checkRepositoryAccess(filePath, imports) {
       adviser: new Set(['conversations', 'findings']),
       ai: new Set([]),
       portfolio: new Set([]),
+      decisions: new Set(['decisions']),
       backup: new Set([]),
       auth: new Set(['api-keys'])
     }

@@ -42,7 +42,7 @@ those boundaries.
 ## Feature boundaries
 
 Server features (`src/server/<feature>/`): `profile`, `accounts`, `assets`,
-`transactions`, `market-data`, `portfolio`, `backup`, `auth`.
+`transactions`, `market-data`, `portfolio`, `decisions`, `backup`, `auth`.
 
 Client features (`src/client/<feature>/`): `app`, `overview`, `holdings`,
 `assets`, `transactions`, `accounts`, `settings`, `shared`.
