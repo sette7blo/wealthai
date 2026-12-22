@@ -1,6 +1,7 @@
 import { readJsonBody, sendJson } from '../shared/http.js'
 
 const TRANSACTION = /^\/api\/transactions\/(\d+)$/
+const CONFIRM = /^\/api\/transactions\/(\d+)\/confirm-price$/
 const MAX_IMPORT_BYTES = 3 * 1024 * 1024
 
 function optionalId(value) {
@@ -40,6 +41,17 @@ export function createTransactionRoutes(service) {
           if (error.preview) sendJson(res, 400, { error: error.message, preview: error.preview })
           else throw error
         }
+      }
+      return true
+    }
+
+    const confirm = CONFIRM.exec(path)
+    if (confirm) {
+      if (req.method !== 'POST') sendJson(res, 405, { error: 'Method not allowed' })
+      else {
+        service.confirmPrice(Number(confirm[1]))
+        res.writeHead(204)
+        res.end()
       }
       return true
     }

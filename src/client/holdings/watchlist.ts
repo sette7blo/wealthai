@@ -27,28 +27,28 @@ export function byYield(rows: WatchRow[]): WatchRow[] {
     .map(({ row }) => row)
 }
 
-// Each stage summed up in one box: a green check when every test passes,
-// an X when every test fails, a dash when some pass and some do not or
-// are unknown (a test not judged, for a bank or insurer or over equity at
-// or below zero, left out). Hover a
-// box for each test and its figure.
-export function stageMark(tests: CheckTest[]): boolean | null {
-  const judged = tests.filter((test) => test.reason !== 'financial' && test.reason !== 'equity').map((test) => test.passed)
-  if (!judged.length) return null
-  return judged.every((passed) => passed === true) ? true : judged.every((passed) => passed === false) ? false : null
+// How many of a stage's tests pass, out of those judged: one not judged (a
+// bank or insurer, or over equity at or below zero) is in neither number.
+export function stageCount(tests: CheckTest[]): { passed: number, judged: number } {
+  const judged = tests.filter((test) => test.reason !== 'financial' && test.reason !== 'equity')
+  return { passed: judged.filter((test) => test.passed === true).length, judged: judged.length }
 }
 
+// Each stage as on its asset's page: how many tests pass and the stage's
+// result, an X as soon as one fails, a dash only when none fails and one is
+// unknown. Hover a box for each test and its figure.
 function checklistCell(row: WatchRow): HTMLElement {
   const list = row.checklist
-  if (!list) return el('td', { text: '' })
-  return el('td', { class: 'check-cell', 'aria-label': `Tests: ${funnelText(list)}` },
+  if (!list) return el('td', { class: 'watch-tests' })
+  return el('td', { class: 'check-cell watch-tests', 'aria-label': `Tests: ${funnelText(list)}` },
     ...list.stages.map((stage) => {
-      const mark = stageMark(stage.tests)
-      const title = [`${STAGE_NAMES[stage.key]}: ${mark === true ? 'every test passes' : mark === false ? 'every test fails' : 'some pass, some do not'}`,
+      const { passed, judged } = stageCount(stage.tests)
+      const title = [`${STAGE_NAMES[stage.key]}: ${passed} of ${judged} tests pass`,
         ...stage.tests.map((test) => `${resultWord(test.passed)}: ${CHECK_LABELS[test.key]}, ${checkFigure(test)}`)].join('\n')
       return el('span', { class: 'check-stage', title },
         el('span', { class: 'check-stage-name', text: STAGE_NAMES[stage.key] }),
-        checkBox(mark, title))
+        el('span', { class: 'check-stage-count num', text: `${passed}/${judged}` }),
+        checkBox(stage.passed, title))
     }))
 }
 
@@ -72,9 +72,9 @@ function priceCell(row: WatchRow): HTMLElement {
 // What the business earns for its price; a loss is said in one word.
 function earningsCell(row: WatchRow): HTMLElement {
   const y = row.earningsYield
-  if (y === null) return el('td', { class: 'num', text: percent(null) })
-  if (y < 0) return el('td', { class: 'num', text: 'Loss' })
-  return el('td', { class: 'num' }, percent(y), el('span', { class: 'cell-sub check-sub', text: times(row.priceEarnings) }))
+  if (y === null) return el('td', { class: 'watch-yield num', text: percent(null) })
+  if (y < 0) return el('td', { class: 'watch-yield num', text: 'Loss' })
+  return el('td', { class: 'watch-yield num' }, percent(y), el('span', { class: 'cell-sub check-sub', text: times(row.priceEarnings) }))
 }
 
 function row(entry: WatchRow, navigate: (path: string) => void): HTMLElement {
@@ -128,12 +128,12 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
       body.replaceChildren(
         segmented('Sort by', sorts, sort, (value) => { sort = value as Sort; load() }),
         el('div', { class: 'panel holdings-panel' },
-          el('table', { class: 'data-table holdings-table watch-table' },
+          el('table', { class: `data-table holdings-table watch-table${sort === 'yield' ? ' watch-table--yield' : ''}` },
             el('thead', {}, el('tr', {},
               el('th', { scope: 'col', text: 'Asset' }),
               el('th', { scope: 'col', text: 'Price' }),
-              el('th', { scope: 'col', text: 'Tests', title: 'Your guide\'s two stages, the business then the price: a green check when every test in it passes, an X when every test fails, a dash when some pass and some do not. Hover a box for each test and its figure' }),
-              el('th', { scope: 'col', text: 'Earnings yield', title: 'A year of earnings per share over the price: what the business earns for each dollar you would pay' }),
+              el('th', { scope: 'col', class: 'watch-tests', text: 'Tests passed', title: 'Your guide\'s two stages, the business then the price, and how many of each stage\'s tests pass: a green check when all do, an X when any fails, a dash when none fails but some are unknown. Hover a box for each test and its figure' }),
+              el('th', { scope: 'col', class: 'watch-yield', text: 'Earnings yield', title: 'A year of earnings per share over the price: what the business earns for each dollar you would pay' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Return on equity' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Yield', title: 'Dividend yield: the last 12 months of dividends per unit over the price' }),
               el('th', { scope: 'col', class: 'col-wide', text: 'Next results' }))),
@@ -142,7 +142,7 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
           ? 'Furthest below your value first, then above it, then those without one. Set or change your value on an asset\'s page.'
           : sort === 'yield'
             ? 'Most earned for the price first; anything without earnings figures (funds, coins, listings not covered) last. Set your own value on an asset\'s page to see, under the price, how far the price is below or above it.'
-            : 'Furthest through the funnel first (both stages, then the business only, then neither), then most earned for the price. Two stages, from your Buffett guide, each passed only when every test in it passes. The business: return on equity and on invested capital of 15% or more every year shown, debt it can carry, profitable every year. The price: earnings and owner earnings yields above a 10-year Treasury, and the price below your value. Banks and insurers skip the debt and invested capital tests. No test can tell whether an advantage will last: that is for why you own it. Each asset\'s page lists its results.' }))
+            : 'Furthest through the funnel first (both stages, then the business only, then neither), then most earned for the price. Two stages, from your Buffett guide, each with how many of its tests pass: a check when all do, an X when any fails, a dash when none fails but some are unknown. The business: return on equity and on invested capital of 15% or more every year shown, debt it can carry, profitable every year. The price: earnings and owner earnings yields above a 10-year Treasury, and the price below your value. Banks and insurers skip the debt and invested capital tests. No test can tell whether an advantage will last: that is for why you own it. Each asset\'s page lists its results.' }))
     }, (error) => body.replaceChildren(pageError(errorText(error), load)))
   }
   load()

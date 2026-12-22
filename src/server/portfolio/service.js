@@ -7,6 +7,7 @@ import { allocation } from './allocation.js'
 import { underlying } from './underlying.js'
 import { mirror, totalReturnIndex, yearly } from './benchmark.js'
 import { cashBalances, settler } from './cash.js'
+import { cashGaps, entryWarnings, unusualTrades } from './entry-checks.js'
 import { createOwnerViews } from './owner-views.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
@@ -262,8 +263,17 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     }
   }
 
+  // Entries that make the returns wrong, for the owner to check.
+  function entryChecks({ accountId = null } = {}) {
+    const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
+    const assets = new Map(assetRows().map((row) => [Number(row.id), toAsset(row)]))
+    const transactions = transactionRows().filter(inScope(accountId, accounts))
+    return { trades: unusualTrades(transactions, assets, closes(today())), cash: cashGaps(transactions, accounts, fxTable()) }
+  }
+
   function history(options) {
     const { opening, points, benchmarkIndex: index, ...rest } = series(options)
+    if (rest.from) rest.warnings = [...rest.warnings, ...entryWarnings(entryChecks(options), rest.from)]
     const last = points.at(-1)
     // What the range made: the change in value less the money put in.
     const gain = last ? last.value - opening.value - (last.netDeposits - opening.netDeposits) : 0
@@ -307,5 +317,5 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   const { ownerView, lookThrough, watchlist } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, today })
 
-  return { summary, holdings, assetPosition, ownerView, lookThrough, watchlist, accounts, history, series, periods, years }
+  return { summary, holdings, assetPosition, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years }
 }
