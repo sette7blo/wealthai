@@ -13,6 +13,7 @@ import { openSheet } from '../shared/sheet.js'
 import type { Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
 import { reviewText } from './value-history.js'
+import { fundCheckRows } from './fund-check.js'
 import { checkGroups } from './check-groups.js'
 
 export function priceText(review: Pick<PurchaseReview, 'price' | 'priceDate' | 'currency' | 'valueEstimate' | 'marginOfSafety' | 'marginWanted'>): string {
@@ -54,6 +55,7 @@ export function openPurchaseReview(asset: Asset, options: ReviewOptions): void {
     })
     const thesis = asset.thesis?.trim()
     known.replaceChildren(
+      current.fundCheck ? el('section', { class: 'review-part' }, el('h3', { class: 'owner-label', text: 'The fund' }), ...fundCheckRows(current.fundCheck)) : '',
       asset.kind !== 'stock' ? '' : el('section', { class: 'review-part' },
         el('h3', { class: 'owner-label', text: current.checklist ? `Checklist: ${funnelText(current.checklist)}` : 'Checklist' }),
         ...(current.checklist ? checkGroups(current.checklist) : [el('p', { class: 'muted', text: 'No business figures for this listing yet, so the checklist cannot help.' })])),

@@ -861,6 +861,35 @@ to buy, of the same asset; several buys can share one. It is never required.
 Changing the buy to another asset or type drops it, and deleting the decision
 leaves the buy. Deleting an asset deletes its decisions.
 
+### 9.17 Fund check
+
+The business checklist (9.11) does not fit an ETF or fund, held or watched: it
+has its own check, `fundCheck` in the owner view (9.10) and the purchase review
+(9.16). It covers the last five years of prices, or from the first one (`from`,
+`to`):
+
+- The fee: its MER (9.13) in percent a year, or unknown. It has no pass mark:
+  the owner's guide has none.
+- Its price held up while it paid (`payout`): passes when the last price is
+  not below the first. `paid` is what it paid per unit over its first price,
+  `priceChange` the change in price, and `undone` the part of what it paid that
+  the fall took back (above 1, more than all of it). A payout is not earnings:
+  what a fund pays beyond what it earns comes out of its price. A price also
+  falls with its market, which the next test shows. A fund that paid nothing is
+  not judged (`none`).
+- Did as well as the benchmark (`against`): its yearly return with payouts
+  reinvested on their ex-dates (9.9) is at least the benchmark's over the same
+  days, both in the fund's currency. Unknown without a benchmark (`none`),
+  without its price at the start (`start`), or when the fund is the benchmark
+  (`self`).
+
+Under a year of prices both are unknown (`short`). `payoutRate` is the last 12
+months of payouts over the last price. Options and leverage are not judged.
+
+Income (9.8) tells the two apart: `companies` and `funds` in the summary each
+give the next and the past 12 months, and each holding says whether it is a
+`fund`, with its `payout` test.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
@@ -986,7 +1015,9 @@ figures, the earnings owned; with Omaha on, Read an annual report
 uploads one and opens the year read in a sheet, amounts in millions of the
 report's currency, grouped as the statements are, each editable or left
 blank, with Omaha's note, figures worked out marked, and why it
-cannot be saved when it cannot, until Save the year), for an ETF or fund what it holds;
+cannot be saved when it cannot, until Save the year), for an ETF or fund its
+check (9.17: the fee with Set it when unknown, whether its price held up while
+it paid, its return against the benchmark's), then what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
 all with a hover readout, where prices come from and Set a price, and for
 an asset with a source each price you set, by day, with Remove; each
@@ -1129,6 +1160,10 @@ on each asset's page and the watchlist. API: `GET /api/income/results`
 (optional `?account=`) answers `{ rows: [{ assetId, symbol, name, held, date,
 estimated }], undated: [{ assetId, symbol, name, held, reason: notAnnounced |
 noSource }] }`.
+
+When both companies and funds pay, the year's figure says how much comes from
+each, and By holding groups them with a total each. A fund whose price fell while
+it paid says by how much under its name (9.17).
 
 ### 10.9 Watchlist (`/watchlist`)
 

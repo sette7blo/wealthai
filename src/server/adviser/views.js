@@ -147,6 +147,13 @@ export function checklistView(list) {
   }
 }
 
+// A fund's fee (percent a year), what it paid against its price, and its
+// yearly return against the benchmark's.
+function fundCheckView({ from, to, mer, payoutRate, payout, against, benchmark }) {
+  const rounded = (test) => Object.fromEntries(Object.entries(test).map(([key, value]) => [key, typeof value === 'number' ? round(value) : value]))
+  return { from, to, feePercentAYear: mer, payoutRate: round(payoutRate), payout: rounded(payout), against: rounded(against), benchmark: benchmark?.symbol ?? null }
+}
+
 export function ownerView(owner, holding, firstBuy, { amounts }) {
   return {
     ...assetFacts(owner.asset),
@@ -159,6 +166,7 @@ export function ownerView(owner, holding, firstBuy, { amounts }) {
     valueHistory: (owner.valueHistory ?? []).slice(0, 20).map(({ date, action, value, price, currency }) => ({ date, action, valuePerShare: value, price, currency })),
     figures: owner.figures,
     checklist: checklistView(owner.checklist),
+    ...(owner.fundCheck ? { fundCheck: fundCheckView(owner.fundCheck) } : {}),
     treasuryYield: round(owner.bondYield?.value),
     position: holding
       ? {
@@ -205,6 +213,7 @@ export function incomeView(summary, calendar, { amounts }) {
       symbol: holding.symbol,
       name: holding.name,
       currency: holding.currency,
+      fund: holding.fund,
       paymentsPerYear: holding.perYear,
       trailingPerUnit: holding.trailingPerUnit,
       yield: round(holding.yield),

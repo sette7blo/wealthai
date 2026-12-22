@@ -168,6 +168,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     assetRows: () => assetService.listAssets(),
     transactionRows: () => transactionService.rows(),
     holdings: (options) => portfolioService.holdings(options),
+    fundChecks: (ids) => portfolioService.fundChecks(ids),
     dividendEvents: () => marketDataService.dividendEvents(),
     earningsDates: () => marketDataService.earningsDates(),
     estimatedEarnings: () => marketDataService.estimatedEarnings(),

@@ -10,8 +10,9 @@ import { dividendRecord } from './record.js'
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const EPSILON = 1e-9
+const FUNDS = new Set(['etf', 'fund'])
 
-export function createIncomeService(db, { accountRows, assetRows, transactionRows, holdings, dividendEvents, earningsDates, estimatedEarnings = () => new Set(), earningsUnlisted = () => new Set(), fxTable, baseCurrency, today }) {
+export function createIncomeService(db, { accountRows, assetRows, transactionRows, holdings, dividendEvents, earningsDates, estimatedEarnings = () => new Set(), earningsUnlisted = () => new Set(), fxTable, baseCurrency, today, fundChecks = () => new Map() }) {
   const dismissedRepository = createDismissedDividendRepository(db)
 
   const assetsById = () => new Map(assetRows().map((asset) => [asset.id, asset]))
@@ -43,13 +44,15 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
     dismissedRepository.add(accountId, assetId, exDate)
   }
 
-  // Yield, yield on cost and the next 12 months, per holding and in total.
+  // Yield, yield on cost and the next 12 months, per holding and in total,
+  // and apart for funds: what a fund pays out is not what it earns.
   function summary({ accountId = null } = {}) {
     const day = today()
     const portfolio = holdings({ accountId })
     const fx = fxTable()
     const currency = portfolio.currency
     const events = dividendEvents()
+    const assets = assetsById()
     const rows = []
     // A total with an amount that cannot be converted is unknown, not smaller.
     let forwardBase = 0
@@ -72,6 +75,7 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
         symbol: holding.asset.symbol,
         name: holding.asset.name,
         currency: last.currency,
+        fund: FUNDS.has(holding.asset.kind),
         perYear: rhythm?.perYear ?? null,
         trailingPerUnit,
         yield: holding.price && toAsset !== null ? (trailingPerUnit * toAsset) / holding.price : null,
@@ -82,14 +86,17 @@ export function createIncomeService(db, { accountRows, assetRows, transactionRow
       })
     }
     const from = addDays(day, -365)
-    const receivedBase = transactionRows().filter(inScope(accountId))
+    const received = transactionRows().filter(inScope(accountId))
       .filter((t) => t.type === 'dividend' && t.date > from && t.date <= day)
-      .reduce((sum, t) => {
-        const amount = fx.convert(t.amount - (t.fee ?? 0), t.currency, currency, t.date)
-        return sum === null || amount === null ? null : sum + amount
-      }, 0)
+      .map((t) => ({ fund: FUNDS.has(assets.get(Number(t.asset_id))?.kind), base: fx.convert(t.amount - (t.fee ?? 0), t.currency, currency, t.date) }))
+    const total = (list, key) => list.reduce((sum, row) => (sum === null || row[key] === null ? null : sum + row[key]), 0)
+    const receivedBase = total(received, 'base')
+    const part = (fund) => ({ forwardBase: total(rows.filter((row) => row.fund === fund), 'forwardBase'), receivedBase: total(received.filter((row) => row.fund === fund), 'base') })
+    // Whether a fund's price held up while it paid (instruction.md 9.17).
+    const checks = fundChecks(rows.filter((row) => row.fund).map((row) => row.assetId))
+    for (const row of rows) row.payout = checks.get(row.assetId)?.payout ?? null
     rows.sort((a, b) => (b.forwardBase ?? 0) - (a.forwardBase ?? 0))
-    return { currency, asOf: day, holdings: rows, forwardBase, receivedBase, yield: valueBase > 0 && forwardBase !== null ? forwardBase / valueBase : null }
+    return { currency, asOf: day, holdings: rows, forwardBase, receivedBase, companies: part(false), funds: part(true), yield: valueBase > 0 && forwardBase !== null ? forwardBase / valueBase : null }
   }
 
   // The coming results of the stocks held (in the account, or the whole

@@ -1,5 +1,6 @@
 // Income: suggested dividends, yield and the calendar. instruction.md 9.8.
 import { request } from './http.js'
+import type { FundCheck } from './owner-api.js'
 import { query } from './wealth-api.js'
 
 export interface DividendSuggestion {
@@ -24,6 +25,9 @@ export interface IncomeHolding {
   symbol: string
   name: string
   currency: string
+  // An ETF or fund, and whether its price held up while it paid.
+  fund: boolean
+  payout: FundCheck['payout'] | null
   perYear: number | null
   trailingPerUnit: number
   yield: number | null
@@ -33,12 +37,16 @@ export interface IncomeHolding {
   next: { exDate: string, payDate: string | null, perUnit: number, amount: number, estimated: boolean } | null
 }
 
+export interface IncomePart { forwardBase: number | null, receivedBase: number | null }
+
 export interface IncomeSummary {
   currency: string
   asOf: string
   holdings: IncomeHolding[]
   forwardBase: number | null
   receivedBase: number | null
+  companies: IncomePart
+  funds: IncomePart
   yield: number | null
 }
 

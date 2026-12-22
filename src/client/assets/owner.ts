@@ -13,6 +13,7 @@ import { errorText, field } from './asset-sheets.js'
 import { iconButton } from '../shared/page-chrome.js'
 import { openSheet } from '../shared/sheet.js'
 import { reviewNote, valueHistory } from './value-history.js'
+import { fundCheckSection } from './fund-check.js'
 import { checkGroups } from './check-groups.js'
 import { reportReader, reportYearsNote } from './report-year.js'
 import { findingsBlock } from './findings.js'
@@ -221,15 +222,15 @@ function thesisBlock(asset: Asset, edit: (focus: Focus) => void, adviser: boolea
 
 // Two sections from one owner view: why you own it (the reason written,
 // then your value per share against the price) and the business's figures.
-// The business is left out for funds and coins, which have none.
+// A fund has its own check instead of the business; a coin has neither.
 // adviser: Omaha is set up and on, so the thesis can be tested.
 // held: units are held; otherwise the asset is a candidate (watched or sold).
-export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean, held?: boolean } = {}): { reasons: HTMLElement, business: HTMLElement | '', editValue: () => void } {
+export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, options: { adviser?: boolean, held?: boolean, onSetMer?: () => void } = {}): { reasons: HTMLElement, business: HTMLElement | '', editValue: () => void } {
   const held = options.held !== false
   const notes = el('div', { class: 'owner-notes' })
   const reasons = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: held ? 'Why you own it' : 'Why you would buy it' })), notes)
   const figures = el('div', { class: 'owner-body' })
-  const business = asset.kind === 'stock' ? el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'The business' })), figures) : ''
+  const business: HTMLElement | '' = asset.kind === 'etf' || asset.kind === 'fund' ? el('div', { class: 'owner-fund' }) : asset.kind === 'stock' ? el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'The business' })), figures) : ''
   const edit = (focus: Focus): void => openOwnerSheet(asset, held, focus, onSaved)
   const head = reasons.querySelector('.panel-head')!
   // A reason saved in the chat over this page shows at once.
@@ -249,6 +250,10 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
       head.append(pencil)
     }
     notes.replaceChildren(thesisBlock(asset, edit, options.adviser === true, held), estimateBlock(asset, view, edit, onSaved))
+    if (view.fundCheck && business) {
+      business.replaceChildren(fundCheckSection(view.fundCheck, options.onSetMer ?? (() => {})))
+      return
+    }
     const reload = (): void => onSaved(asset)
     figures.replaceChildren(
       view.figures ? figuresBlock(view, reload) : el('p', { class: 'muted', text: 'Business figures are not available for this listing yet: they come from Nasdaq (US listings) and TMX (Toronto), refreshed monthly.' }),

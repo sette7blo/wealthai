@@ -10,7 +10,7 @@ import { ApiError } from '../shared/http.js'
 import { money, percent } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { getDividendSuggestions, getIncomeCalendar, getIncomeResults, getIncomeSummary, type CalendarEntry, type IncomeSummary } from '../shared/income-api.js'
+import { getDividendSuggestions, getIncomeCalendar, getIncomeResults, getIncomeSummary, type CalendarEntry, type IncomeHolding, type IncomeSummary } from '../shared/income-api.js'
 import { listAccounts } from '../shared/wealth-api.js'
 import { toRecordPanel } from './dividends-to-record.js'
 import { cashEntries, monthBars, monthCash, monthKeys, monthName, type Span } from './income-months.js'
@@ -20,12 +20,28 @@ const SPANS: Array<[Span, string]> = [['upcoming', 'Coming'], ['past', 'Received
 type IncomeView = 'dividends' | 'results'
 const VIEWS: Array<[IncomeView, string]> = [['dividends', 'Dividends'], ['results', 'Results']]
 const FREQUENCY: Record<number, string> = { 1: 'Yearly', 2: 'Twice a year', 4: 'Quarterly', 12: 'Monthly' }
-const HOLDINGS_INFO = 'Yield is the last 12 months of dividends per unit over today\'s price; on cost, over your average price. Per year is the usual payment times the units held now, at today\'s rates.'
+const HOLDINGS_INFO = 'Yield is the last 12 months of dividends per unit over today\'s price; on cost, over your average price. Per year is the usual payment times the units held now, at today\'s rates. A company pays from what it earns; a fund can pay out more than it earns, and then its price falls: its page compares the two.'
 
 const day = (date: string): string => new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
+// What companies and what funds pay, when both do: a company pays from what it
+// earns, a fund pays out whatever it chose to.
+export function partsText(companies: number | null, funds: number | null, currency: string): string {
+  return companies && funds ? `${money(companies, currency)} from companies, ${money(funds, currency)} from funds` : ''
+}
+
 function holdingsPanel(summary: IncomeSummary): HTMLElement {
   const c = summary.currency
+  const mixed = summary.holdings.some((row) => row.fund) && summary.holdings.some((row) => !row.fund)
+  const line = (row: IncomeHolding): HTMLElement => el('tr', {},
+    el('th', { scope: 'row' }, el('a', { href: `/assets/${row.assetId}`, class: 'asset-cell' }, el('strong', { text: row.symbol }), el('small', { text: row.perYear ? FREQUENCY[row.perYear] : 'Stopped paying' }),
+      row.payout?.passed === false ? el('small', { text: `Price ${percent(row.payout.priceChange ?? 0, { signed: true })} while it paid` }) : '')),
+    el('td', {}, pct(row.yield)),
+    el('td', { class: 'col-wide' }, pct(row.yieldOnCost)),
+    el('td', {}, amount(row.forwardBase, c)))
+  const group = (name: string, total: number | null, rows: IncomeHolding[]): HTMLElement => el('tbody', {},
+    el('tr', { class: 'income-group' }, el('th', { scope: 'rowgroup', text: name }), el('td'), el('td', { class: 'col-wide' }), el('td', {}, amount(total, c))),
+    ...rows.map(line))
   return el('section', { class: 'panel income-holdings' },
     el('div', { class: 'panel-head' }, el('h2', { text: 'By holding' }), infoButton('By holding', HOLDINGS_INFO)),
     el('table', { class: 'data-table income-table' },
@@ -34,11 +50,9 @@ function holdingsPanel(summary: IncomeSummary): HTMLElement {
         el('th', { scope: 'col', text: 'Yield' }),
         el('th', { scope: 'col', class: 'col-wide', text: 'On cost' }),
         el('th', { scope: 'col', text: 'Per year' }))),
-      el('tbody', {}, ...summary.holdings.map((row) => el('tr', {},
-        el('th', { scope: 'row' }, el('a', { href: `/assets/${row.assetId}`, class: 'asset-cell' }, el('strong', { text: row.symbol }), el('small', { text: row.perYear ? FREQUENCY[row.perYear] : 'Stopped paying' }))),
-        el('td', {}, pct(row.yield)),
-        el('td', { class: 'col-wide' }, pct(row.yieldOnCost)),
-        el('td', {}, amount(row.forwardBase, c))))),
+      ...(mixed
+        ? [group('Companies', summary.companies.forwardBase, summary.holdings.filter((row) => !row.fund)), group('Funds', summary.funds.forwardBase, summary.holdings.filter((row) => row.fund))]
+        : [el('tbody', {}, ...summary.holdings.map(line))]),
       el('tfoot', {}, el('tr', {},
         el('th', { scope: 'row', text: 'Total' }),
         el('td', {}, pct(summary.yield)),
@@ -152,6 +166,7 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
       const caption = coming
         ? `expected in the next 12 months${summary.yield === null ? '' : `, a ${percent(summary.yield)} yield at today's prices`}`
         : 'received in the past 12 months'
+      const apart = partsText(coming ? summary.companies.forwardBase : summary.companies.receivedBase, coming ? summary.funds.forwardBase : summary.funds.receivedBase, c)
       const months = monthCash(cash, keys)
       body.replaceChildren(selector,
         toRecordPanel(context, suggestions, { accounts, baseCurrency: calendar.baseCurrency, onChange: load }),
@@ -159,7 +174,8 @@ export function renderIncome(main: HTMLElement, context: PageContext): void {
           el('div', { class: 'income-year-head' },
             el('div', {},
               el('p', { class: 'income-year-figure num', text: money(figure, c) }),
-              el('p', { class: 'income-year-caption', text: caption })),
+              el('p', { class: 'income-year-caption', text: caption }),
+              apart ? el('p', { class: 'income-year-caption', text: apart }) : ''),
             spanSwitch()),
           cash.length ? monthBars(months, c, pick) : '',
           ...(cash.length
