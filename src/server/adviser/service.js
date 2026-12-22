@@ -46,11 +46,11 @@ function conversationOut(row, answering = false) {
   }
 }
 
-const messageOut = (row) => ({ id: Number(row.id), role: row.role, content: row.content, createdAt: row.created_at })
+const messageOut = (row) => ({ id: Number(row.id), role: row.role, content: row.content, createdAt: row.created_at, usage: row.usage ? JSON.parse(row.usage) : null })
 
 // ai: { ready, streamChat } or null; profile(): { adviser, adviserAmounts,
 // baseCurrency }; readers: see tools.js, plus accountRows and today.
-export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, proposeNote = null, reasons = null, webSearch = false, readers }) {
+export function createAdviserService(db, { ai, model, reasoningEffort = null, profile, proposeNote = null, reasons = null, webSearch = false, createTally = () => ({ add() {}, result: () => null }), readers }) {
   const repository = createConversationRepository(db)
   const findings = createFindingsRepository(db)
   const answers = createAnswers()
@@ -156,14 +156,15 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
   }
 
   // Asks once for the draft alone; anything it writes beside it is left out.
-  async function makeDraft(messages, said, { conversationId, effort, signal, emit }) {
+  async function makeDraft(messages, said, { conversationId, effort, signal, emit, onUsage }) {
     const reply = await ai.streamChat({
       model,
       reasoningEffort: effort,
       messages: [...messages, { role: 'assistant', content: said }, { role: 'user', content: 'You said a draft is waiting, but you did not call propose_reason, so there is none. Call it now with my answers from this conversation.' }],
       tools: [PROPOSE_REASON],
       toolChoice: PROPOSE_REASON.function.name,
-      signal
+      signal,
+      onUsage
     })
     const call = reply.toolCalls.find((entry) => entry.name === PROPOSE_REASON.function.name)
     const result = call ? JSON.parse(draftReason(call.arguments, conversationId, emit)) : {}
@@ -178,7 +179,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
 
   // One web search for the model: the findings, with their sources checked
   // against what the search returned; those about a company are kept.
-  async function search(args, conversationId, searches, signal) {
+  async function search(args, conversationId, searches, signal, onUsage) {
     if (!searching) return JSON.stringify({ error: 'Web search is not available here' })
     if (searches.count >= MAX_SEARCHES) return JSON.stringify({ error: `At most ${MAX_SEARCHES} searches an answer: answer with what you have` })
     let parsed
@@ -194,7 +195,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     searches.count += 1
     try {
       const day = readers.today()
-      const answer = await ai.searchWeb({ model, instructions: SEARCH_INSTRUCTIONS, query, reasoningEffort: reasoningEffort ? 'low' : null, signal })
+      const answer = await ai.searchWeb({ model, instructions: SEARCH_INSTRUCTIONS, query, reasoningEffort: reasoningEffort ? 'low' : null, signal, onUsage })
       const found = parseFindings(answer.text, answer.sources, day)
       if (asset && found.length) findings.add(asset.id, found, { checked: day, query, conversationId })
       return JSON.stringify({ query, checked: day, kept: Boolean(asset && found.length), findings: found })
@@ -243,6 +244,8 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
 
     const effort = effortFor(reasoningEffort, question, input.mode)
     const searches = { count: 0 }
+    // What the answer takes, all its requests together.
+    const tally = createTally()
     let answer = ''
     let drafted = false
     try {
@@ -259,6 +262,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
           messages,
           tools: last ? [] : definitions,
           signal,
+          onUsage: tally.add,
           onText: (piece) => {
             const text = !opened && answer && !answer.endsWith('\n') ? `\n\n${piece}` : piece
             opened = true
@@ -271,7 +275,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
         if (!reply.toolCalls.length) {
           // It says a draft waits and never made one: it makes it now, so
           // what the owner reads is true.
-          if (reasons && !drafted && saysDraft(reply.text)) await makeDraft(messages, reply.text, { conversationId, effort, signal, emit })
+          if (reasons && !drafted && saysDraft(reply.text)) await makeDraft(messages, reply.text, { conversationId, effort, signal, emit, onUsage: tally.add })
           break
         }
         drafted ||= reply.toolCalls.some((call) => call.name === PROPOSE_REASON.function.name)
@@ -288,13 +292,13 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
         }
         const contents = await Promise.all(reply.toolCalls.map((call) => call.name === PROPOSE_NOTE.function.name ? propose(call.arguments, conversationId, emit)
           : call.name === PROPOSE_REASON.function.name ? draftReason(call.arguments, conversationId, emit)
-          : call.name === SEARCH_WEB.function.name ? search(call.arguments, conversationId, searches, signal)
+          : call.name === SEARCH_WEB.function.name ? search(call.arguments, conversationId, searches, signal, tally.add)
             : tools.run(call.name, call.arguments, { amounts })))
         for (const [index, call] of reply.toolCalls.entries()) messages.push({ role: 'tool', tool_call_id: call.id || `call_${round}_${index}`, content: contents[index] })
       }
       answer = answer.trim()
       if (!answer) throw httpError('Omaha gave no answer; try asking again', 502)
-      const id = repository.addMessage(conversationId, 'assistant', answer)
+      const id = repository.addMessage(conversationId, 'assistant', answer, tally.result())
       const message = messageOut(repository.messages(conversationId).find((m) => Number(m.id) === id))
       answers.finish(conversationId)
       emit('done', { message })

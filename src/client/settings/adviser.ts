@@ -2,8 +2,10 @@
 // instruction.md, Omaha; security.md says the same about what is sent.
 import { errorText } from '../assets/asset-sheets.js'
 import { el } from '../shared/dom.js'
+import { shortDate } from '../shared/money.js'
 import { choiceGroup } from '../shared/sheet.js'
-import { PROFILE_EVENT } from '../shared/adviser-api.js'
+import { monthLines } from '../shared/ai-cost.js'
+import { getAiUsage, PROFILE_EVENT } from '../shared/adviser-api.js'
 import { updateProfile, type Profile, type ProfileChanges } from '../shared/wealth-api.js'
 
 export function adviserSummary(profile: Profile, available: boolean): string {
@@ -18,6 +20,14 @@ export function adviserSection(profile: Profile, options: { available: boolean, 
     holder.append(el('p', { class: 'field-hint', text: 'Omaha, named for Warren Buffett\'s home town, is an optional chat with an AI model (xAI\'s Grok by default) that reads your portfolio and answers questions the way Warren Buffett thinks about owning businesses. To set it up, give the server an API key and a model (Omaha in the configuration guide), then turn it on here. Everything else in Wealthai works without it.' }))
     return holder
   }
+  // What it cost, by the provider's own count; nothing until it was used.
+  const cost = el('div', { class: 'settings-ai-cost' })
+  getAiUsage().then(({ since, current, previous }) => {
+    if (!since) return
+    cost.replaceChildren(el('strong', { text: 'What it costs' }),
+      ...[...monthLines(current, 'This month'), ...(previous.requests ? monthLines(previous, 'Last month').slice(0, 1) : [])].map((text) => el('p', { text })),
+      el('p', { class: 'field-hint', text: `Counted since ${shortDate(since)}, as your AI provider reports it. Its own usage page has the final word; it may add a small fee for each web search.` }))
+  }, () => {})
   const status = el('span', { class: 'settings-status', role: 'status' })
   let current = profile
   const save = async (changes: ProfileChanges): Promise<void> => {
@@ -41,7 +51,7 @@ export function adviserSection(profile: Profile, options: { available: boolean, 
       el('p', { class: 'field-hint', text: current.adviserAmounts
         ? 'Amounts too: also your values, costs, units, cash, dividends received, transaction amounts and notes, in your currency.'
         : 'Ratios only: weights, returns, yields, the companies\' figures, prices, your value per share and why you own each one; never your values, costs, units, cash, dividends received, transaction amounts or notes.' }),
-      status)
+      status, cost)
   }
   draw()
   return holder

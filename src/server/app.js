@@ -31,6 +31,8 @@ import { createDecisionRoutes } from './decisions/routes.js'
 import { createIncomeService } from './income/service.js'
 import { createIncomeRoutes } from './income/routes.js'
 import { createAiClient } from './ai/client.js'
+import { createAiRoutes } from './ai/routes.js'
+import { createTally, createUsageLog } from './ai/usage.js'
 import { createAdviserService } from './adviser/service.js'
 import { createAdviserRoutes } from './adviser/routes.js'
 import { createLetterService } from './adviser/letters.js'
@@ -181,7 +183,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     today: clock
   })
 
-  const ai = getCapabilities(config).adviser ? createAiClient({ baseUrl: config.ai.baseUrl, apiKey: config.ai.apiKey, fetch: aiFetch }) : null
+  const usageLog = createUsageLog(db, { today: clock })
+  const ai = getCapabilities(config).adviser ? createAiClient({ baseUrl: config.ai.baseUrl, apiKey: config.ai.apiKey, fetch: aiFetch, onUsage: usageLog.record }) : null
   // A fact sheet's text goes to the AI; the owner saves the split it proposes.
   const factSheetService = createFactSheetService({
     ai,
@@ -235,6 +238,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     proposeNote: (text, conversationId) => profileService.propose(text, conversationId),
     reasons: { list: () => profileService.reasonDrafts(), propose: (assetId, text, conversationId) => profileService.draftReason(assetId, text, conversationId) },
     webSearch: config.ai.webSearch,
+    createTally,
     readers
   })
   // The yearly letter: one request with the year's facts, and no tools.
@@ -264,6 +268,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createIncomeRoutes(incomeService),
     createAdviserRoutes(adviserService),
     createLetterRoutes(letterService),
+    createAiRoutes(usageLog),
     createFactSheetRoutes(factSheetService, reportReader, keptReports),
     createBackupRoutes(createBackupService(db, { dataDir: config.server.dataDir }))
   ]

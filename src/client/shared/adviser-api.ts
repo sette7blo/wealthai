@@ -20,11 +20,28 @@ export interface Conversation {
   updatedAt: string
 }
 
+// What an answer took, web searches included, by the provider's own count.
+// costUsd: null when it gives no cost; complete: false when a part is unknown.
+export interface AnswerUsage { requests: number, searches: number, input: number, output: number, costUsd: number | null, complete: boolean }
+
+export interface UsageMonth {
+  month: string
+  requests: number
+  // Requests whose cost the provider did not say.
+  unknown: number
+  input: number
+  output: number
+  costUsd: number | null
+  purposes: Array<{ purpose: string, requests: number, unknown: number, input: number, output: number, costUsd: number | null }>
+}
+export const getAiUsage = (): Promise<{ since: string | null, current: UsageMonth, previous: UsageMonth }> => request('/api/ai/usage')
+
 export interface AdviserMessage {
   id: number
   role: 'user' | 'assistant'
   content: string
   createdAt: string
+  usage: AnswerUsage | null
 }
 
 // A note Omaha proposes for the owner's profile, waiting for them.

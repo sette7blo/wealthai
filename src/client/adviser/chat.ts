@@ -2,10 +2,11 @@
 // for the next question. The answer is text, drawn with textContent only.
 import { el } from '../shared/dom.js'
 import { privacyOn } from '../shared/money.js'
-import { askAdviser, createConversation, getConversation, stopAnswer, type FullConversation, type NoteProposal, type Progress, type ReasonDraft } from '../shared/adviser-api.js'
+import { askAdviser, createConversation, getConversation, stopAnswer, type AdviserMessage, type AnswerUsage, type FullConversation, type NoteProposal, type Progress, type ReasonDraft } from '../shared/adviser-api.js'
 import { ApiError } from '../shared/http.js'
 import { acceptProposal, dismissProposal } from '../shared/wealth-api.js'
 import { blocks, maskAmounts, readingLabel, sees, THINKING } from './persona.js'
+import { usageLine } from '../shared/ai-cost.js'
 import { reasonCard } from './reason-card.js'
 import { adviserAvatar, questionForm, type AdviserSheet } from './sheet.js'
 import { waiting } from './waiting.js'
@@ -13,6 +14,7 @@ import { waiting } from './waiting.js'
 interface Turn {
   role: 'user' | 'assistant'
   content: string
+  usage?: AnswerUsage | null
 }
 
 const shown = (text: string): string => (privacyOn() ? maskAmounts(text) : text)
@@ -26,7 +28,9 @@ function drawText(target: HTMLElement, text: string): void {
 function turnElement(turn: Turn): HTMLElement {
   const bubble = el('div', { class: `adviser-turn adviser-turn--${turn.role}` })
   drawText(bubble, turn.content)
-  return turn.role === 'assistant' ? el('div', { class: 'adviser-row' }, adviserAvatar(), bubble) : bubble
+  if (turn.role === 'user') return bubble
+  const row = el('div', { class: 'adviser-row' }, adviserAvatar(), bubble)
+  return turn.usage ? el('div', { class: 'adviser-answered' }, row, el('p', { class: 'adviser-cost', text: usageLine(turn.usage) })) : row
 }
 
 // A note Omaha proposes: kept in the owner's profile only when they press
@@ -94,7 +98,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
 
   // Shows the answer being written until `get` has it. One that fails puts
   // the question back in the box: the server did not keep it either.
-  async function answering(question: string, get: (view: { progress: (progress: Progress) => void, text: (piece: string) => void, label: (label: string) => void }) => Promise<string>, since = 0): Promise<void> {
+  async function answering(question: string, get: (view: { progress: (progress: Progress) => void, text: (piece: string) => void, label: (label: string) => void }) => Promise<AdviserMessage>, since = 0): Promise<void> {
     send.disabled = true
     status.textContent = ''
     const wait = waiting(() => {
@@ -118,7 +122,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
       if (follow) toBottom()
     }
     try {
-      const content = await get({
+      const { content, usage } = await get({
         progress: (progress) => {
           draw(progress.text)
           wait.label(progress.tool ? readingLabel(progress.tool) : THINKING)
@@ -126,7 +130,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
         text: (piece) => draw(text + piece),
         label: wait.label
       })
-      turns.push({ role: 'assistant', content })
+      turns.push({ role: 'assistant', content, usage })
     } catch (error) {
       if (sheet.signal.aborted) return
       turns.pop()
@@ -145,7 +149,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
 
   // An answer the page does not stream (opened midway, or the connection was
   // lost): looked at until the server has stored it.
-  async function follow(id: number, onProgress: (progress: Progress) => void, onLost: () => void): Promise<string> {
+  async function follow(id: number, onProgress: (progress: Progress) => void, onLost: () => void): Promise<AdviserMessage> {
     for (;;) {
       if (sheet.signal.aborted) throw new ApiError('Closed', 499)
       let conversation: FullConversation | null = null
@@ -161,7 +165,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
         if (last?.role !== 'assistant' || conversation.messageList.length <= turns.length) break
         proposals = conversation.proposals
         reasons = conversation.reasons
-        return last.content
+        return last
       }
       await pause(LOOK_EVERY_MS)
     }
@@ -177,7 +181,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
       const id = conversationId ?? (await createConversation(focus)).id
       conversationId = id
       try {
-        const message = await askAdviser(id, question, {
+        return await askAdviser(id, question, {
           signal: sheet.signal,
           mode,
           onTool: (name) => view.label(readingLabel(name)),
@@ -185,7 +189,6 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
           onReason: (reason) => { reasons = [...reasons.filter((entry) => entry.assetId !== reason.assetId), reason] },
           onText: view.text
         })
-        return message.content
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 0) throw error
         return follow(id, view.progress, () => view.label('Reconnecting'))
@@ -197,7 +200,7 @@ export function showChat(sheet: AdviserSheet, options: { question?: string, conv
   if (conversationId !== null) {
     log.append(el('p', { class: 'adviser-muted', text: 'Loading the conversation...' }))
     getConversation(conversationId).then((conversation) => {
-      turns.push(...conversation.messageList.map((m) => ({ role: m.role, content: m.content })))
+      turns.push(...conversation.messageList.map((m) => ({ role: m.role, content: m.content, usage: m.usage })))
       proposals = conversation.proposals ?? []
       reasons = conversation.reasons ?? []
       focus = conversation.focus

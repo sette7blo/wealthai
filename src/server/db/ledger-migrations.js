@@ -97,5 +97,25 @@ export const LEDGER_MIGRATIONS = [
         record TEXT NOT NULL
       );
     `)
+  },
+  {
+    version: 30,
+    name: 'ai usage',
+    // What each request to the AI provider used and cost, and the sum beside
+    // each answer. instruction.md 9.20.
+    up: (db) => db.exec(`
+      CREATE TABLE ai_usage (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        date TEXT NOT NULL,
+        purpose TEXT NOT NULL,
+        model TEXT,
+        input INTEGER,
+        cached INTEGER,
+        output INTEGER,
+        cost_usd REAL
+      );
+      CREATE INDEX ai_usage_date ON ai_usage (date);
+      ALTER TABLE adviser_messages ADD COLUMN usage TEXT;
+    `)
   }
 ]

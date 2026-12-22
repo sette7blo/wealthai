@@ -951,6 +951,18 @@ hold, the values and why they moved, the mistakes, and what to watch next.
 - The year's return, the benchmark's and the gap are kept with the letter as
   they were that day.
 
+### 9.20 What the AI costs
+
+Every request the AI provider takes is recorded: the day, what it was for
+(`answer`, `search`, `letter`, `report`, `fact-sheet`), the model, the tokens
+in and out, and the cost the provider reports (xAI's `cost_in_usd_ticks`).
+There is no price list: a provider that gives no cost shows tokens only. A
+request that was stopped or failed midway is counted as not known, never as
+free. No text is recorded. Each answer keeps the sum of its requests, searches
+included (`usage` on the message; `complete` false when a part is not known).
+`GET /api/ai/usage` answers this month and the last, by purpose. The chat shows
+an answer's under it; Settings, Omaha, the months.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,

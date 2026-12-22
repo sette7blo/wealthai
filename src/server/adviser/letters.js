@@ -100,6 +100,7 @@ export function createLetterService(db, { ai, model, reasoningEffort = null, pro
   async function compose(mine, { owner, today, facts }) {
     const { signal } = mine.stop
     const reply = await ai.streamChat({
+      purpose: 'letter',
       model,
       reasoningEffort,
       messages: letterMessages({ profile: profileBlock(owner), today, facts }),

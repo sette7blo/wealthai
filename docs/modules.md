@@ -57,6 +57,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | GET | `/api/adviser/letters` | Omaha's yearly letters, which can be written and which is due (9.19) |
 | GET, POST, DELETE | `/api/adviser/letters/:year` | POST `{ note? }` starts writing, 202 |
 | DELETE | `/api/adviser/letters/:year/writing` | stops it |
+| GET | `/api/ai/usage` | what the AI's requests used and cost, this month and last (9.20) |
 | GET | `/api/income/assets/:id` | one asset's dividend record and coming dates |
 | GET | `/api/portfolio/watchlist` | watched assets against your value (9.11) |
 | GET | `/api/portfolio/look-through` | `?account=`; earnings owned per stock and in total |
