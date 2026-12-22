@@ -73,6 +73,18 @@ export interface CurrentFigures {
 export interface ValueReview { reason: 'results' | 'year' | 'age', date: string | null, valuedOn: string }
 export interface ValueEntry { date: string, action: 'set' | 'confirmed' | 'removed', value: number | null, price: number | null, currency: string }
 
+// A fund's check. paid: of its first price; undone: the part of what it paid
+// that the fall in its price took back. instruction.md 9.17.
+export interface FundCheck {
+  from: string | null
+  to: string | null
+  mer: number | null
+  payoutRate: number | null
+  payout: { passed: boolean | null, reason?: 'short' | 'none', paid?: number, priceChange?: number, undone?: number }
+  against: { passed: boolean | null, reason?: 'short' | 'none' | 'self' | 'start', value?: number | null, benchmark?: number }
+  benchmark: { symbol: string, name: string } | null
+}
+
 export const confirmValue = (assetId: number): Promise<Asset> => request<{ asset: Asset }>(`/api/assets/${assetId}/confirm-value`, { method: 'POST' }).then((data) => data.asset)
 
 export interface OwnerView {
@@ -85,6 +97,7 @@ export interface OwnerView {
   valueEstimate: number | null
   valueEstimateDate: string | null
   marginOfSafety: number | null
+  fundCheck: FundCheck | null
   valueReview: ValueReview | null
   valueHistory: ValueEntry[]
   thesis: string | null

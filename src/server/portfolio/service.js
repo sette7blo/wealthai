@@ -194,12 +194,12 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   // What the owner looks at before buying. instruction.md 9.16.
   function purchase(assetId, quantity = null) {
-    const { asset, price, marginOfSafety, valueReview, checklist, bondYield: bond } = ownerView(assetId)
+    const { asset, price, marginOfSafety, valueReview, checklist, fundCheck, bondYield: bond } = ownerView(assetId)
     const { holdings: held, summary: totals, currency } = compute()
     const rate = fxTable().rate(asset.currency, currency)
     return {
       assetId, price, priceDate: quotes().get(assetId)?.date ?? null, currency: asset.currency, baseCurrency: currency,
-      valueEstimate: asset.valueEstimate, marginOfSafety, valueReview, marginWanted: marginWanted() ?? MARGIN_WANTED, checklist, bondYield: bond, quantity,
+      valueEstimate: asset.valueEstimate, marginOfSafety, valueReview, marginWanted: marginWanted() ?? MARGIN_WANTED, checklist, fundCheck, bondYield: bond, quantity,
       ...purchaseEffect({ quantity, priceBase: price === null || rate === null ? null : price * rate, heldBase: held.find((entry) => entry.asset.id === assetId)?.valueBase ?? (held.some((entry) => entry.asset.id === assetId) ? null : 0), totalBase: totals.valueBase, cashBase: totals.cashBase })
     }
   }
@@ -328,7 +328,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { baseCurrency: baseCurrency(), currency, group, from, to, ...result }
   }
 
-  const { ownerView, lookThrough, watchlist } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, ownerValues, today })
+  const { ownerView, lookThrough, watchlist, fundChecks } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, ownerValues, closes, benchmarkAssetId, today })
 
-  return { summary, holdings, assetPosition, purchase, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years }
+  return { summary, holdings, assetPosition, purchase, fundChecks, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years }
 }

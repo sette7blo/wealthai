@@ -24,6 +24,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- ETFs and funds get their own check, on their page and in the review before buying: the yearly fee, whether the price held up while the fund paid out, and its return against your benchmark over the same time. Income shows what companies and what funds pay apart, and says when a fund's price fell while it paid.
 - Your value per share says when it needs checking: the company reported since you set it, a fiscal year ended, or it is more than a year old. Press "Still right" or change it. Earlier values are kept with the price of their day and listed on the asset's page, and Omaha sees both. The database gains a table (migration 27).
 - Review a purchase before you make it: on an asset's page, look at the checklist, the price against your value and the weight it would have, write why in a sentence, and choose Buy it or Not now. The decision is kept with what was known that day, and a buy can name the one it came from. The database gains a table (migration 26).
 - The Overview and Activity point out entries that make your returns wrong: a trade recorded far from the market price of its day, and cash that was below zero for a while because a deposit is dated too late. Fix it, or press "It is right". The database gains a column (migration 25).

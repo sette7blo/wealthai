@@ -3,9 +3,10 @@
 import { httpError } from '../shared/http.js'
 import { checklist, stagesPassed } from './checklist.js'
 import { markValueTest, valueReview } from './value-review.js'
+import { fundCheck } from './fund-check.js'
 import { businessYears, currentFigures, marginOfSafety, marginRange, retainedEarnings, withLeases } from './owner.js'
 
-export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, marginWanted = () => undefined, ownerValues = () => [], today = () => new Date().toISOString().slice(0, 10) }) {
+export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, marginWanted = () => undefined, ownerValues = () => [], closes = () => new Map(), benchmarkAssetId = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
   // Each company's figures, lease payments kept only for IFRS reporters.
   function companyFigures() {
     const countries = new Map(assetRows().map(toAsset).map((asset) => [asset.id, asset.country]))
@@ -19,6 +20,31 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     years: (figures?.years ?? []).map((year) => year.periodEnd),
     today: today()
   }))
+
+  // A fund's own check, or null for anything else. instruction.md 9.17.
+  function fundView(asset, known = null) {
+    if (asset.kind !== 'etf' && asset.kind !== 'fund') return null
+    const allCloses = known ?? closes(today())
+    const fx = fxTable()
+    const events = dividendEvents()
+    const day = today()
+    // Dividends in the asset's currency, paid so far.
+    const paid = (of) => (events.get(of.id) ?? []).filter((event) => event.exDate <= day)
+      .map((event) => ({ exDate: event.exDate, amount: event.currency === of.currency ? event.amount : fx.convert(event.amount, event.currency, of.currency, event.exDate) }))
+      .filter((event) => event.amount !== null)
+    const id = benchmarkAssetId()
+    const chosen = id === null ? null : assetRows().map(toAsset).find((row) => row.id === id) ?? null
+    const benchmark = !chosen ? null : chosen.id === asset.id ? 'self'
+      : { closes: allCloses.get(chosen.id) ?? [], dividends: paid(chosen), rate: (date) => fx.rate(chosen.currency, asset.currency, date) }
+    return { ...fundCheck({ closes: allCloses.get(asset.id) ?? [], dividends: paid(asset), benchmark, mer: asset.mer }), benchmark: chosen && { symbol: chosen.symbol, name: chosen.name } }
+  }
+
+  // The checks of the funds asked for, by asset id.
+  function fundChecks(ids) {
+    const wanted = new Set(ids)
+    const allCloses = closes(today())
+    return new Map(assetRows().map(toAsset).filter((asset) => wanted.has(asset.id)).map((asset) => [asset.id, fundView(asset, allCloses)]).filter(([, check]) => check))
+  }
 
   // A held stock's per-share figures, at today's price in the figures'
   // currency, and the owner's share of its earnings. instruction.md 9.10.
@@ -64,6 +90,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       valueEstimate: asset.valueEstimate,
       valueEstimateDate: asset.valueEstimateDate,
       marginOfSafety: marginOfSafety(asset.valueEstimate, price),
+      fundCheck: fundView(asset),
       valueReview: review,
       valueHistory: ownerValues(assetId),
       thesis: asset.thesis,
@@ -187,5 +214,5 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     return { rows, bondYield: bond }
   }
 
-  return { ownerView, lookThrough, watchlist }
+  return { ownerView, lookThrough, watchlist, fundChecks }
 }

@@ -96,7 +96,7 @@ Cross-feature needs are passed in by `app.js`:
 - `decisions` gets the purchase review from the portfolio and the buys that name
   a decision from `transactions`, which gets the decision lookup in turn.
 - `profile` checks a benchmark asset exists and starts its price refresh.
-- `income` gets rows, the portfolio's holdings, dividend events and earnings
+- `income` gets rows, the portfolio's holdings and fund checks, dividend events and earnings
   dates from market data, the FX table and the base currency.
 - `adviser` gets the AI client (only when configured), the profile, and read
   functions only: the portfolio's and income's answers, transactions, accounts

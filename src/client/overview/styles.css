@@ -175,3 +175,5 @@
 .chart-share-preview img { display: block; width: 100%; max-width: 320px; height: auto; border-radius: var(--radius-sm, 8px); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 .share-sheet .check small { display: block; }
 .share-sheet .check[hidden] { display: none; }
+
+.income-table .income-group th, .income-table .income-group td { font-weight: var(--weight-bold); }
