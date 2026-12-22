@@ -40,6 +40,7 @@ export function createFactSheetService({ ai, model, reasoningEffort, profile, ge
       text = documentText(fetched.bytes, fetched.type)
     }
     const reply = await ai.streamChat({
+      purpose: 'fact-sheet',
       model,
       reasoningEffort,
       messages: [

@@ -2,6 +2,8 @@
 // completions endpoint with streaming and tool calls (configuration.md, AI).
 // The API key is sent as a Bearer token and never appears in an error.
 
+import { readUsage } from './usage.js'
+
 export const TIMEOUT_MS = 300 * 1000
 const MAX_DETAIL = 200
 // Steps in one web search: look, then open what looks best. Each step bills
@@ -50,23 +52,38 @@ async function* events(body) {
   }
 }
 
-export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch, timeoutMs = TIMEOUT_MS }) {
+// Those known to take stream_options, to send what a stream used at its end;
+// another may refuse a request that has it, so it is read there if it comes.
+const TAKES_STREAM_OPTIONS = /^https:\/\/api\.(?:x\.ai|openai\.com)(?:\/|$)/
+
+// onUsage({ purpose, model, usage }): once for each request the provider took,
+// with usage null when it did not say (a stream that ended early).
+export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch, timeoutMs = TIMEOUT_MS, onUsage: log = () => {} }) {
   const base = String(baseUrl).replace(/\/+$/, '')
+  const streamOptions = TAKES_STREAM_OPTIONS.test(base) ? { stream_options: { include_usage: true } } : {}
+
+  // Stopped or timed out while waiting: the provider may still bill it.
+  const gaveUp = (error) => error?.name === 'TimeoutError' || error?.name === 'AbortError'
+  const tell = (entry, own) => {
+    log(entry)
+    own(entry)
+  }
 
   // One streamed answer. onText gets each piece of text as it arrives; the
   // result is the whole text and the tool calls the model asked for.
   // patience: how long this one may take, when longer than usual.
-  async function streamChat({ model, messages, tools = [], toolChoice = null, reasoningEffort = null, onText = () => {}, signal = null, patience = timeoutMs }) {
+  async function streamChat({ model, messages, tools = [], toolChoice = null, reasoningEffort = null, onText = () => {}, signal = null, patience = timeoutMs, purpose = 'answer', onUsage = () => {} }) {
     const timeout = AbortSignal.timeout(patience)
     let response
     try {
       response = await fetch(`${base}/chat/completions`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}) },
-        body: JSON.stringify({ model, messages, stream: true, ...(tools.length ? { tools, ...(toolChoice ? { tool_choice: { type: 'function', function: { name: toolChoice } } } : {}) } : {}), ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) }),
+        body: JSON.stringify({ model, messages, stream: true, ...streamOptions, ...(tools.length ? { tools, ...(toolChoice ? { tool_choice: { type: 'function', function: { name: toolChoice } } } : {}) } : {}), ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) }),
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout
       })
     } catch (error) {
+      if (gaveUp(error)) tell({ purpose, model, usage: null }, onUsage)
       if (error?.name === 'TimeoutError') throw httpError('The AI service did not answer in time', 504)
       if (error?.name === 'AbortError') throw httpError('The question was stopped', 499)
       throw httpError('The AI service could not be reached', 502)
@@ -82,9 +99,11 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
     }
 
     let text = ''
+    let used = null
     const calls = []
     try {
       for await (const event of events(response.body)) {
+        used = readUsage(event?.usage) ?? used
         const delta = event?.choices?.[0]?.delta
         if (!delta) continue
         if (typeof delta.content === 'string' && delta.content) {
@@ -105,6 +124,8 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
       if (error?.name === 'TimeoutError') throw httpError('The AI service did not answer in time', 504)
       if (error?.name === 'AbortError') throw httpError('The question was stopped', 499)
       throw httpError('The AI answer was cut off', 502)
+    } finally {
+      tell({ purpose, model, usage: used }, onUsage)
     }
     return { text, toolCalls: calls.filter((call) => call && call.name) }
   }
@@ -113,7 +134,7 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
   // nowhere else): the model searches, reads and answers with text. The
   // result is that text and every URL the searches returned, to check the
   // answer's sources against.
-  async function searchWeb({ model, instructions, query, reasoningEffort = null, signal = null }) {
+  async function searchWeb({ model, instructions, query, reasoningEffort = null, signal = null, onUsage = () => {} }) {
     const timeout = AbortSignal.timeout(timeoutMs)
     let response
     try {
@@ -124,6 +145,7 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout
       })
     } catch (error) {
+      if (gaveUp(error)) tell({ purpose: 'search', model, usage: null }, onUsage)
       if (error?.name === 'TimeoutError') throw httpError('The web search did not answer in time', 504)
       if (error?.name === 'AbortError') throw httpError('The question was stopped', 499)
       throw httpError('The web search could not be reached', 502)
@@ -134,6 +156,7 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
       throw httpError(`The web search answered ${response.status}${detail ? `: ${detail}` : ''}`, 502)
     }
     const answer = await response.json().catch(() => null)
+    tell({ purpose: 'search', model, usage: readUsage(answer?.usage) }, onUsage)
     const output = Array.isArray(answer?.output) ? answer.output : []
     const text = output.filter((item) => item?.type === 'message').flatMap((item) => (Array.isArray(item.content) ? item.content : []))
       .filter((part) => part?.type === 'output_text' && typeof part.text === 'string').map((part) => part.text).join('\n')

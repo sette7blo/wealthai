@@ -80,6 +80,7 @@ export function createReportReader({ ai, model, reasoningEffort, profile, getAss
     if (asset.kind !== 'stock') throw httpError('Only a stock has a company report to read', 400)
     const text = reportText(file, type)
     const reply = await ai.streamChat({
+      purpose: 'report',
       model,
       reasoningEffort,
       messages: [

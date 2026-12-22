@@ -17,10 +17,10 @@ export function createConversationRepository(db) {
     return get(Number(result.lastInsertRowid))
   }
 
-  const messages = (conversationId) => db.prepare('SELECT id, role, content, created_at FROM adviser_messages WHERE conversation_id = ? ORDER BY id').all(conversationId)
+  const messages = (conversationId) => db.prepare('SELECT id, role, content, created_at, usage FROM adviser_messages WHERE conversation_id = ? ORDER BY id').all(conversationId)
 
-  function addMessage(conversationId, role, content) {
-    const result = db.prepare('INSERT INTO adviser_messages (conversation_id, role, content) VALUES (?, ?, ?)').run(conversationId, role, content)
+  function addMessage(conversationId, role, content, usage = null) {
+    const result = db.prepare('INSERT INTO adviser_messages (conversation_id, role, content, usage) VALUES (?, ?, ?, ?)').run(conversationId, role, content, usage && JSON.stringify(usage))
     db.prepare("UPDATE adviser_conversations SET updated_at = datetime('now') WHERE id = ?").run(conversationId)
     return Number(result.lastInsertRowid)
   }

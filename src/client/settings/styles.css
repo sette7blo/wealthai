@@ -40,3 +40,6 @@
 .profile-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .profile-note { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; line-height: 1.45; }
 .profile-note__actions { display: flex; gap: 6px; flex-shrink: 0; }
+.settings-ai-cost { display: grid; gap: 6px; }
+.settings-ai-cost:empty { display: none; }
+.settings-ai-cost p { margin: 0; line-height: 1.45; }
