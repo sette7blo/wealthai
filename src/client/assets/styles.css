@@ -125,3 +125,16 @@
 .finding__fact { margin: 0; line-height: 1.45; }
 .finding__source { grid-column: 1; margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); }
 .finding .button { grid-column: 2; grid-row: 1 / span 2; }
+
+/* The review before buying, and the decisions kept. */
+.review { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.review-known { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.review-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.review-part p { margin: 0; }
+.decision-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.decision { display: grid; gap: 6px; padding: var(--space-4) 0; }
+.decision:first-child { padding-top: 0; }
+.decision:last-child { padding-bottom: 0; }
+.decision + .decision { border-top: var(--border-subtle); }
+.decision p { margin: 0; }
+.decision__head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }

@@ -23,6 +23,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- Review a purchase before you make it: on an asset's page, look at the checklist, the price against your value and the weight it would have, write why in a sentence, and choose Buy it or Not now. The decision is kept with what was known that day, and a buy can name the one it came from. The database gains a table (migration 26).
 - The Overview and Activity point out entries that make your returns wrong: a trade recorded far from the market price of its day, and cash that was below zero for a while because a deposit is dated too late. Fix it, or press "It is right". The database gains a column (migration 25).
 - Omaha helps you write why you own something: "Let Omaha ask you" on an asset without a reason asks a few questions, one at a time, and puts your answers together for you to edit and save. It adds nothing of its own.
 - Omaha checks facts on the web (xAI's web search) instead of relying on what it remembers: recent results, news, financing, management. What it finds about a company is kept with the source, the date the source gives and the day it checked, listed on the stock's page where you can delete it, and used again in later conversations with its age. Only the search query is sent. xAI charges per search; `AI_WEB_SEARCH=false` turns it off.

@@ -16,6 +16,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Market data | `src/server/market-data/` | `createMarketDataService` (`refresh`, `quotes`, `fxTable`, `setPrice`), providers `yahoo.js`, `coingecko.js`, `frankfurter.js`, `profiles.js` (Wikidata country and website, Nasdaq sector), `events.js` (TMX and Nasdaq dividends and earnings dates), `company-refresh.js` (when each followed asset's events and figures are asked for), `financials.js` (Nasdaq, TMX and Yahoo company figures), `report-years.js` (a fiscal year the owner read from the company's report), `home-listing.js` (an ADR's home listing: shares per receipt, dividends, share count), `logos.js` (site icons, coin images), pure `fx.js`; keeps dividend events (`dividendEvents`, `earningsDates`) and company figures (`companyFigures`) | 6 |
 | Transactions | `src/server/transactions/` | `createTransactionService`; pure `ledger.js` (`replay`), `validation.js`, `csv.js`, `import.js` | 7, 8 |
 | Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history` (with the benchmark), `periods`, `years`, `ownerView`, `lookThrough`); `owner-views.js`; pure `owner.js`, `checklist.js`, `allocation.js`, `underlying.js`, `history.js`, `returns.js`, `periods.js`, `cash.js`, `benchmark.js` | 9 |
+| Decisions | `src/server/decisions/` | `createDecisionService` (`list`, `create`, `remove`, `find`); the review itself is portfolio's `purchase` | 9.16 |
 | Income | `src/server/income/` | `createIncomeService` (`suggestions`, `dismiss`, `summary`, `calendar`, `assetRecord`); pure `dividends.js`, `record.js` | 9.8 |
 | Backup | `src/server/backup/` | `createBackupService` | security.md 9 |
 | Auth | `src/server/auth/` | `createAuthService`, `authenticate` | 11 |
@@ -46,6 +47,9 @@ Where things are. Read the entry for the feature you change, then only its folde
 | GET | `/api/portfolio/history` | `?range=1m\|ytd\|1y\|max&account=`; one point per day: value, cost, net invested; `gain` and `returns` for the range |
 | GET | `/api/portfolio/periods` | `?group=year\|quarter\|month&from=&to=&account=`; realized, income and fees per period |
 | GET | `/api/portfolio/assets/:id/owner` | the owner's view: figures by year, per share, earnings owned, estimate and margin, thesis |
+| GET | `/api/portfolio/assets/:id/purchase` | `?quantity=`; what to look at before buying (9.16) |
+| GET, POST | `/api/decisions` | `?asset=`; POST `{ assetId, choice, reason, quantity? }` |
+| DELETE | `/api/decisions/:id` | |
 | GET | `/api/income/assets/:id` | one asset's dividend record and coming dates |
 | GET | `/api/portfolio/watchlist` | watched assets against your value (9.11) |
 | GET | `/api/portfolio/look-through` | `?account=`; earnings owned per stock and in total |
@@ -68,7 +72,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Shared | `src/client/shared/` | `wealth-api.ts`, `income-api.ts`, `owner-api.ts`, `money.ts`, `figures.ts`, `charts.ts`, sheets, page states |
 | Overview | `src/client/overview/` | `/`, `/results`, `/income`; `income.ts` (the Overview panel), `years.ts` (year by year) |
 | Holdings | `src/client/holdings/` | `/holdings`, `/watchlist` (`watchlist.ts`) |
-| Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts`, `owner.ts` (with `report-year.ts`, reading a year from an annual report), `dividend-record.ts`, `share-card.ts` (with `share-card-image.ts`, `share-post.ts`) |
+| Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts`, `owner.ts` (with `report-year.ts`, reading a year from an annual report), `dividend-record.ts`, `decisions.ts` (with `purchase-review.ts`), `share-card.ts` (with `share-card-image.ts`, `share-post.ts`) |
 | Transactions | `src/client/transactions/` | `/transactions`, `/transactions/import`; `transaction-sheet.ts`, `transaction-list.ts` |
 | Accounts | `src/client/accounts/` | `/accounts` |
 | Settings | `src/client/settings/` | `/settings`; `benchmark.ts` |

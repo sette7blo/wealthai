@@ -822,6 +822,30 @@ and Activity show them above the figures, each with a link to it.
 until its date, price, type or asset changes. The history's `warnings`, which
 Omaha reads, say the same for its range, without amounts.
 
+### 9.16 Decisions
+
+Before buying, the owner reviews the purchase; what they decide is kept,
+bought or not. `GET /api/portfolio/assets/:id/purchase?quantity=` answers what
+there is to look at: the price and its day, the owner's value, the margin of
+safety and the one wanted, the checklist (9.11, stocks with figures), the
+asset's weight now and, with units and a price, after buying them (`weight`,
+`weightAfter`, of the total with cash). The purchase is paid from tracked cash
+(9.7) as far as it goes, which leaves the total as it is; the rest is new money
+and adds to it (`costBase`, `newMoneyBase`). Fees are left out.
+
+`POST /api/decisions` with `{ assetId, choice: "buy" | "pass", reason,
+quantity? }` keeps it. The reason is required (500 characters). The date, the
+price, the value, the checklist and the weights are the server's own that day,
+never the request's, and later changes leave them as they were: a decision is a
+record, so it cannot be edited, only deleted (`DELETE /api/decisions/:id`).
+`GET /api/decisions` (optional `?asset=`) lists them, newest first, each with
+the `buys` recorded from it.
+
+A buy may name the decision it came from (`decisionId` on a transaction): one
+to buy, of the same asset; several buys can share one. It is never required.
+Changing the buy to another asset or type drops it, and deleting the decision
+leaves the buy. Deleting an asset deletes its decisions.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
@@ -952,6 +976,17 @@ an asset with a source each price you set, by day, with Remove; each
 account's part; the asset's transactions. The header has Share, Watch, Edit
 details and Add a transaction; its eyebrow is the kind and currency.
 
+Under why you own it, Your decisions (9.16), newest first: bought or not, the
+day, the reason, and what was known then, with the buys recorded from it, or
+Record the purchase, which opens the transaction sheet filled in. Review a
+purchase opens a sheet: the checklist, the price against your value (with Set
+your value when there is none), what you wrote about it, the units you would
+buy with the weight now and after, and why in a sentence; then Buy it or Not
+now, which keep the decision. No order is placed. With Omaha on, Ask Omaha
+asks what could go wrong, only when pressed, over the review, which stays as it
+was typed; the question holds the weights and the reason, never units or
+amounts.
+
 Share makes an image of why you watch or own the asset, 16:9 so X shows it
 whole, made in the browser: the logo, symbol and name, why you own it (or
 would buy it) in your words, the price and your value with the gap, and facts
@@ -1024,6 +1059,9 @@ to add, edit or delete one (a dividend or interest takes the amount before
 tax and what was received, the tax withheld being the difference: typing
 either one fills the other); and the CSV import page (`/transactions/import`)
 with its preview.
+
+A buy offers the asset's decisions to buy (9.16) made in the half year before
+it, the newest without a buy chosen for a new one; None is always there.
 
 ### 10.5 Accounts (`/accounts`)
 

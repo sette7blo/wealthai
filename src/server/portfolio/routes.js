@@ -1,7 +1,9 @@
+import { amount } from '../shared/fields.js'
 import { sendJson } from '../shared/http.js'
 
 const ASSET = /^\/api\/portfolio\/assets\/(\d+)$/
 const OWNER = /^\/api\/portfolio\/assets\/(\d+)\/owner$/
+const PURCHASE = /^\/api\/portfolio\/assets\/(\d+)\/purchase$/
 
 function accountFilter(url) {
   const value = url.searchParams.get('account')
@@ -26,6 +28,7 @@ export function createPortfolioRoutes(service) {
     } else if (url.pathname === '/api/portfolio/watchlist') sendJson(res, 200, service.watchlist())
     else if (url.pathname === '/api/portfolio/look-through') sendJson(res, 200, service.lookThrough({ accountId: accountFilter(url) }))
     else if (OWNER.test(url.pathname)) sendJson(res, 200, service.ownerView(Number(OWNER.exec(url.pathname)[1])))
+    else if (PURCHASE.test(url.pathname)) sendJson(res, 200, service.purchase(Number(PURCHASE.exec(url.pathname)[1]), amount(url.searchParams.get('quantity') || 0, 'quantity') || null))
     else if (url.pathname === '/api/portfolio/years') sendJson(res, 200, service.years({ accountId: accountFilter(url) }))
     else if (url.pathname === '/api/portfolio/entry-checks') sendJson(res, 200, service.entryChecks({ accountId: accountFilter(url) }))
     else if (url.pathname === '/api/portfolio/accounts') sendJson(res, 200, service.accounts())

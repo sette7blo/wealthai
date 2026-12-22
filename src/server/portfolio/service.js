@@ -8,10 +8,12 @@ import { underlying } from './underlying.js'
 import { mirror, totalReturnIndex, yearly } from './benchmark.js'
 import { cashBalances, settler } from './cash.js'
 import { cashGaps, entryWarnings, unusualTrades } from './entry-checks.js'
+import { MARGIN_WANTED } from './checklist.js'
 import { createOwnerViews } from './owner-views.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
 import { rangeReturns, growthIndex, rebase } from './returns.js'
+import { purchaseEffect } from './purchase.js'
 import { httpError } from '../shared/http.js'
 
 const EPSILON = 1e-9
@@ -190,6 +192,17 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { baseCurrency: result.baseCurrency, holding, accounts: holding?.accounts.map((entry) => ({ ...entry, account: toAccount(rows.find((row) => Number(row.id) === entry.accountId)) })) ?? [], leftOut }
   }
 
+  // What the owner looks at before buying. instruction.md 9.16.
+  function purchase(assetId, quantity = null) {
+    const { asset, price, marginOfSafety, checklist, bondYield: bond } = ownerView(assetId)
+    const { holdings: held, summary: totals, currency } = compute()
+    const rate = fxTable().rate(asset.currency, currency)
+    return {
+      assetId, price, priceDate: quotes().get(assetId)?.date ?? null, currency: asset.currency, baseCurrency: currency,
+      valueEstimate: asset.valueEstimate, marginOfSafety, marginWanted: marginWanted() ?? MARGIN_WANTED, checklist, bondYield: bond, quantity,
+      ...purchaseEffect({ quantity, priceBase: price === null || rate === null ? null : price * rate, heldBase: held.find((entry) => entry.asset.id === assetId)?.valueBase ?? (held.some((entry) => entry.asset.id === assetId) ? null : 0), totalBase: totals.valueBase, cashBase: totals.cashBase })
+    }
+  }
 
   // Each account's value, cost and result in its own currency, plus its value
   // in the base currency for its share of the whole.
@@ -317,5 +330,5 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   const { ownerView, lookThrough, watchlist } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, today })
 
-  return { summary, holdings, assetPosition, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years }
+  return { summary, holdings, assetPosition, purchase, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years }
 }

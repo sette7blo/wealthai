@@ -16,6 +16,7 @@ import { getIncomeSummary } from '../shared/income-api.js'
 import { listConversations, openAdviser } from '../shared/adviser-api.js'
 import { errorText, openEditAsset, openSetMer, openSetPrice } from './asset-sheets.js'
 import { dividendRecordSection } from './dividend-record.js'
+import { decisionsSection } from './decisions.js'
 import { announcementsSection } from './announcements.js'
 import { ownerSections } from './owner.js'
 import { positionPanel } from './position.js'
@@ -134,7 +135,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
       const details = [asset.name, asset.isin, asset.country, asset.sector, asset.website].filter(Boolean).join(' · ')
       const remove = el('button', { type: 'button', class: 'button button--small button--danger', text: 'Delete asset' })
       remove.addEventListener('click', async () => {
-        if (!window.confirm(`Delete ${asset.symbol} and its prices?`)) return
+        if (!window.confirm(`Delete ${asset.symbol}, its prices and your decisions about it?`)) return
         try {
           await deleteAsset(asset.id)
           context.navigate('/holdings')
@@ -148,6 +149,14 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
         context.capabilities.adviser && profile.adviser ? adviserLine(asset.id) : '',
         holding ? positionPanel(asset, holding, base, { yield: paying, onSetMer: () => openSetMer(asset, load) }) : '',
         owner.reasons,
+        decisionsSection(asset, {
+          adviser: context.capabilities.adviser && profile.adviser,
+          onSetValue: owner.editValue,
+          onRecord: (decision) => openTransactionSheet({
+            accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, onSaved: load,
+            preset: { assetId: asset.id, type: 'buy', quantity: decision.quantity ?? undefined, decisionId: decision.id }
+          })
+        }),
         owner.business,
         fund ? factSheetSection(asset, { adviser: context.capabilities.adviser && profile.adviser, onMer: load }) : '',
         dividendRecordSection(asset.id, (due) => openTransactionSheet({

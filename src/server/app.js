@@ -26,6 +26,8 @@ import { createEtfSplitProvider } from './market-data/etf-splits.js'
 import { createAnnouncementProvider } from './market-data/announcements.js'
 import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
+import { createDecisionService } from './decisions/service.js'
+import { createDecisionRoutes } from './decisions/routes.js'
 import { createIncomeService } from './income/service.js'
 import { createIncomeRoutes } from './income/routes.js'
 import { createAiClient } from './ai/client.js'
@@ -77,6 +79,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
   // Built after the services they call, on first use.
   let transactionService
   let marketDataService
+  let decisionService
   const accountService = createAccountService(db, { countTransactions: (id) => transactionService.countForAccount(id) })
   const assetService = createAssetService(db, {
     describe: (provider, providerId, currency) => marketDataService.describe(provider, providerId, currency),
@@ -105,6 +108,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
       const row = assetService.getRow(id)
       return row ? toAsset(row) : null
     },
+    getDecision: (id) => decisionService.find(id),
     findAssetsBySymbol: (symbol) => assetService.findBySymbol(symbol),
     today: clock,
     // An older trade may need older prices; fetch them in the background.
@@ -148,6 +152,12 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     bondYield: () => marketDataService.bondYield(),
     marginWanted: () => profileService.getProfile().marginWanted,
     breakdowns: () => breakdownService.allBreakdowns()
+  })
+  decisionService = createDecisionService(db, {
+    // The day's price, value, checklist and weights, never the request's.
+    review: (assetId, quantity) => portfolioService.purchase(assetId, quantity),
+    buysOf: (decisionId) => transactionService.fromDecision(decisionId),
+    today: clock
   })
   const incomeService = createIncomeService(db, {
     accountRows: () => accountService.listAccounts(),
@@ -224,6 +234,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createAssetRoutes(assetService, breakdownService),
     createTransactionRoutes(transactionService),
     createPortfolioRoutes(portfolioService),
+    createDecisionRoutes(decisionService),
     createIncomeRoutes(incomeService),
     createAdviserRoutes(adviserService),
     createFactSheetRoutes(factSheetService, reportReader),

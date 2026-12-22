@@ -8,9 +8,9 @@ import { replay } from './ledger.js'
 import { cleanTransaction, toTransaction, TRADES } from './validation.js'
 import { previewImport } from './import.js'
 
-export function createTransactionService(db, { getAccountRow, getAssetRow, findAssetsBySymbol, today, inTotals = () => true, onChanged = () => {} }) {
+export function createTransactionService(db, { getAccountRow, getAssetRow, findAssetsBySymbol, today, getDecision = () => null, inTotals = () => true, onChanged = () => {} }) {
   const repository = createTransactionRepository(db)
-  const ctx = () => ({ account: getAccountRow, asset: getAssetRow, today: today() })
+  const ctx = () => ({ account: getAccountRow, asset: getAssetRow, decision: getDecision, today: today() })
 
   function list({ accountId = null, assetId = null, type = null } = {}) {
     // Without an account: the accounts counted in the whole portfolio.
@@ -52,7 +52,10 @@ export function createTransactionService(db, { getAccountRow, getAssetRow, findA
     // A trade is always in its asset's currency, so a new asset brings its own.
     const { currency, ...kept } = current
     const carried = TRADES.includes(input.type ?? current.type) ? kept : current
-    const clean = cleanTransaction({ ...carried, ...input }, ctx())
+    const next = { ...carried, ...input }
+    // Another asset or type no longer comes from that decision.
+    if (input.decisionId === undefined && (next.type !== current.type || Number(next.assetId) !== current.assetId)) next.decisionId = null
+    const clean = cleanTransaction(next, ctx())
     // Both the old place and the new one must still add up.
     checkPosition(current.accountId, current.assetId, { removeId: id })
     checkPosition(clean.accountId, clean.assetId, { removeId: id, add: { ...clean, id } })
@@ -92,6 +95,8 @@ export function createTransactionService(db, { getAccountRow, getAssetRow, findA
 
   return {
     list, get, create, update, confirmPrice, remove, importPreview, importCommit,
+    // The buys recorded from one of the owner's decisions, oldest first.
+    fromDecision: (decisionId) => repository.fromDecision(decisionId).map(toTransaction),
     rows: () => repository.list(),
     firstDates: repository.firstDates,
     earliestDate: repository.earliestDate,

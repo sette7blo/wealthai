@@ -60,6 +60,8 @@ export interface Transaction {
   currency: string
   note: string | null
   imported: boolean
+  // The owner's decision a buy came from.
+  decisionId: number | null
 }
 
 export interface HoldingAccount {
