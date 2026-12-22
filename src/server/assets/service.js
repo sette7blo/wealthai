@@ -2,6 +2,8 @@
 // Yahoo or CoinGecko fills its name, kind and currency from the source; a
 // manual asset is described by hand and priced by hand. instruction.md 5.
 import { createAssetRepository } from '../db/repositories/assets.js'
+import { createValueEstimateRepository } from '../db/repositories/value-estimates.js'
+import { inTransaction } from '../db/transaction.js'
 import { amount, currencyCode, oneOf, text } from '../shared/fields.js'
 import { httpError } from '../shared/http.js'
 import { normaliseSector } from '../shared/sectors.js'
@@ -26,6 +28,8 @@ export function toAsset(row) {
     // own it. Wealthai never estimates a value itself.
     valueEstimate: row.value_estimate ?? null,
     valueEstimateDate: row.value_estimate_date ?? null,
+    // The day the owner last said it still holds, since it was set.
+    valueConfirmedDate: row.value_confirmed_date ?? null,
     thesis: row.thesis ?? null,
     // A fund's yearly fee in percent, already in its price. instruction.md 9.13.
     mer: row.mer ?? null,
@@ -66,16 +70,19 @@ function details(input, current = {}) {
 }
 
 // A new estimate is dated today; clearing it clears the date.
-function ownerNotes(input, current) {
+function ownerNotes(input, current, day) {
   let valueEstimate = current.valueEstimate
-  let valueEstimateDate = current.valueEstimateDate
+  let { valueEstimateDate, valueConfirmedDate } = current
   if (input.valueEstimate !== undefined) {
     valueEstimate = input.valueEstimate === null || input.valueEstimate === '' ? null : amount(input.valueEstimate, 'valueEstimate')
     if (valueEstimate === 0) throw httpError('valueEstimate must be more than 0', 400)
-    if (valueEstimate !== current.valueEstimate) valueEstimateDate = valueEstimate === null ? null : new Date().toISOString().slice(0, 10)
+    if (valueEstimate !== current.valueEstimate) {
+      valueEstimateDate = valueEstimate === null ? null : day
+      valueConfirmedDate = null
+    }
   }
   const thesis = input.thesis === undefined ? current.thesis : text(input.thesis, 'thesis', { max: 2000 })
-  return { valueEstimate, valueEstimateDate, thesis }
+  return { valueEstimate, valueEstimateDate, valueConfirmedDate, thesis }
 }
 
 // A fund's MER in percent a year: 0 to 10, or cleared.
@@ -94,8 +101,9 @@ function watching(input, current) {
   return input.watched ? current.watchedSince ?? new Date().toISOString().slice(0, 10) : null
 }
 
-export function createAssetService(db, { describe, countTransactions, onCreated = () => {}, onWebsiteChanged = () => {}, onWatched = () => {}, onCurrencyChanged = () => {} }) {
+export function createAssetService(db, { describe, countTransactions, onCreated = () => {}, onWebsiteChanged = () => {}, onWatched = () => {}, onCurrencyChanged = () => {}, priceOf = () => null, today = () => new Date().toISOString().slice(0, 10) }) {
   const repository = createAssetRepository(db)
+  const values = createValueEstimateRepository(db)
 
   const listAssets = () => repository.list().map(toAsset)
   const rows = () => repository.list()
@@ -150,15 +158,21 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
     const current = getAsset(id)
     const currency = priceCurrency(input, current)
     const changed = currency !== current.currency
-    const notes = ownerNotes(input, current)
-    const updated = toAsset(repository.update(id, {
+    const notes = ownerNotes(input, current, today())
+    // Your value per share was in the old currency.
+    if (changed) Object.assign(notes, { valueEstimate: null, valueEstimateDate: null, valueConfirmedDate: null })
+    const price = notes.valueEstimate === current.valueEstimate ? null : priceOf(id)
+    const save = (fields) => inTransaction(db, () => {
+      if (notes.valueEstimate !== current.valueEstimate) values.save(id, { date: today(), action: notes.valueEstimate === null ? 'removed' : 'set', value: notes.valueEstimate, price, currency: current.currency })
+      return repository.update(id, fields)
+    })
+    const updated = toAsset(save({
       symbol: input.symbol === undefined ? current.symbol : text(input.symbol, 'symbol', { max: 40, required: true }).toUpperCase(),
       name: input.name === undefined ? current.name : text(input.name, 'name', { max: 120, required: true }),
       kind: input.kind === undefined ? current.kind : oneOf(input.kind, 'kind', ASSET_KINDS),
       ...details(input, current),
       currency,
-      // Your value per share was in the old currency.
-      ...(changed ? { ...notes, valueEstimate: null, valueEstimateDate: null } : notes),
+      ...notes,
       watchedSince: watching(input, current),
       mer: merPercent(input.mer, current.mer)
     }))
@@ -173,6 +187,23 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
     }
     return updated
   }
+
+  // The owner looked again and the value still holds.
+  function confirmValue(id) {
+    const asset = getAsset(id)
+    if (asset.valueEstimate === null) throw httpError('There is no value to confirm', 409)
+    const date = today()
+    const price = priceOf(id)
+    inTransaction(db, () => {
+      // Set today, it already stands.
+      if (asset.valueEstimateDate !== date) values.save(id, { date, action: 'confirmed', value: asset.valueEstimate, price, currency: asset.currency })
+      repository.confirmValue(id, date)
+    })
+    return getAsset(id)
+  }
+
+  // Newest first.
+  const valueHistory = (id) => values.list(id).map(({ date, action, value, price, currency }) => ({ date, action, value, price, currency }))
 
   function deleteAsset(id) {
     getAsset(id)
@@ -192,5 +223,5 @@ export function createAssetService(db, { describe, countTransactions, onCreated 
     return found
   }
 
-  return { listAssets, rows, getRow, getAsset, findBySymbol, createAsset, updateAsset, deleteAsset, unprofiled, fillProfile, unlogoed, saveLogo, getLogo }
+  return { listAssets, rows, getRow, getAsset, findBySymbol, createAsset, updateAsset, confirmValue, valueHistory, deleteAsset, unprofiled, fillProfile, unlogoed, saveLogo, getLogo }
 }

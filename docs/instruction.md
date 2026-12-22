@@ -70,6 +70,10 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   than zero, dated the day it is set; clearing it clears the date) and a
   thesis ("why I own it", up to 2000 characters). Wealthai never estimates a
   value itself.
+- Every value is kept: each set, confirmed (`POST /api/assets/:id/confirm-value`,
+  the owner saying it still holds; 409 without one) or removed, with its day,
+  the price that day and the currency. The last change of a day replaces the
+  others of that day. Saving the same value again is not confirming it.
 - Watched (on the watchlist, 9.11) since a day, held or not.
 - An ETF or fund's split by sector and by country, and its largest holdings
   (9.13): percentages of the fund, with the date they are as of and where they
@@ -513,6 +517,14 @@ guide's two stages and each test:
   holdings left out are named: funds, and stocks without figures.
 - Margin of safety: one less the price over the owner's value estimate;
   negative when the price is above it.
+- The owner's value needs checking (`valueReview: { reason, date, valuedOn }`,
+  else null) when, since the day it was set or last confirmed, the company
+  reported (`results`: a day from the exchange's data (6), never an estimated
+  one), a fiscal year in its figures ended (`year`, for listings without
+  results days), or more than 365 days went by (`age`), in that order. Results
+  on the day itself count as seen, and a results day counts from the day after.
+  The price test (9.11) keeps its result, marked `review`. `valueHistory` gives
+  the values kept (5), newest first.
 - A fiscal year the market data does not have yet (a company reports weeks
   before Yahoo has the year) can be read from the company's annual report or
   year-end statements, with Omaha on: `POST /api/assets/:id/annual-report`
@@ -538,7 +550,8 @@ guide's two stages and each test:
   `DELETE /api/assets/:id/report-years/:periodEnd` removes one.
 - `GET /api/portfolio/assets/:id/owner` gives the figures (`reportYears`
   naming the years read from a report), the per-share figures, the earnings
-  owned, the estimate with its margin, and the thesis.
+  owned, the estimate with its margin, its `valueReview` and `valueHistory`, and the
+  thesis.
 
 ### 9.11 Watchlist
 
@@ -954,6 +967,8 @@ or more what was made on it so far; quiet lines for the dividend yield with
 the yield on cost (a holding that pays) and a fund's MER with about what it
 costs a year, changed in place (9.13). Then why you own it (9.10): the
 reason in your words, then your value per share with its margin of safety,
+why it needs checking (9.10) with Still right and Change it, and, with more
+than one kept, your value over time, folded: each with its day and price;
 shown as written, with an edit button in the panel's heading that changes
 both in one sheet, and an invitation to write each while it is empty; for an asset with no units held (watched or sold) the
 same panel is why you would buy it, the case written before buying, kept
@@ -1131,6 +1146,9 @@ on any row, Your value: the deepest discount first, then above, then without
 a value. No
 day change: a watched price's daily move is noise. Add opens the asset
 picker; a row opens the asset. Empty, it explains the idea.
+
+Under the price, "Check value" marks a value that needs checking (9.10), with
+why on hover.
 
 ### 10.10 Omaha dock
 

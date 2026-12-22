@@ -29,7 +29,7 @@ function finiteOrNull(value) {
   return Number.isFinite(value) ? value : null
 }
 
-export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map(), companyFigures = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, marginWanted = () => undefined, breakdowns = () => new Map() }) {
+export function createPortfolioService({ accountRows, assetRows, transactionRows, quotes, closes = () => new Map(), today = () => new Date().toISOString().slice(0, 10), fxTable, baseCurrency, toAsset, toAccount, benchmarkAssetId = () => null, dividendEvents = () => new Map(), companyFigures = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, marginWanted = () => undefined, ownerValues = () => [], breakdowns = () => new Map() }) {
   function compute({ accountId = null, every = false } = {}) {
     const accounts = new Map(accountRows().map((row) => [Number(row.id), row]))
     const base = accountId !== null && accounts.has(accountId) ? accounts.get(accountId).currency : baseCurrency()
@@ -194,12 +194,12 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   // What the owner looks at before buying. instruction.md 9.16.
   function purchase(assetId, quantity = null) {
-    const { asset, price, marginOfSafety, checklist, bondYield: bond } = ownerView(assetId)
+    const { asset, price, marginOfSafety, valueReview, checklist, bondYield: bond } = ownerView(assetId)
     const { holdings: held, summary: totals, currency } = compute()
     const rate = fxTable().rate(asset.currency, currency)
     return {
       assetId, price, priceDate: quotes().get(assetId)?.date ?? null, currency: asset.currency, baseCurrency: currency,
-      valueEstimate: asset.valueEstimate, marginOfSafety, marginWanted: marginWanted() ?? MARGIN_WANTED, checklist, bondYield: bond, quantity,
+      valueEstimate: asset.valueEstimate, marginOfSafety, valueReview, marginWanted: marginWanted() ?? MARGIN_WANTED, checklist, bondYield: bond, quantity,
       ...purchaseEffect({ quantity, priceBase: price === null || rate === null ? null : price * rate, heldBase: held.find((entry) => entry.asset.id === assetId)?.valueBase ?? (held.some((entry) => entry.asset.id === assetId) ? null : 0), totalBase: totals.valueBase, cashBase: totals.cashBase })
     }
   }
@@ -328,7 +328,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { baseCurrency: baseCurrency(), currency, group, from, to, ...result }
   }
 
-  const { ownerView, lookThrough, watchlist } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, today })
+  const { ownerView, lookThrough, watchlist } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, ownerValues, today })
 
   return { summary, holdings, assetPosition, purchase, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years }
 }

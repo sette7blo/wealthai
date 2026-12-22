@@ -153,6 +153,10 @@ export function ownerView(owner, holding, firstBuy, { amounts }) {
     price: owner.price,
     currency: owner.currency,
     marginOfSafety: round(owner.marginOfSafety),
+    // Why the owner's value needs checking (null when it does not), and each
+    // one they set, kept or removed, with the price that day.
+    valueReview: owner.valueReview,
+    valueHistory: (owner.valueHistory ?? []).slice(0, 20).map(({ date, action, value, price, currency }) => ({ date, action, valuePerShare: value, price, currency })),
     figures: owner.figures,
     checklist: checklistView(owner.checklist),
     treasuryYield: round(owner.bondYield?.value),
@@ -229,6 +233,7 @@ export function watchlistView(watchlist) {
     price: row.price,
     date: row.date,
     marginOfSafety: round(row.marginOfSafety),
+    valueReview: row.valueReview,
     earningsYield: round(row.earningsYield),
     returnOnEquity: round(row.returnOnEquity),
     priceEarnings: round(row.priceEarnings, 2),

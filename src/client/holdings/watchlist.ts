@@ -4,6 +4,7 @@
 import type { PageContext } from '../app/pages.js'
 import { openAssetPicker } from '../assets/asset-picker.js'
 import { errorText } from '../assets/asset-sheets.js'
+import { reviewText } from '../assets/value-history.js'
 import { assetMark } from '../shared/asset-mark.js'
 import { el } from '../shared/dom.js'
 import { money, percent, shortDate } from '../shared/money.js'
@@ -66,7 +67,8 @@ function priceCell(row: WatchRow): HTMLElement {
   const m = row.marginOfSafety
   return el('td', {},
     el('span', { class: 'num', text: money(row.price, row.asset.currency, { isPrice: true }) }),
-    m === null ? '' : el('span', { class: `cell-sub num${m >= 0 ? ' margin-below' : ''}`, title: `Your value ${money(row.valueEstimate, row.asset.currency, { isPrice: true })}`, text: `${percent(Math.abs(m))} ${m >= 0 ? 'below' : 'above'}` }))
+    m === null ? '' : el('span', { class: `cell-sub num${m >= 0 ? ' margin-below' : ''}`, title: `Your value ${money(row.valueEstimate, row.asset.currency, { isPrice: true })}`, text: `${percent(Math.abs(m))} ${m >= 0 ? 'below' : 'above'}` }),
+    row.valueReview ? el('span', { class: 'cell-sub', text: 'Check value', title: reviewText(row.valueReview) }) : '')
 }
 
 // What the business earns for its price; a loss is said in one word.

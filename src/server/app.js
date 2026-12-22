@@ -84,6 +84,9 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
   const assetService = createAssetService(db, {
     describe: (provider, providerId, currency) => marketDataService.describe(provider, providerId, currency),
     countTransactions: (id) => transactionService.countForAsset(id),
+    // The price beside each value the owner sets.
+    priceOf: (id) => marketDataService.quotes().get(id)?.price ?? null,
+    today: clock,
     // A new asset gets its prices at once, in the background.
     onCurrencyChanged: (id) => { marketDataService.reprice(id).catch(() => {}) },
     onWatched: (id) => {
@@ -143,6 +146,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     fxTable: () => marketDataService.fxTable(),
     baseCurrency: () => profileService.getProfile().baseCurrency,
     toAsset,
+    ownerValues: (id) => assetService.valueHistory(id),
     toAccount,
     benchmarkAssetId: () => profileService.getProfile().benchmarkAssetId,
     dividendEvents: () => marketDataService.dividendEvents(),

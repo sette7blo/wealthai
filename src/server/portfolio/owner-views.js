@@ -2,14 +2,23 @@
 // and the company figures from market data. instruction.md 9.10.
 import { httpError } from '../shared/http.js'
 import { checklist, stagesPassed } from './checklist.js'
+import { markValueTest, valueReview } from './value-review.js'
 import { businessYears, currentFigures, marginOfSafety, marginRange, retainedEarnings, withLeases } from './owner.js'
 
-export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, marginWanted = () => undefined, today = () => new Date().toISOString().slice(0, 10) }) {
+export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures: allFigures, dividendEvents = () => new Map(), earningsDates = () => new Map(), estimatedEarnings = () => new Set(), bondYield = () => null, marginWanted = () => undefined, ownerValues = () => [], today = () => new Date().toISOString().slice(0, 10) }) {
   // Each company's figures, lease payments kept only for IFRS reporters.
   function companyFigures() {
     const countries = new Map(assetRows().map(toAsset).map((asset) => [asset.id, asset.country]))
     return new Map([...allFigures()].map(([id, figures]) => [id, withLeases(figures, countries.get(id))]))
   }
+
+  // Why the owner's value needs checking, if it does.
+  const reviewOf = (asset, figures, earnings, estimated) => (asset.valueEstimate === null ? null : valueReview({
+    valuedOn: asset.valueConfirmedDate ?? asset.valueEstimateDate,
+    results: (earnings.get(asset.id) ?? []).filter((date) => !estimated.has(`${asset.id}:${date}`)),
+    years: (figures?.years ?? []).map((year) => year.periodEnd),
+    today: today()
+  }))
 
   // A held stock's per-share figures, at today's price in the figures'
   // currency, and the owner's share of its earnings. instruction.md 9.10.
@@ -32,12 +41,13 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     const years = figures ? businessYears(figures.years) : []
     // No dividend in any year's figures nor on record: it paid none.
     const paysNone = years.length > 0 && years.every((year) => year.dividendsPaid === null) && !(dividendEvents().get(assetId) ?? []).length
+    const review = reviewOf(asset, figures, earningsDates(), estimatedEarnings())
     return {
       currency: result.currency,
       asset,
       price,
       bondYield: bondYield(),
-      checklist: figures ? checklist(years, share.now, bondYield()?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price), marginWanted()) : null,
+      checklist: figures ? markValueTest(checklist(years, share.now, bondYield()?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price), marginWanted()), review) : null,
       figures: figures && {
         source: figures.source,
         currentSource: figures.currentSource ?? figures.source,
@@ -54,6 +64,8 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       valueEstimate: asset.valueEstimate,
       valueEstimateDate: asset.valueEstimateDate,
       marginOfSafety: marginOfSafety(asset.valueEstimate, price),
+      valueReview: review,
+      valueHistory: ownerValues(assetId),
       thesis: asset.thesis,
       lookThrough: holding && share ? { units: holding.quantity, earnings: share.earnings, earningsBase: share.earningsBase } : null
     }
@@ -147,6 +159,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
       const converted = paid.map((event) => fx.convert(event.amount, event.currency, asset.currency))
       const perUnit = converted.includes(null) ? null : converted.reduce((sum, value) => sum + value, 0)
       const nextEarnings = (earnings.get(asset.id) ?? []).filter((date) => date >= day).sort()[0] ?? null
+      const review = reviewOf(asset, figures, earnings, estimated)
       return {
         asset,
         held: (held.get(asset.id) ?? 0) > 0,
@@ -155,6 +168,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         dayChange: price !== null && quote?.previous ? price / quote.previous - 1 : null,
         valueEstimate: asset.valueEstimate,
         marginOfSafety: marginOfSafety(asset.valueEstimate, price),
+        valueReview: review,
         earningsYield: now?.earningsYield ?? null,
         returnOnEquity: now?.returnOnEquity ?? null,
         priceEarnings: now?.priceEarnings ?? null,
@@ -162,7 +176,7 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
         nextEarnings,
         // Estimated by Nasdaq's data vendor from past dates, not set by the company.
         nextEarningsEstimated: nextEarnings !== null && estimated.has(`${asset.id}:${nextEarnings}`),
-        checklist: figures ? checklist(businessYears(figures.years), now, bond?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price), wanted) : null
+        checklist: figures ? markValueTest(checklist(businessYears(figures.years), now, bond?.value ?? null, asset.sector, marginOfSafety(asset.valueEstimate, price), wanted), review) : null
       }
     })
     // Furthest through the funnel first (both stages, the business only,

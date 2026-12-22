@@ -389,7 +389,7 @@ function checkRepositoryAccess(filePath, imports) {
     const allowedRepositoryByFeature = {
       profile: new Set(['settings']),
       accounts: new Set(['accounts']),
-      assets: new Set(['assets', 'breakdowns']),
+      assets: new Set(['assets', 'breakdowns', 'value-estimates']),
       transactions: new Set(['transactions']),
       'market-data': new Set(['prices', 'fx-rates', 'settings', 'dividends', 'financials', 'fund-splits']),
       income: new Set(['dismissed-dividends']),

@@ -37,6 +37,7 @@ export interface Asset {
   // The owner's value per share (asset currency), its date, and why they own it.
   valueEstimate: number | null
   valueEstimateDate: string | null
+  valueConfirmedDate: string | null
   thesis: string | null
   // A fund's MER in percent a year, already in its price.
   mer: number | null

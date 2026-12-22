@@ -43,7 +43,7 @@ export function checkFigure(test: CheckTest): string {
     case 'returnOnEquity':
     case 'returnOnCapital': return test.years ? `lowest ${percent(value)}, average ${percent(test.average ?? null)}` : `${percent(value)} today`
     case 'profitable': return `${value} of ${test.years} years`
-    case 'belowValue': return marginFigure(value, test.wanted)
+    case 'belowValue': return `${marginFigure(value, test.wanted)}${test.review ? '; check your value' : ''}`
   }
 }
 
