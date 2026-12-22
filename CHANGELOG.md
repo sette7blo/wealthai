@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 
+- Omaha's web searches cost less: each one reads in two steps at most and thinks less, where it had no limit before. An answer may find a little less.
 - The watchlist shows how many of each stage's tests pass ("2/4") and marks a stage with an X as soon as one fails, as its page does. A mix of passed and failed tests used to show a dash, like an unknown. On a phone the table now fits the screen: it shows the tests, or the earnings yield when sorted by it.
 - Omaha finishes and keeps an answer when you close the page or lose the connection: open the conversation again to see it. A Stop button ends an answer, and stops what it costs; closing the page no longer does.
 

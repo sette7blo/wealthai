@@ -194,7 +194,7 @@ export function createAdviserService(db, { ai, model, reasoningEffort = null, pr
     searches.count += 1
     try {
       const day = readers.today()
-      const answer = await ai.searchWeb({ model, instructions: SEARCH_INSTRUCTIONS, query, signal })
+      const answer = await ai.searchWeb({ model, instructions: SEARCH_INSTRUCTIONS, query, reasoningEffort: reasoningEffort ? 'low' : null, signal })
       const found = parseFindings(answer.text, answer.sources, day)
       if (asset && found.length) findings.add(asset.id, found, { checked: day, query, conversationId })
       return JSON.stringify({ query, checked: day, kept: Boolean(asset && found.length), findings: found })
