@@ -117,5 +117,26 @@ export const LEDGER_MIGRATIONS = [
       CREATE INDEX ai_usage_date ON ai_usage (date);
       ALTER TABLE adviser_messages ADD COLUMN usage TEXT;
     `)
+  },
+  {
+    version: 31,
+    name: 'moments',
+    // The owner's limits on an asset, and what they dismissed on the
+    // Overview. instruction.md 9.21.
+    up: (db) => db.exec(`
+      CREATE TABLE asset_limits (
+        asset_id INTEGER PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE,
+        price_below REAL,
+        price_above REAL,
+        share_above REAL
+      );
+      CREATE TABLE dismissed_moments (
+        key TEXT PRIMARY KEY,
+        asset_id INTEGER NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+        crossing INTEGER NOT NULL DEFAULT 0,
+        dismissed_on TEXT NOT NULL
+      );
+      CREATE INDEX dismissed_moments_asset ON dismissed_moments (asset_id);
+    `)
   }
 ]

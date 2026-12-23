@@ -184,6 +184,8 @@ export interface Profile {
   rules: string
   // The cash share wanted, 0 to 0.9, or null.
   cashCushion: number | null
+  // The largest share wanted in one holding that is not a fund, or null.
+  largestShare: number | null
   notes: ProfileNote[]
   proposals: NoteProposal[]
 }

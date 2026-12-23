@@ -189,3 +189,5 @@ server, never the owner's amounts, positions or profile.
 Only at moments that matter: after a held or watched company reports, before
 a trade the owner is entering, when the yearly letter is due, and for the
 loose ends (stale values, missing reasons). Never a stream of notifications.
+Wealthai finds these moments by rules (`instruction.md` 9.21); Omaha is asked
+only when the owner presses the card.

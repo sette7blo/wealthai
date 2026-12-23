@@ -338,7 +338,7 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
     return { currency, ...yearRecord({ transactions, accounts, assets, closes: closes(to), fx: fxTable(), currency, points, from, to }) }
   }
 
-  const { ownerView, lookThrough, watchlist, fundChecks } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, ownerValues, closes, benchmarkAssetId, today })
+  const { ownerView, lookThrough, watchlist, fundChecks, valueStates } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, ownerValues, closes, benchmarkAssetId, today })
 
-  return { summary, holdings, assetPosition, purchase, fundChecks, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years, holdingYear }
+  return { summary, holdings, assetPosition, purchase, fundChecks, valueStates, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years, holdingYear }
 }
