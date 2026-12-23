@@ -1128,20 +1128,37 @@ than one kept, your value over time, folded: each with its day and price;
 shown as written, with an edit button in the panel's heading that changes
 both in one sheet, and an invitation to write each while it is empty; for an asset with no units held (watched or sold) the
 same panel is why you would buy it, the case written before buying, kept
-when you buy. Then for a stock the business (9.10: first the checklist
-(9.11), headed by how far it gets, then the business stage and the price
-stage in that order, each with its result and its tests, each the test, a box
-marked as on a school test (a green check for passed, a red X for failed,
-a grey dash for unknown), and the
-figure it used or why it is unknown, beside the test or, on a phone, under
-it; then the years, a year read from the company's report marked "report"
-under it and named below the table with Remove fiscal year, the per-share
-figures, the earnings owned; with Omaha on, Read an annual report
-uploads one and opens the year read in a sheet, amounts in millions of the
-report's currency, grouped as the statements are, each editable or left
-blank, with Omaha's note, figures worked out marked, whether to keep the
-report's text (9.18), and why it
-cannot be saved when it cannot, until Save the year), for an ETF or fund its
+when you buy. Then for a stock two panels. The
+business (9.10): first the checklist (9.11), the business tests and the price
+tests side by side (one under the other on a phone), each stage with its
+result, each test with a box marked as on a school test (a green check for
+passed, a red X for failed, a grey dash for unknown) and the figure it used or
+why it is unknown, beside the test or, on a phone, under it; then a few figures
+side by side, only those known (price to earnings, or earnings per share at a
+loss, price to book, the return on earnings kept, the earnings owned); then
+the years, their currency in the heading, all of them in view on a phone, a
+year read from the company's report marked "report" under it. The main rows
+show first (revenue, net income, the same before one-time items, owner
+earnings, return on equity, net margin, debt to equity; for a bank or insurer
+net income, before one-time items, return on equity, bought back, dividends
+paid and shares), without those that have no figure in any year; Show all
+figures gives every row under its group (earnings, owner earnings, returns and
+margins, debt, shareholders), then the yields, the return on earnings kept and
+the range of the margins. What Omaha knows: Your reports, a line for each text
+kept (9.18) and each year read (9.10), one line when they are of the same
+fiscal year, and Found online, what Omaha kept from the web (9.12), newest
+first, four shown and all on request (five when there are five). A line is its
+date, its text cut to a few lines and its source; opened, it has the rest: the
+source's title as a link, the day it was checked, Ask Omaha about this (asked
+only when pressed), and what deletes it. With Omaha on, Add a report takes a
+PDF, then asks what to do with it, one or both: keep its text (on at first), or
+read its figures into the table (on at first from Add a year from a report, by
+the years), each saying what it sends and that reading uses AI credits. The
+year read opens in a sheet, amounts in millions of the report's currency,
+grouped as the statements are, each editable or left blank, with Omaha's note,
+figures worked out marked, and why it cannot be saved when it cannot, until
+Save the year; the text is kept with that fiscal year, saved or not. With Omaha
+off, the panel shows only when there is something in it. Then, for an ETF or fund its
 check (9.17: the fee with Set it when unknown, whether its price held up while
 it paid, its return against the benchmark's), then what it holds;
 then dividends and dates; then the price over 1Y, 5Y (the first shown) or
@@ -1194,9 +1211,7 @@ with the change from the year before; and your payments: the dividends of the
 last five years paid while you held units (eight shown, all on request), each
 with the units held on its ex-date and whether it was recorded, marked not
 received or still to be paid, or a Record button that opens the transaction
-sheet filled in (`GET /api/income/assets/:id`). The business's figures under
-its years are a short list too; return on equity and debt to equity are in
-the years, and listed only when there are none.
+sheet filled in (`GET /api/income/assets/:id`).
 
 From the company, for a stock (6, `GET /api/assets/:id/announcements`):
 its latest releases on the newswires, newest first, five shown and all on

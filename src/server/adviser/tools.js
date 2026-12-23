@@ -90,7 +90,7 @@ export function createTools(readers) {
       const asset = findAsset(args.symbol)
       if (!asset) return notFound(args.symbol || 'That asset')
       const kept = readers.keptReports(asset.id)
-      if (!kept.length) return { symbol: asset.symbol, passages: [], note: 'The owner has kept no report of this company; they can on its page, with "Keep a report for Omaha".' }
+      if (!kept.length) return { symbol: asset.symbol, passages: [], note: 'The owner has kept no report of this company; they can on its page, with "Add a report".' }
       const year = Number.isInteger(args.year) ? args.year : null
       return { symbol: asset.symbol, reports: kept.map(({ title, periodEnd }) => ({ title, fiscalYearEnd: periodEnd })), passages: readers.searchReports(asset.id, String(args.query ?? '').slice(0, 300), { year }) }
     },
