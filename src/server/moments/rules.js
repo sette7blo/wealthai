@@ -3,6 +3,9 @@
 // below their value, a holding has no reason, a value is old. No AI, no prediction, no
 // daily moves. instruction.md 9.21. Pure.
 const REPORTED_DAYS = 30
+// A year's report is out within six months of its end, so figures whose last
+// year ended longer ago than this miss one.
+const FIGURES_DAYS = 548
 // A dismissed crossing can be told again only after the figure went back this
 // far past the limit, so one that hovers around it is told once.
 const BACK = 0.02
@@ -13,7 +16,7 @@ const above = (figure, limit) => ({ crossed: figure !== null && figure > limit, 
 
 // Every limit and value that can be crossed, whether it is now or not.
 // assets: { id, symbol, name, kind, currency, held, watched, weight, price,
-// value, review, thesis, reports }; limits: Map id -> { priceBelow,
+// value, review, thesis, reports, mer, figuresTo }; limits: Map id -> { priceBelow,
 // priceAbove, shareAbove }; largestShare: for any holding but a fund, unless
 // it has its own; marginWanted: how far below their value the owner wants a
 // price, as in the checklist.
@@ -39,6 +42,21 @@ export function crossings({ assets, limits, largestShare = null, marginWanted = 
 
 const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / 86_400_000
 
+// What is missing on a holding, each only where it applies: a coin has no
+// fee, a fund no value per share or business figures of its own.
+// mer: percent a year, or null; figuresTo: its last fiscal year's end, or null.
+export function gaps(asset, today) {
+  if (!asset.held) return []
+  const stock = asset.kind === 'stock'
+  const missing = []
+  const add = (kind, detail, figures = {}) => missing.push({ kind, key: `${kind}:${asset.id}${detail ? `:${detail}` : ''}`, asset, figures })
+  if (!asset.thesis?.trim()) add('reason')
+  if (stock && !(asset.value > 0)) add('value')
+  if (FUNDS.has(asset.kind) && asset.mer === null) add('fee')
+  if (stock && (!asset.figuresTo || daysBetween(asset.figuresTo, today) > FIGURES_DAYS)) add('figures', asset.figuresTo ?? 'none', { to: asset.figuresTo })
+  return missing
+}
+
 // The rest: true until the owner sees to it or dismisses it.
 export function occasions({ assets, today }) {
   const followed = assets.filter((asset) => asset.held || asset.watched)
@@ -48,15 +66,15 @@ export function occasions({ assets, today }) {
       const date = asset.reports.filter((day) => day < today && daysBetween(day, today) <= REPORTED_DAYS).sort().at(-1)
       return date ? [{ kind: 'reported', key: `reported:${asset.id}:${date}`, asset, figures: { date, valueBefore: asset.review?.reason === 'results' } }] : []
     }),
-    ...assets.filter((asset) => asset.held && !asset.thesis?.trim()).map((asset) => ({ kind: 'reason', key: `reason:${asset.id}`, asset, figures: {} })),
+    ...assets.flatMap((asset) => gaps(asset, today)),
     ...followed.filter((asset) => asset.review?.reason === 'age').map((asset) => ({ kind: 'valueAge', key: `valueAge:${asset.id}:${asset.review.valuedOn}`, asset, figures: { valuedOn: asset.review.valuedOn } }))
   ]
 }
 
-const ORDER = ['priceBelow', 'priceAbove', 'share', 'reported', 'belowValue', 'reason', 'valueAge']
+const ORDER = ['priceBelow', 'priceAbove', 'share', 'reported', 'belowValue', 'reason', 'value', 'valueAge', 'fee', 'figures']
 // One card for all of a kind, whatever their number: loose ends, and prices
 // below the owner's values, which a fall in the market brings all at once.
-const TOGETHER = new Set(['belowValue', 'reason', 'valueAge'])
+const TOGETHER = new Set(['belowValue', 'reason', 'value', 'valueAge', 'fee', 'figures'])
 
 // What is not dismissed, as cards, what the owner asked to be told first.
 export function cards(found, dismissed) {

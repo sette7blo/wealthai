@@ -3,7 +3,7 @@
 // dismissals are stored. instruction.md 9.21.
 import { createMomentRepository } from '../db/repositories/moments.js'
 import { httpError } from '../shared/http.js'
-import { cards, crossings, occasions } from './rules.js'
+import { cards, crossings, gaps, occasions } from './rules.js'
 
 const FIELDS = ['priceBelow', 'priceAbove', 'shareAbove']
 const KEYS_MAX = 200
@@ -20,6 +20,9 @@ export function createMomentService(db, { assets, assetExists, largestShare = ()
   }
 
   const list = () => cards(found(), new Set(repository.dismissed().map((row) => row.key)))
+
+  // What each holding lacks, dismissed or not, for Omaha: Map id -> kinds.
+  const missing = () => new Map(assets().map((asset) => [asset.id, gaps(asset, today()).map((gap) => gap.kind)]).filter(([, kinds]) => kinds.length))
 
   // Only what is there now can be dismissed.
   function dismiss(input = {}) {
@@ -63,5 +66,5 @@ export function createMomentService(db, { assets, assetExists, largestShare = ()
     return limits(assetId)
   }
 
-  return { list, dismiss, rearm, limits, setLimits }
+  return { list, missing, dismiss, rearm, limits, setLimits }
 }

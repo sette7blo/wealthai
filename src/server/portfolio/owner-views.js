@@ -22,13 +22,15 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
   }))
 
   // Each asset's price beside the owner's value, and why the value needs
-  // checking; results: the days of its results, estimated ones left out.
+  // checking; figuresTo: the end of its last fiscal year known;
+  // results: the days of its results, estimated ones left out.
   function valueStates() {
     const [figures, earnings, estimated, prices] = [allFigures(), earningsDates(), estimatedEarnings(), quotes()]
     return assetRows().map(toAsset).map((asset) => ({
       asset,
       price: prices.get(asset.id)?.price ?? null,
       review: reviewOf(asset, figures.get(asset.id), earnings, estimated),
+      figuresTo: (figures.get(asset.id)?.years ?? []).map((year) => year.periodEnd).sort().at(-1) ?? null,
       results: (earnings.get(asset.id) ?? []).filter((date) => !estimated.has(`${asset.id}:${date}`))
     }))
   }

@@ -17,7 +17,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Transactions | `src/server/transactions/` | `createTransactionService`; pure `ledger.js` (`replay`), `validation.js`, `csv.js`, `import.js` | 7, 8 |
 | Portfolio | `src/server/portfolio/` | `createPortfolioService` (`summary`, `holdings`, `assetPosition`, `accounts`, `history` (with the benchmark), `periods`, `years`, `ownerView`, `lookThrough`); `owner-views.js`; pure `owner.js`, `checklist.js`, `value-review.js`, `fund-check.js`, `purchase.js`, `year-record.js` (each holding over one year), `allocation.js`, `underlying.js`, `history.js`, `returns.js`, `periods.js`, `cash.js`, `benchmark.js` | 9 |
 | Decisions | `src/server/decisions/` | `createDecisionService` (`list`, `create`, `remove`, `find`); the review itself is portfolio's `purchase` | 9.16 |
-| Worth a look | `src/server/moments/` | `createMomentService` (`list`, `dismiss`, `rearm`, `limits`, `setLimits`), `rules.js` (pure) | 9.21 |
+| Worth a look | `src/server/moments/` | `createMomentService` (`list`, `missing`, `dismiss`, `rearm`, `limits`, `setLimits`), `rules.js` (pure) | 9.21 |
 | Omaha's letters | `src/server/adviser/` | `createLetterService` (`letters.js`), `letter-facts.js`, `letter-prompt.js`, `letter-routes.js` | 9.19 |
 | Income | `src/server/income/` | `createIncomeService` (`suggestions`, `dismiss`, `summary`, `calendar`, `assetRecord`); pure `dividends.js`, `record.js` | 9.8 |
 | Backup | `src/server/backup/` | `createBackupService` | security.md 9 |

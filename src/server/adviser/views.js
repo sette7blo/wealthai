@@ -26,7 +26,11 @@ function assetFacts(asset) {
 }
 
 
-export function portfolioView(summary, { amounts }) {
+// What a holding lacks (instruction.md 9.21), as Omaha says it.
+const MISSING = { reason: 'reason for owning it', value: 'value estimate', fee: 'yearly fee (MER)', figures: 'recent company figures' }
+
+// missing: Map asset id -> kinds.
+export function portfolioView(summary, { amounts, missing = new Map() }) {
   const total = summary.summary.valueBase
   const s = summary.summary
   const view = {
@@ -46,6 +50,7 @@ export function portfolioView(summary, { amounts }) {
     } : null,
     holdings: summary.holdings.map((holding) => ({
       ...assetFacts(holding.asset),
+      ...(missing.has(holding.asset.id) ? { missing: missing.get(holding.asset.id).map((kind) => MISSING[kind]) } : {}),
       weight: round(holding.weight),
       price: holding.price,
       priceDate: holding.priceDate,

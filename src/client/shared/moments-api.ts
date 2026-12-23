@@ -4,7 +4,7 @@ import { wholePercent } from './check-box.js'
 import { request } from './http.js'
 import { money, shortDate } from './money.js'
 
-export type MomentKind = 'priceBelow' | 'priceAbove' | 'share' | 'reported' | 'belowValue' | 'reason' | 'valueAge'
+export type MomentKind = 'priceBelow' | 'priceAbove' | 'share' | 'reported' | 'belowValue' | 'reason' | 'value' | 'valueAge' | 'fee' | 'figures'
 
 // below: how far the price is below the owner's value, as a fraction.
 export interface MomentAsset { id: number, symbol: string, name: string, currency: string, below?: number | null }
@@ -25,6 +25,8 @@ export interface Moment {
     date?: string
     valueBefore?: boolean
     valuedOn?: string
+    // The end of the last fiscal year known, or null.
+    to?: string | null
   }
 }
 
@@ -51,6 +53,9 @@ export function momentText({ kind, assets, figures }: Moment): string {
       : `is at ${price(figures.price)}, ${wholePercent(figures.below ?? 0)} below the ${price(figures.value)} you think it is worth. You want at least ${wholePercent(figures.margin ?? 0)}.`
     case 'reason': return many ? 'have no reason written down. Say why you own each, and what would make you sell.' : 'has no reason written down. Say why you own it, and what would make you sell.'
     case 'valueAge': return many ? 'have a value you set more than a year ago. Is each still right?' : 'has a value you set more than a year ago. Is it still right?'
+    case 'value': return many ? 'have no value of yours. Set what you think a share of each is worth, to judge its price.' : 'has no value of yours. Set what you think a share is worth, to judge its price.'
+    case 'fee': return many ? 'have no yearly fee set. Each fund\'s fact sheet gives its MER.' : 'has no yearly fee set. The fund\'s fact sheet gives its MER.'
+    case 'figures': return many ? 'have no recent company figures. A year can be read from an annual report on each one\'s page.' : figures.to ? `has company figures only to ${shortDate(figures.to)}. A newer year can be read from an annual report on its page.` : 'has no company figures. A year can be read from an annual report on its page.'
   }
 }
 
@@ -65,7 +70,7 @@ export function momentQuestion({ kind, assets, figures }: Moment): string | null
     case 'reported': return `${symbol} reported results on ${figures.date}. How do they sit with why I own or watch it, and with my value?`
     case 'belowValue': return `${symbol} is priced below my value for it, by the margin I want. Go through the case, for and against, before I consider it.`
     case 'reason': return 'Help me write my reason for this one, by asking me.'
-    case 'valueAge': return null
+    default: return null
   }
 }
 
