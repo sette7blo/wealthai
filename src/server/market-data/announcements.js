@@ -53,6 +53,20 @@ function namesFirst(headline, word) {
   return headline.split(/\s+/).slice(0, 5).some((part) => part.toLowerCase().replace(/[^a-z0-9]/g, '').startsWith(key))
 }
 
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+
+// The wires leave HTML codes in some headlines ("$13&#xA0;Billion"). The
+// result is shown as text, never as HTML.
+export function plainHeadline(value) {
+  return String(value ?? '')
+    .replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+));/gi, (code, hex, decimal, name) => {
+      if (name) return NAMED[name.toLowerCase()] ?? code
+      const point = hex ? parseInt(hex, 16) : Number(decimal)
+      return point >= 32 && point <= 0x10ffff ? String.fromCodePoint(point) : ' '
+    })
+    .replace(/\s+/g, ' ').trim()
+}
+
 // news: TMX's items, newest first. One release sent on several wires is kept
 // once, from the first wire listed.
 export function cleanAnnouncements(news, { symbol, us, name }) {
@@ -60,7 +74,7 @@ export function cleanAnnouncements(news, { symbol, us, name }) {
   const seen = new Set()
   const kept = []
   for (const item of news ?? []) {
-    const headline = String(item?.headline ?? '').trim()
+    const headline = plainHeadline(item?.headline)
     const time = Date.parse(item?.datetime)
     // The link is built here, from digits only.
     if (!headline || !Number.isFinite(time) || !/^\d{1,20}$/.test(String(item?.newsid ?? ''))) continue

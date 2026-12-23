@@ -15,6 +15,17 @@
 .owner-scroll { overflow-x: auto; }
 .owner-years th, .owner-years td { white-space: nowrap; }
 .owner-years td { text-align: right; }
+.owner-years-group th { padding-top: var(--space-4); border-bottom: 0; color: var(--color-text); font-weight: var(--weight-bold); }
+@media (min-width: 560px) and (max-width: 899px) { .owner-years--many th, .owner-years--many td { padding-right: 6px; padding-left: 6px; } }
+/* Four or five years fit a phone: the names wrap, the figures do not. */
+@media (max-width: 559px) {
+  .owner-years { table-layout: fixed; width: 100%; min-width: 300px; }
+  .owner-years--many { min-width: 322px; }
+  .owner-years th, .owner-years td { padding-right: 0; padding-left: 0; font-size: var(--text-caption); }
+  .owner-years thead th:first-child { width: 32%; }
+  .owner-years--many thead th:first-child { width: 25%; }
+  .owner-years tbody th { padding-right: 6px; white-space: normal; }
+}
 .owner-notes { display: grid; gap: var(--space-5); }
 @media (min-width: 900px) { .owner-notes { grid-template-columns: 1fr 1fr; } }
 .owner-note { display: grid; gap: 8px; align-content: start; }
@@ -24,7 +35,30 @@
 .owner-inline { display: flex; gap: 8px; align-items: center; }
 .owner-inline .input { max-width: 200px; }
 .owner-figures { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.owner-title { display: inline-flex; align-items: center; gap: 6px; }
+.owner-title .stat-info-button { margin: 0; }
+.owner-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.owner-block-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.owner-block > .row { margin-top: 8px; }
+.owner-source { display: flex; align-items: center; gap: 6px; margin: 0; }
+.owner-source .stat-info-button { flex: none; margin: 0; }
 .owner-checklist { display: grid; gap: 12px; max-width: 46rem; }
+.owner-stages { display: grid; gap: var(--space-5) 40px; }
+@media (min-width: 900px) { .owner-stages { grid-template-columns: 1fr 1fr; } }
+.owner-stages .check-group { align-content: start; }
+.check-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.check-result { font-weight: var(--weight-medium); }
+.check-result::first-letter { text-transform: uppercase; }
+.check-result--pass { color: var(--color-success); }
+.check-result--fail { color: var(--color-danger); }
+.check-result--unknown { color: var(--color-muted); }
+/* A few figures side by side, label over figure. */
+.figure-strip { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-5); margin: 0; padding: var(--space-4) 0; border-top: var(--border-subtle); border-bottom: var(--border-subtle); }
+@media (min-width: 900px) { .figure-strip { grid-template-columns: repeat(4, 1fr); } }
+.figure-strip dt { display: flex; align-items: center; gap: 6px; color: var(--color-muted); font-size: var(--text-meta); }
+.figure-strip .stat-info-button { flex: none; margin: 0; }
+.figure-strip dd { display: grid; gap: 2px; margin: 2px 0 0; font-size: var(--text-title); font-weight: var(--weight-bold); }
+.figure-strip small { color: var(--color-muted); font-size: var(--text-caption); font-weight: var(--weight-regular); }
 .check-group { display: grid; gap: 2px; }
 .check-group-name { margin: 0; color: var(--color-muted); font-size: var(--text-meta); font-weight: var(--weight-medium); }
 .check-group ul { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -111,20 +145,44 @@
 /* A fiscal year read from the company's report, and its reader. */
 .owner-year--report { vertical-align: bottom; }
 .owner-year-source { display: block; font-size: var(--text-caption); font-weight: var(--weight-regular); color: var(--color-muted); }
-.report-years { display: grid; gap: var(--space-1); }
-.report-year-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
-.report-reader { display: grid; gap: var(--space-1); margin-top: var(--space-3); }
-.report-reader .field-hint, .report-reader .settings-status { margin: 0; }
 .report-form { display: grid; gap: var(--space-3); }
+/* What to do with a report: each choice with what it sends. */
+.report-file { margin: 0; font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.report-choices { display: grid; }
+.report-choice { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: var(--border-subtle); cursor: pointer; }
+.report-choice:last-child { border-bottom: var(--border-subtle); }
+.report-choice input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-text); }
+.report-choice small { display: block; margin-top: 2px; }
+.report-form > [hidden] { display: none; }
+.report-form > p:empty { display: none; }
 .report-group { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 
-/* What Omaha found online: each fact, its source and dates, and Delete. */
-.owner-findings:empty { display: none; }
-.finding-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-.finding { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: start; }
-.finding__fact { margin: 0; line-height: 1.45; }
-.finding__source { grid-column: 1; margin: 0; color: var(--color-muted-strong); font-size: var(--text-meta); }
-.finding .button { grid-column: 2; grid-row: 1 / span 2; }
+/* What Omaha knows: a line for each report and finding, opened for more. */
+.owner[hidden] { display: none; }
+.known-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.known-empty { max-width: 65ch; margin: 0; }
+.known-body + .field-hint { margin: var(--space-3) 0 0; }
+.known-body + .field-hint:empty { display: none; }
+.known-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.known-list li + li { border-top: var(--border-subtle); }
+.known summary { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 12px; gap: 2px 16px; padding: 12px 0; list-style: none; cursor: pointer; }
+.known summary::-webkit-details-marker { display: none; }
+.known summary::after { content: ""; grid-column: 3; grid-row: 1; width: 7px; height: 7px; margin: 6px 2px 0; border: solid var(--color-muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.known[open] summary::after { margin-top: 10px; transform: rotate(225deg); }
+.known-when { color: var(--color-muted); font-size: var(--text-meta); line-height: 1.65; }
+.known-what { display: -webkit-box; max-width: 72ch; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.known[open] .known-what { display: block; }
+.known-where { grid-column: 2; color: var(--color-muted); font-size: var(--text-meta); }
+.known-details { display: grid; gap: 10px; margin: 0 0 14px calc(5.5rem + 16px); font-size: var(--text-meta); }
+.known-details p { max-width: 72ch; margin: 0; color: var(--color-muted); overflow-wrap: anywhere; }
+.known-details a { color: var(--color-text); }
+@media (max-width: 559px) {
+  .known summary { grid-template-columns: minmax(0, 1fr) 12px; }
+  .known summary::after { grid-column: 2; }
+  .known-when, .known-what, .known-where { grid-column: 1; }
+  .known-what { -webkit-line-clamp: 4; }
+  .known-details { margin-left: 0; }
+}
 
 /* The review before buying, and the decisions kept. */
 .review { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
@@ -147,7 +205,3 @@
 .value-history ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .value-history li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 2px 12px; font-size: var(--text-meta); }
 .value-history li .num { white-space: normal; }
-
-.kept-reports { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.kept-reports:empty { display: none; }
-.kept-reports .field-hint:empty { display: none; }

@@ -85,7 +85,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Shared | `src/client/shared/` | `wealth-api.ts`, `income-api.ts`, `owner-api.ts`, `money.ts`, `figures.ts`, `charts.ts`, sheets, page states |
 | Overview | `src/client/overview/` | `/`, `/results`, `/income`; `income.ts` (the Overview panel), `years.ts` (year by year) |
 | Holdings | `src/client/holdings/` | `/holdings`, `/watchlist` (`watchlist.ts`), `/compare` (`compare.ts`) |
-| Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts`, `owner.ts` (with `report-year.ts`, reading a year from an annual report), `dividend-record.ts`, `value-history.ts`, `fund-check.ts`, `kept-reports.ts`, `decisions.ts` (with `purchase-review.ts`), `share-card.ts` (with `share-card-image.ts`, `share-post.ts`) |
+| Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts`, `owner.ts` (with `business.ts`, the tests and figures, and `omaha-knows.ts`, the reports and what was found online), `report-year.ts` (checking a year read from an annual report), `dividend-record.ts`, `value-history.ts`, `fund-check.ts`, `kept-reports.ts` (adding a report), `decisions.ts` (with `purchase-review.ts`), `share-card.ts` (with `share-card-image.ts`, `share-post.ts`) |
 | Omaha | `src/client/adviser/` | the dock and its sheet; `/letters`, `/letters/:year` (`letter-page.ts`) |
 | Transactions | `src/client/transactions/` | `/transactions`, `/transactions/import`; `transaction-sheet.ts`, `transaction-list.ts` |
 | Accounts | `src/client/accounts/` | `/accounts` |

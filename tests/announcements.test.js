@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { announcementSymbol, cleanAnnouncements, companyWord } from '../src/server/market-data/announcements.js'
+import { announcementSymbol, cleanAnnouncements, companyWord, plainHeadline } from '../src/server/market-data/announcements.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
 const stock = (providerId, name = 'X') => ({ provider: 'yahoo', kind: 'stock', provider_id: providerId, name })
@@ -71,4 +71,11 @@ test('an item without a numeric id or a date is left out', () => {
     { headline: 'Manulife News', datetime: '2026-12-10T07:00:00-05:00', source: 'X', newsid: 5 }
   ], { symbol: 'MFC', us: false, name: 'Manulife' })
   assert.deepEqual(kept.map((entry) => entry.url), ['https://money.tmx.com/en/quote/MFC/news/5'])
+})
+
+test('a headline shows characters, not HTML codes', () => {
+  assert.equal(plainHeadline('Proposed Offering of $13&#xA0;Billion Notes'), 'Proposed Offering of $13 Billion Notes')
+  assert.equal(plainHeadline(' Procter &amp; Gamble&#8217;s  results '), 'Procter & Gamble\u2019s results')
+  assert.equal(plainHeadline('AT&T; R&D &bogus; &#0; &#x110000;'), 'AT&T; R&D &bogus;')
+  assert.equal(plainHeadline(null), '')
 })

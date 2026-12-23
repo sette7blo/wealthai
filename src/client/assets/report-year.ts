@@ -5,12 +5,11 @@
 // figures, until the market data has it. instruction.md 9.10.
 import { el } from '../shared/dom.js'
 import { openSheet } from '../shared/sheet.js'
-import { shortDate } from '../shared/money.js'
 import {
-  MAX_REPORT_BYTES, readAnnualReport, removeReportYear, saveReportYear,
+  saveReportYear,
   type ReportField, type ReportFigures, type ReportProposal
 } from '../shared/owner-api.js'
-import { keepReport } from './kept-reports.js'
+import type { Asset } from '../shared/wealth-api.js'
 import { errorText, field } from './asset-sheets.js'
 
 const MILLION = 1_000_000
@@ -61,7 +60,9 @@ export function fromMillions(text: string): number | undefined {
   return Number.isFinite(value) ? Math.round(value * MILLION) : undefined
 }
 
-function openProposal(assetId: number, proposal: ReportProposal, chosen: File, onSaved: () => void): void {
+// onSaved: the year is in the table. onClosed: saved or not, with the fiscal
+// year it ends, as corrected by the owner.
+export function openProposal(asset: Asset, proposal: ReportProposal, on: { saved: () => void, closed: (periodEnd: string) => void }): void {
   const periodEnd = el('input', { class: 'input', type: 'date', value: proposal.periodEnd, max: today(), required: true })
   const inputs = new Map<ReportField, HTMLInputElement>()
   const groups = GROUPS.map(([title, fields]) => el('fieldset', { class: 'report-group' },
@@ -75,15 +76,13 @@ function openProposal(assetId: number, proposal: ReportProposal, chosen: File, o
   const message = el('p', { class: 'field-error', role: 'alert', text: proposal.problem ?? '' })
   const save = el('button', { type: 'submit', class: 'button button--accent', text: 'Save the year', form: 'report-year' })
   save.disabled = Boolean(proposal.problem)
-  const keep = el('input', { type: 'checkbox', checked: true })
   const form = el('form', { class: 'report-form', id: 'report-year' },
     proposal.note ? el('p', { class: 'split-note', text: proposal.note }) : '',
     el('p', { class: 'field-hint', text: `Read from the report's financial statements. Amounts in millions of ${proposal.currency}. Check each one against the report before you save; leave a figure blank when the report does not give it.` }),
     field('Fiscal year ends', periodEnd),
     ...groups,
-    el('label', { class: 'check' }, keep, el('span', {}, 'Keep the report\'s text', el('small', { class: 'field-hint', text: 'Omaha can then look up what management said in it.' }))),
     message)
-  const dialog = openSheet({ title: 'Check the year read', content: form, footer: [save] })
+  const dialog = openSheet({ title: `Check the year read, ${asset.symbol}`, content: form, footer: [save], onClose: () => on.closed(periodEnd.value || proposal.periodEnd) })
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
     const figures: ReportFigures = {}
@@ -93,62 +92,12 @@ function openProposal(assetId: number, proposal: ReportProposal, chosen: File, o
     }
     save.disabled = true
     try {
-      await saveReportYear(assetId, { periodEnd: periodEnd.value, currency: proposal.currency, figures })
-      // The year is saved; its text not kept is said, not undone.
-      if (keep.checked) await keepReport(assetId, chosen, 'Annual report', periodEnd.value).catch((error) => window.alert(`The year is saved, but the report's text was not kept: ${errorText(error)}`))
+      await saveReportYear(asset.id, { periodEnd: periodEnd.value, currency: proposal.currency, figures })
       dialog.close()
-      onSaved()
+      on.saved()
     } catch (error) {
       message.textContent = errorText(error)
       save.disabled = false
     }
   })
-}
-
-// The upload: a button, a status line and a hint on what is sent.
-export function reportReader(assetId: number, onSaved: () => void): HTMLElement {
-  const file = el('input', { type: 'file', accept: 'application/pdf,.pdf', class: 'visually-hidden', 'aria-label': 'Upload the annual report' })
-  const upload = el('button', { type: 'button', class: 'button button--small', text: 'Read an annual report' })
-  const status = el('p', { class: 'settings-status', role: 'status' })
-  upload.addEventListener('click', () => file.click())
-  file.addEventListener('change', async () => {
-    const chosen = file.files?.[0]
-    file.value = ''
-    if (!chosen) return
-    if (chosen.size > MAX_REPORT_BYTES) { status.textContent = 'The file is larger than 25 MB.'; return }
-    upload.disabled = true
-    status.textContent = 'Omaha is reading the report\'s financial statements. This takes up to two minutes.'
-    try {
-      const proposal = await readAnnualReport(assetId, chosen)
-      status.textContent = ''
-      openProposal(assetId, proposal, chosen, onSaved)
-    } catch (error) {
-      status.textContent = errorText(error)
-    }
-    upload.disabled = false
-  })
-  return el('div', { class: 'report-reader' },
-    el('div', { class: 'row' }, upload, file),
-    status,
-    el('p', { class: 'field-hint', text: 'For a fiscal year the market data does not have yet: upload the company\'s annual report or year-end statements (PDF, up to 25 MB). Only the text of its financial statements is sent to Omaha, never your amounts.' }))
-}
-
-// Under the years table: which years came from a report, each removable.
-export function reportYearsNote(assetId: number, years: string[], onRemoved: () => void): HTMLElement | '' {
-  if (!years.length) return ''
-  return el('div', { class: 'report-years' }, ...years.map((periodEnd) => {
-    const remove = el('button', { type: 'button', class: 'button button--small button--quiet', text: `Remove fiscal ${periodEnd.slice(0, 4)}` })
-    remove.addEventListener('click', async () => {
-      if (!window.confirm(`Remove the fiscal year ending ${shortDate(periodEnd)} read from the report?`)) return
-      try {
-        await removeReportYear(assetId, periodEnd)
-        onRemoved()
-      } catch (error) {
-        window.alert(errorText(error))
-      }
-    })
-    return el('p', { class: 'field-hint report-year-line' },
-      `Fiscal ${periodEnd.slice(0, 4)} (ending ${shortDate(periodEnd)}) is read from the company's report you checked; the market data's figures take its place once it has that year. `,
-      remove)
-  }))
 }

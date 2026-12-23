@@ -160,6 +160,7 @@ export function renderAsset(main: HTMLElement, context: PageContext): void {
           })
         }),
         owner.business,
+        owner.knows,
         fund ? factSheetSection(asset, { adviser: context.capabilities.adviser && profile.adviser, onMer: load }) : '',
         dividendRecordSection(asset.id, (due) => openTransactionSheet({
           accounts, assets: lookup.assets, baseCurrency: profile.baseCurrency, marketData: context.capabilities.marketData, onSaved: load,

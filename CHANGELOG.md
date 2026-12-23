@@ -11,6 +11,15 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+
+- The business on a stock's page is easier to read: the tests side by side, a few figures at today's price, and the main rows of the yearly table first, with every figure on request. All the years fit a phone.
+- What Omaha found online and the company's reports have a card of their own, What Omaha knows. Each finding is a few lines, opened for its source, a question to Omaha, or Delete. One button, Add a report, keeps a report's text, reads its figures into the table, or both.
+
+### Fixed
+
+- A company's announcements no longer show codes such as `&#xA0;` in their headlines.
+
 ## [v0.11.0] - 2026-12-23
 
 ### Added
