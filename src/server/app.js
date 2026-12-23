@@ -177,9 +177,9 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
   momentService = createMomentService(db, {
     assets: () => {
       const weights = new Map(portfolioService.holdings().holdings.map((holding) => [holding.asset.id, holding.weight]))
-      return portfolioService.valueStates().map(({ asset, price, review, results }) => ({
+      return portfolioService.valueStates().map(({ asset, price, review, results, figuresTo }) => ({
         id: asset.id, symbol: asset.symbol, name: asset.name, kind: asset.kind, currency: asset.currency, watched: asset.watched,
-        held: weights.has(asset.id), weight: weights.get(asset.id) ?? null, price, value: asset.valueEstimate, review, thesis: asset.thesis, reports: results
+        held: weights.has(asset.id), weight: weights.get(asset.id) ?? null, price, value: asset.valueEstimate, review, thesis: asset.thesis, reports: results, mer: asset.mer, figuresTo
       }))
     },
     assetExists: (id) => Boolean(assetService.getRow(id)),
@@ -230,6 +230,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
   // Omaha reads through these functions only; none of them writes.
   const readers = {
     summary: (options) => portfolioService.summary(options),
+    missing: () => momentService.missing(),
     accounts: () => portfolioService.accounts(),
     accountRows: () => accountService.listAccounts(),
     history: (options) => portfolioService.history(options),

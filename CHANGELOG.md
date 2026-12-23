@@ -11,6 +11,10 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- Worth a look also names what is missing on your holdings: a fund without its yearly fee, a stock without your value, and a stock without recent company figures, each with a link to its page. Omaha sees what each holding lacks too.
+
 ## [v0.10.0] - 2026-12-23
 
 ### Changed

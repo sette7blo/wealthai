@@ -980,8 +980,11 @@ There is no alert on a day's move: that is the market's noise.
   days, estimated dates left out; it says when the owner's value is older.
 - `belowValue`: a held or watched asset's price is below the owner's value by
   the margin of safety they want (9.11), unless that value needs checking (9.10).
-- `reason`: held without a reason written. `valueAge`: a value set or
-  confirmed more than a year ago. These two and
+- What is missing on a holding: `reason` (none written), `value` (a stock
+  without the owner's value), `fee` (a fund without its MER), `figures` (a
+  stock without company figures, or whose last fiscal year ended more than 18
+  months ago). Omaha's `portfolio` tool names them too, dismissed or not.
+- `valueAge`: a value set or confirmed more than a year ago. These and
   `belowValue` are one card each, whatever the number of assets.
 
 `GET /api/moments` gives the cards, the owner's limits first.

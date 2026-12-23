@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { cards, crossings, occasions } from '../src/server/moments/rules.js'
+import { cards, crossings, gaps, occasions } from '../src/server/moments/rules.js'
+import { portfolioView } from '../src/server/adviser/views.js'
 import { fakeProviders, withApp } from './helpers/app.js'
 
-const asset = (over = {}) => ({ id: 1, symbol: 'AAPL', name: 'Apple', kind: 'stock', currency: 'USD', held: true, watched: false, weight: 0.1, price: 100, value: null, review: null, thesis: 'Good', reports: [], ...over })
+const asset = (over = {}) => ({ id: 1, symbol: 'AAPL', name: 'Apple', kind: 'stock', currency: 'USD', held: true, watched: false, weight: 0.1, price: 100, value: null, review: null, thesis: 'Good', reports: [], mer: null, figuresTo: '2025-12-31', ...over })
 const crossed = (over, limits = {}, largestShare = null) => crossings({ assets: [asset(over)], limits: new Map([[1, limits]]), largestShare }).filter((entry) => entry.crossed).map((entry) => entry.kind)
 const today = '2026-12-23'
 
@@ -36,7 +37,7 @@ test('a price below the value by the margin wanted tells, unless the value itsel
 })
 
 test('results are told from the day after for 30 days, and only the latest', () => {
-  const told = (reports, over = {}) => occasions({ assets: [asset({ reports, ...over })], today }).map((entry) => entry.key)
+  const told = (reports, over = {}) => occasions({ assets: [asset({ value: 90, reports, ...over })], today }).map((entry) => entry.key)
   assert.deepEqual(told(['2026-12-23']), [])
   assert.deepEqual(told(['2026-12-22']), ['reported:1:2026-12-22'])
   assert.deepEqual(told(['2026-11-23']), ['reported:1:2026-11-23'])
@@ -46,7 +47,7 @@ test('results are told from the day after for 30 days, and only the latest', () 
 })
 
 test('loose ends of one kind are one card; dismissed ones are left out of it', () => {
-  const found = occasions({ assets: [asset({ thesis: null }), asset({ id: 2, symbol: 'TM', thesis: ' ' }), asset({ id: 3, thesis: null, held: false, watched: true })], today })
+  const found = occasions({ assets: [asset({ value: 90, thesis: null }), asset({ id: 2, symbol: 'TM', value: 90, thesis: ' ' }), asset({ id: 3, thesis: null, held: false, watched: true })], today })
   const [card, ...rest] = cards(found, new Set())
   assert.deepEqual([card.kind, card.keys, rest.length], ['reason', ['reason:1', 'reason:2'], 0])
   assert.deepEqual(cards(found, new Set(['reason:1'])).map((entry) => entry.assets[0].symbol), ['TM'])
@@ -55,19 +56,32 @@ test('loose ends of one kind are one card; dismissed ones are left out of it', (
   const [below, ...others] = cards(cheap, new Set())
   // The furthest below first.
   assert.deepEqual([below.assets.map((entry) => [entry.symbol, entry.below]), below.figures, others.length], [[['TM', 0.75], ['AAPL', 0.5]], { margin: 0.25 }, 0])
-  const old = occasions({ assets: [asset({ review: { reason: 'age', valuedOn: '2025-01-01' } })], today })
+  const old = occasions({ assets: [asset({ value: 90, review: { reason: 'age', valuedOn: '2025-01-01' } })], today })
   assert.deepEqual(old.map((entry) => entry.key), ['valueAge:1:2025-01-01'])
+})
+
+test('what is missing is asked only of what it applies to', () => {
+  const missing = (over) => gaps(asset(over), today).map((gap) => gap.key)
+  assert.deepEqual(missing({}), ['value:1'])
+  assert.deepEqual(missing({ value: 90, figuresTo: null }), ['figures:1:none'])
+  // 18 months: a year that ended in June 2025 is just recent enough.
+  assert.deepEqual(missing({ value: 90, figuresTo: '2025-06-30' }), [])
+  assert.deepEqual(missing({ value: 90, figuresTo: '2025-06-01' }), ['figures:1:2025-06-01'])
+  assert.deepEqual(missing({ kind: 'etf', figuresTo: null }), ['fee:1'])
+  assert.deepEqual(missing({ kind: 'etf', figuresTo: null, mer: 0 }), [])
+  assert.deepEqual(missing({ kind: 'crypto', figuresTo: null }), [])
+  assert.deepEqual(missing({ held: false, watched: true, thesis: null, figuresTo: null }), [])
 })
 
 async function start({ ok }) {
   const { account } = await ok('POST', '/api/accounts', { name: 'Broker', currency: 'EUR' })
   const { asset: stock } = await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'AAPL' })
   await ok('POST', '/api/transactions', { accountId: account.id, assetId: stock.id, type: 'buy', date: '2026-12-01', quantity: 1, price: 200 })
-  await ok('PATCH', `/api/assets/${stock.id}`, { thesis: 'It earns well.' })
+  await ok('PATCH', `/api/assets/${stock.id}`, { thesis: 'It earns well.', valueEstimate: 150 })
   await ok('POST', '/api/market-data/refresh', {})
   return stock
 }
-const providers = () => fakeProviders({ closes: { AAPL: [{ date: '2026-12-07', close: 200 }] }, rates: [{ currency: 'USD', date: '2026-12-07', perEur: 2 }] })
+const providers = () => fakeProviders({ closes: { AAPL: [{ date: '2026-12-07', close: 200 }] }, rates: [{ currency: 'USD', date: '2026-12-07', perEur: 2 }], financials: { AAPL: { source: 'nasdaq', currency: 'USD', years: [{ periodEnd: '2026-09-30', figures: { netIncome: 50, equity: 100 } }], current: {} } } })
 
 test('a dismissed crossing stays away while the price hovers, and is told again after it went back', () => withApp({ providers: providers() }, async (app) => {
   const { ok } = app
@@ -116,4 +130,12 @@ test('limits are checked, a read key looks but does not change, and deleting an 
   const headers = { authorization: `Bearer ${key}` }
   assert.equal((await api('GET', '/api/moments', undefined, headers)).status, 200)
   assert.equal((await api('PUT', path, { priceBelow: 5 }, headers)).status, 403)
+}))
+
+test('Omaha reads what each holding lacks, and nothing where nothing is', () => withApp({ providers: providers() }, async (app) => {
+  const stock = await start(app)
+  const summary = await app.ok('GET', '/api/portfolio/summary')
+  const holding = (missing) => portfolioView(summary, { amounts: false, missing }).holdings[0]
+  assert.deepEqual(holding(new Map([[stock.id, ['reason', 'figures']]])).missing, ['reason for owning it', 'recent company figures'])
+  assert.equal('missing' in holding(new Map()), false)
 }))
