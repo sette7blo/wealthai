@@ -185,6 +185,29 @@ export function ownerView(owner, holding, firstBuy, { amounts }) {
   }
 }
 
+// Companies side by side: ratios and per-share figures, never an amount.
+export function compareView({ years, companies }) {
+  const spread = (figure) => figure && { average: round(figure.average), lowest: round(figure.lowest), years: figure.years }
+  return {
+    years,
+    withoutFigures: companies.filter((company) => !company.hasFigures).map((company) => company.symbol),
+    companies: companies.map((company) => ({
+      symbol: company.symbol,
+      name: company.name,
+      sector: company.sector,
+      country: company.country,
+      currency: company.currency,
+      fiscalYearEnds: company.periodEnds,
+      ...Object.fromEntries(['returnOnEquity', 'returnOnCapital', 'grossMargin', 'netMargin'].map((key) => [key, spread(company[key])])),
+      ...Object.fromEntries(['revenueGrowth', 'earningsGrowth', 'retainedEarnings', 'debtToEquity', 'interestCover', 'priceEarnings', 'earningsYield', 'ownerEarningsYield', 'marginOfSafety'].map((key) => [key, round(company[key])])),
+      price: company.price,
+      valueEstimatePerShare: company.valueEstimate,
+      valueReview: company.valueReview,
+      checklist: checklistView(company.checklist)
+    }))
+  }
+}
+
 export function lookThroughView(look, { amounts }) {
   return {
     currency: look.currency,

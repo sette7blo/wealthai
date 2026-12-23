@@ -64,6 +64,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | GET | `/api/ai/usage` | what the AI's requests used and cost, this month and last (9.20) |
 | GET | `/api/income/assets/:id` | one asset's dividend record and coming dates |
 | GET | `/api/portfolio/watchlist` | watched assets against your value (9.11) |
+| GET | `/api/portfolio/compare` | `?assets=1,2`: two to four companies side by side (9.22) |
 | GET | `/api/portfolio/look-through` | `?account=`; earnings owned per stock and in total |
 | GET | `/api/portfolio/years` | `?account=`; each year's time-weighted return next to the benchmark's, and since the start |
 | GET | `/api/portfolio/accounts` | per-account figures in the account currency, plus `valueBase` |
@@ -83,7 +84,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | App shell | `src/client/app/` | shell, navigation, privacy switch, theme |
 | Shared | `src/client/shared/` | `wealth-api.ts`, `income-api.ts`, `owner-api.ts`, `money.ts`, `figures.ts`, `charts.ts`, sheets, page states |
 | Overview | `src/client/overview/` | `/`, `/results`, `/income`; `income.ts` (the Overview panel), `years.ts` (year by year) |
-| Holdings | `src/client/holdings/` | `/holdings`, `/watchlist` (`watchlist.ts`) |
+| Holdings | `src/client/holdings/` | `/holdings`, `/watchlist` (`watchlist.ts`), `/compare` (`compare.ts`) |
 | Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts`, `owner.ts` (with `report-year.ts`, reading a year from an annual report), `dividend-record.ts`, `value-history.ts`, `fund-check.ts`, `kept-reports.ts`, `decisions.ts` (with `purchase-review.ts`), `share-card.ts` (with `share-card-image.ts`, `share-post.ts`) |
 | Omaha | `src/client/adviser/` | the dock and its sheet; `/letters`, `/letters/:year` (`letter-page.ts`) |
 | Transactions | `src/client/transactions/` | `/transactions`, `/transactions/import`; `transaction-sheet.ts`, `transaction-list.ts` |

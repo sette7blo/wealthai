@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- Compare two to four companies you hold or watch, side by side: returns, margins, growth and debt over the fiscal years all of them have, what each earns for its price, your value, and which of your tests each passes. Open it from the watchlist or from a stock's page. Omaha reads the same comparison when you ask why one rather than another.
 - Worth a look also names what is missing on your holdings: a fund without its yearly fee, a stock without your value, and a stock without recent company figures, each with a link to its page. Omaha sees what each holding lacks too.
 
 ## [v0.10.0] - 2026-12-23

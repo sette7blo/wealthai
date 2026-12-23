@@ -19,7 +19,7 @@ export const PRIMARY_ROUTES: PrimaryRoute[] = [
 ]
 
 // Pages under another path that belong to a destination.
-const OWNERS: Record<string, string> = { '/assets': '/holdings', '/results': '/', '/letters': '/' }
+const OWNERS: Record<string, string> = { '/assets': '/holdings', '/results': '/', '/letters': '/', '/compare': '/watchlist' }
 
 // Maps any path to the primary destination that owns it.
 export function primaryRouteFor(path: string): PrimaryRoute {

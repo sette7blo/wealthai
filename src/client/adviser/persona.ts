@@ -42,6 +42,7 @@ const READING: Record<string, string> = {
   performance: 'Reading your returns',
   results: 'Reading your results',
   business: 'Reading the business',
+  compare: 'Comparing the companies',
   look_through: 'Reading the earnings you own',
   income: 'Reading your income',
   watchlist: 'Reading your watchlist',

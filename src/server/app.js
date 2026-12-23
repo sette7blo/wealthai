@@ -238,6 +238,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     periods: (options) => portfolioService.periods(options),
     assetPosition: (id) => portfolioService.assetPosition(id),
     ownerView: (id) => portfolioService.ownerView(id),
+    compare: (ids) => portfolioService.compare(ids),
     lookThrough: (options) => portfolioService.lookThrough(options),
     watchlist: () => portfolioService.watchlist(),
     incomeSummary: (options) => incomeService.summary(options),

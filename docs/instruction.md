@@ -994,6 +994,23 @@ crossed once more, checked at each price refresh and each price set by hand;
 one whose limit changed is a new one. The others come back only as something
 new: other results, another holding, a value set and grown old again.
 
+### 9.22 Comparing companies
+
+`GET /api/portfolio/compare?assets=1,2` puts two to four companies side by
+side. A fiscal year is matched by the calendar year it mostly covers (its end
+less half a year), and only the latest unbroken run of years all of them have
+is used (`years`); a company without yearly figures is left out of that and
+marked (`hasFigures`). For each: the average and lowest return on equity,
+return on invested capital, gross and net margin; growth a year in revenue
+and in earnings from the first year to the last (unknown from or to a loss);
+the return on retained earnings; debt to equity and interest cover in the
+latest of those years; price, P/E, earnings and owner earnings yields today;
+the owner's value and margin of safety; and its checklist as on its own page,
+over all its years. Debt, invested capital, margins and revenue growth
+are left out for banks and insurers, whose borrowing and revenue do not
+compare. Ratios and per-share figures only, each in its own currency. No
+score, no winner. Omaha's `compare` tool answers the same, by symbol.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
@@ -1334,6 +1351,16 @@ the year in turn) and Delete. Links to the other years when there are any.
 Privacy mode hides amounts; it prints as a page of its own. The Overview shows
 a card while a letter is due or being written, and otherwise links to the ones
 kept.
+
+### 10.12 Compare (`/compare`)
+
+Two to four companies held or watched, chosen on the page and kept in the
+address (`?assets=1,2`), reached from the watchlist and from a stock's
+business section. A column a company, with rows for the business, the price
+and the owner's tests (9.22); the lowest year is under each average, the best
+of a row in bold when two or more have it and differ. On a phone each
+figure's name is a line above its values, so four fit without scrolling
+sideways. Ask Omaha, when it is on, asks for the comparison in words.
 
 ## 11. API keys
 
