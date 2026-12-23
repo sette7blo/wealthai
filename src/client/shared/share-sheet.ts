@@ -34,11 +34,13 @@ export function openShareSheet({ title, alt, readyHint, choices, make }: ShareSh
   let file: File | null = null
   let url = ''
   let version = 0
+  const canCopy = window.isSecureContext && Boolean(navigator.clipboard)
 
   const showPost = (): void => {
     post.readOnly = mode === 'ready'
     if (mode === 'ready') post.value = ready
-    postHint.textContent = mode === 'ready' ? readyHint : 'Your own words for the post; empty shares the image alone.'
+    const hint = mode === 'ready' ? readyHint : 'Your own words for the post; empty shares the image alone.'
+    postHint.textContent = canCopy ? `${hint} Share copies it too: paste it if the app leaves it out.` : hint
   }
 
   const render = async (): Promise<void> => {
@@ -60,30 +62,32 @@ export function openShareSheet({ title, alt, readyHint, choices, make }: ShareSh
   }
   for (const choice of choices) choice.input.addEventListener('change', () => { void render() })
 
-  // The share menu takes the image and the text together; where it cannot
-  // (a desktop, a page over plain HTTP) the image downloads and the text is
-  // copied, or left selected to copy.
+  // The share menu takes the image and the text together, but some apps (X)
+  // keep only the image, so the text is copied as well. Where there is no
+  // share menu (a desktop, a page over plain HTTP) the image downloads and the
+  // text is copied, or left selected to copy.
   submit.addEventListener('click', async () => {
     if (!file) return
     const text = post.value.trim()
+    // Not awaited before sharing: the share menu must open within the tap.
+    const copying = text && canCopy ? navigator.clipboard.writeText(text).then(() => true, () => false) : Promise.resolve(false)
     const result = await shareImage(file, text || undefined)
+    const copied = await copying
     if (result !== 'downloaded') {
-      status.textContent = ''
+      status.textContent = copied ? 'The text is copied: paste it in the post if it is missing.' : ''
       return
     }
     if (!text) {
       status.textContent = 'Saved to your downloads.'
       return
     }
-    try {
-      if (!window.isSecureContext || !navigator.clipboard) throw new Error('no clipboard')
-      await navigator.clipboard.writeText(text)
+    if (copied) {
       status.textContent = 'Saved to your downloads; the text is copied.'
-    } catch {
-      post.focus()
-      post.select()
-      status.textContent = 'Saved to your downloads; copy the text from the box.'
+      return
     }
+    post.focus()
+    post.select()
+    status.textContent = 'Saved to your downloads; copy the text from the box.'
   })
 
   openSheet({

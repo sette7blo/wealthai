@@ -1200,7 +1200,8 @@ the last year's gross and net margins, interest cover); with your words,
 at most four lines of them and the price under them. Nothing about your money is on it: no units,
 cost, value held or account. The text for the post is ready, with the
 cashtag, or your own words; the share menu takes both, and where there is
-none the image downloads and the text is copied or left to copy.
+none the image downloads and the text is copied or left to copy. The text is
+copied with the share menu too, as X keeps only the image.
 
 Dividends and dates, for an asset with any (held or watched), as a short
 list with one explanation: how often it pays with the last full year per
