@@ -11,8 +11,13 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+
+- Share a comparison as an image, with text for a post: the companies side by side with their logos, the main figures of the business and the price, and, if you choose, your value and how many of your tests each passes.
+
 ### Changed
 
+- The Compare page shows each company's logo.
 - The business on a stock's page is easier to read: the tests side by side, a few figures at today's price, and the main rows of the yearly table first, with every figure on request. All the years fit a phone.
 - What Omaha found online and the company's reports have a card of their own, What Omaha knows. Each finding is a few lines, opened for its source, a question to Omaha, or Delete. One button, Add a report, keeps a report's text, reads its figures into the table, or both.
 

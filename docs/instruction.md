@@ -1375,7 +1375,18 @@ business section. A column a company, with rows for the business, the price
 and the owner's tests (9.22); the lowest year is under each average, the best
 of a row in bold when two or more have it and differ. On a phone each
 figure's name is a line above its values, so four fit without scrolling
-sideways. Ask Omaha, when it is on, asks for the comparison in words.
+sideways. Each company's logo, or its initials, is above its symbol. Ask
+Omaha, when it is on, asks for the comparison in words.
+
+Share makes an image card of it in the browser, with text for a post, as for
+an asset (10.3): logo, symbol and name across the top, up to five rows of the
+business (return on equity with its lowest year, return on invested capital,
+gross and net margin, debt to equity) and two of the price (price to earnings,
+owner earnings yield). A row no company has gives way to interest cover or the
+earnings yield when two or more have that. No growth rate is on the card, as
+one from a poor first year flatters. Off until ticked: the price against the
+owner's value, and how many tests each passes, unknown ones said. Nothing about
+the owner's money is on it.
 
 ## 11. API keys
 
