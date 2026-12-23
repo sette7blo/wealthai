@@ -9,6 +9,7 @@ import { mirror, totalReturnIndex, yearly } from './benchmark.js'
 import { cashBalances, settler } from './cash.js'
 import { cashGaps, entryWarnings, unusualTrades } from './entry-checks.js'
 import { MARGIN_WANTED } from './checklist.js'
+import { COMPARE_MAX, COMPARE_MIN, compareCompanies } from './compare.js'
 import { createOwnerViews } from './owner-views.js'
 import { RANGES, rangeStart, valueHistory } from './history.js'
 import { GROUPS, resultsByPeriod } from './periods.js'
@@ -340,5 +341,12 @@ export function createPortfolioService({ accountRows, assetRows, transactionRows
 
   const { ownerView, lookThrough, watchlist, fundChecks, valueStates } = createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable, companyFigures, dividendEvents, earningsDates, estimatedEarnings, bondYield, marginWanted, ownerValues, closes, benchmarkAssetId, today })
 
-  return { summary, holdings, assetPosition, purchase, fundChecks, valueStates, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years, holdingYear }
+  // Companies side by side. instruction.md 9.22.
+  function compare(assetIds) {
+    const ids = [...new Set(assetIds)]
+    if (ids.length < COMPARE_MIN || ids.length > COMPARE_MAX) throw httpError(`Choose ${COMPARE_MIN} to ${COMPARE_MAX} different companies`, 400)
+    return compareCompanies(ids.map((id) => ownerView(id)))
+  }
+
+  return { compare, summary, holdings, assetPosition, purchase, fundChecks, valueStates, ownerView, lookThrough, watchlist, accounts, entryChecks, history, series, periods, years, holdingYear }
 }

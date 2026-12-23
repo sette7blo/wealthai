@@ -29,3 +29,35 @@
 .check-stage + .check-stage { margin-top: 4px; }
 .check-stage-count { margin-left: auto; font-size: var(--text-meta); }
 .check-stage-name { color: var(--color-muted); font-size: var(--text-meta); }
+
+/* Compare: a column a company; on a phone each figure's name is a line of
+   its own above the values, so four fit. */
+.compare { grid-template-columns: minmax(0, 1fr); }
+.compare-table { table-layout: fixed; }
+.compare-table tbody tr { cursor: default; }
+.compare-table tbody tr:hover td { background: none; }
+.compare-table tbody th { text-align: left; white-space: normal; padding-left: 0; }
+.compare-table thead th { color: var(--color-text); }
+.compare-table .compare-group th { padding-top: 22px; color: var(--color-text); font-size: var(--text-body); font-weight: var(--weight-bold); }
+.compare-best { font-weight: var(--weight-heavy); }
+.compare-best .cell-sub { font-weight: var(--weight-regular); }
+.compare-company { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; max-width: 100%; }
+.compare-company a { overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-bold); }
+.compare-remove { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--color-muted); cursor: pointer; }
+.compare-remove:hover { background: var(--color-utility-soft); color: var(--color-text); }
+.compare-add { width: auto; max-width: min(100%, 320px); }
+.compare-start { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; }
+.compare-start p { margin: 0; }
+@media (max-width: 719px) {
+  .compare-table, .compare-table thead, .compare-table tbody { display: block; }
+  .compare-table tr { display: grid; grid-template-columns: repeat(var(--companies), minmax(0, 1fr)); border-bottom: var(--border-subtle); }
+  .compare-table tbody tr:last-child { border-bottom: 0; }
+  .compare-table th, .compare-table td { border-bottom: 0; }
+  .compare-table thead th:first-child { display: none; }
+  .compare-table thead th { padding: 8px 4px 8px 0; text-align: left; }
+  .compare-table tbody th { grid-column: 1 / -1; padding: 10px 0 0; font-size: 12px; }
+  .compare-table .compare-group th { padding: 20px 0 8px; }
+  .compare-table tbody td, .compare-table td:first-child { padding: 2px 6px 10px 0; text-align: left; }
+  .compare-table .cell-sub { white-space: normal; }
+  .compare-company { gap: 0; }
+}

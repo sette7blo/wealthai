@@ -19,6 +19,7 @@ export const TOOLS = [
   tool('performance', 'Time- and money-weighted return over a range, the benchmark\'s return, each calendar year against the benchmark, and the growth of 100 month by month.', { account, range: { type: 'string', enum: ['1m', 'ytd', '1y', '5y', 'max'], description: 'Defaults to max.' } }),
   tool('results', 'Each year\'s realized results, dividends, tax withheld, interest and fees.', { account }),
   tool('business', 'One company\'s figures for its last fiscal years (reportYears names the ones the owner read from the company\'s own report, not yet in the market data; revenue, earnings, return on equity and on invested capital, gross and net margins, debt and interest cover, owner earnings estimated as income before one-time items plus depreciation, less the capital spending needed to maintain the business, plus or minus the change in working capital, buybacks, dividends paid, shares at the year\'s end), the return on retained earnings and the highest and lowest gross and net margins over those years, its price, the owner\'s value per share and margin of safety, why that value needs checking (valueReview: results or a fiscal year since, or more than a year old; null when it does not) and the values they set before with each day\'s price (valueHistory), the checklist\'s two stages (the business, then its price) with each test\'s figure, the 10-year Treasury yield and the margin of safety the owner wants, the written reason for owning it, and the owner\'s position in it. For an ETF or fund, fundCheck instead of figures: its fee a year in percent (null when not known), what it paid over from to to as a share of its first price beside its price change (undone: the part of what it paid that the price fall took back), and its yearly return with payouts reinvested against the benchmark\'s over the same days.', { symbol }, ['symbol']),
+  tool('compare', 'Two to four companies side by side over the fiscal years all of them have (years; matched by the calendar year each mostly covers): average and lowest returns on equity and invested capital and margins, growth a year in revenue and in earnings, return on retained earnings, debt in the latest shared year, price against earnings, the owner\'s value and margin of safety, and each checklist. For why one rather than another, use this instead of reading each with business; then read business only for what is still missing. withoutFigures names those with none.', { symbols: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 4, description: 'Symbols as Wealthai lists them, for example ["AAPL", "MFC.TO"].' } }, ['symbols']),
   tool('look_through', 'The owner\'s share of the held companies\' earnings: earnings yield, the part kept, value-weighted return on equity and debt to equity, per company.', { account }),
   tool('income', 'Dividend yield and yield on cost per holding, how often each pays, share of the coming year\'s income, and the coming ex-dates, payments and results dates.', { account }),
   tool('watchlist', 'Businesses the owner watches, sorted by how far through the checklist\'s two stages each gets (the business, then its price), then by earnings yield: price, their own value when set and why it needs checking (valueReview), earnings yield, return on equity, P/E, dividend yield, next results, and each test with its result and figure.'),
@@ -44,7 +45,7 @@ function notFound(what) {
 }
 
 // readers: { summary, accounts, accountRows, history, years, periods,
-// assetPosition, ownerView, lookThrough, incomeSummary, incomeCalendar,
+// assetPosition, ownerView, compare, lookThrough, incomeSummary, incomeCalendar,
 // watchlist, transactions, assets, keptReports, searchReports }
 export function createTools(readers) {
   const findAccount = (name) => {
@@ -72,6 +73,13 @@ export function createTools(readers) {
       const trades = readers.transactions({ assetId: asset.id }).filter((t) => ['buy', 'transfer_in', 'reward'].includes(t.type))
       const firstBuy = trades.length ? trades.at(-1).date : null
       return { ...views.ownerView(readers.ownerView(asset.id), holding && holding.quantity > 0 ? holding : null, firstBuy, options), webFindings: views.findingsView(readers.findings(asset.id), readers.today()), keptReports: (readers.keptReports?.(asset.id) ?? []).map(({ title, periodEnd, pages }) => ({ title, fiscalYearEnd: periodEnd, pages })) }
+    },
+    compare: ({ args }) => {
+      const wanted = Array.isArray(args.symbols) ? args.symbols : []
+      const assets = wanted.map(findAsset)
+      const unknown = wanted.filter((_symbol, i) => !assets[i])
+      if (unknown.length) return notFound(unknown.join(', '))
+      return views.compareView(readers.compare(assets.map((asset) => asset.id)))
     },
     findings: ({ args }) => {
       const asset = findAsset(args.symbol)

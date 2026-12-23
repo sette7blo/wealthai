@@ -128,7 +128,8 @@ export function renderWatchlist(main: HTMLElement, context: PageContext): void {
       const sorts: Array<[Sort, string]> = [['checklist', 'Checklist'], ['yield', 'Earnings yield'], ...(valued ? [['value', 'Your value'] as [Sort, string]] : [])]
       const shown = sort === 'value' ? byMargin(rows) : sort === 'yield' ? byYield(rows) : rows
       body.replaceChildren(
-        segmented('Sort by', sorts, sort, (value) => { sort = value as Sort; load() }),
+        el('div', { class: 'row' }, segmented('Sort by', sorts, sort, (value) => { sort = value as Sort; load() }),
+          el('a', { class: 'button button--small', href: '/compare', text: 'Compare' })),
         el('div', { class: 'panel holdings-panel' },
           el('table', { class: `data-table holdings-table watch-table${sort === 'yield' ? ' watch-table--yield' : ''}` },
             el('thead', {}, el('tr', {},

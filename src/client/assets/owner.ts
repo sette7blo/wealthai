@@ -231,7 +231,7 @@ export function ownerSections(asset: Asset, onSaved: (asset: Asset) => void, opt
   const notes = el('div', { class: 'owner-notes' })
   const reasons = el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: held ? 'Why you own it' : 'Why you would buy it' })), notes)
   const figures = el('div', { class: 'owner-body' })
-  const business: HTMLElement | '' = asset.kind === 'etf' || asset.kind === 'fund' ? el('div', { class: 'owner-fund' }) : asset.kind === 'stock' ? el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'The business' })), figures) : ''
+  const business: HTMLElement | '' = asset.kind === 'etf' || asset.kind === 'fund' ? el('div', { class: 'owner-fund' }) : asset.kind === 'stock' ? el('section', { class: 'panel owner' }, el('div', { class: 'panel-head' }, el('h2', { text: 'The business' }), el('a', { class: 'button button--small', href: `/compare?assets=${asset.id}`, text: 'Compare' })), figures) : ''
   const edit = (focus: Focus): void => openOwnerSheet(asset, held, focus, onSaved)
   const head = reasons.querySelector('.panel-head')!
   // A reason saved in the chat over this page shows at once.
