@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.11.0] - 2026-12-23
+
 ### Added
 
 - Compare two to four companies you hold or watch, side by side: returns, margins, growth and debt over the fiscal years all of them have, what each earns for its price, your value, and which of your tests each passes. Open it from the watchlist or from a stock's page. Omaha reads the same comparison when you ask why one rather than another.
@@ -267,7 +269,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.11.0...HEAD
+[v0.11.0]: https://github.com/sette7blo/wealthai/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/sette7blo/wealthai/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/sette7blo/wealthai/compare/v0.8.0...v0.9.0
 [v0.8.0]: https://github.com/sette7blo/wealthai/compare/v0.7.0...v0.8.0

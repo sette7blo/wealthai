@@ -28,13 +28,9 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** `v0.10.0` (2026-12-23).
+**Released:** `v0.11.0` (2026-12-23).
 
-**Next:** `v0.11.0`, in this order:
-
-1. #231 comparing companies.
-2. #232 what is missing.
-3. #233 news ahead of time.
+**Next:** not chosen yet.
 
 ## Sequence
 
@@ -50,8 +46,8 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 | `v0.8.0` | The annual report reader, the company's own announcements, the Income Results view, a fund's split from its holdings spreadsheet, the checklist as the Buffett guide's two-stage funnel, owner earnings with maintenance spending and IFRS leases, OTC receipts' profiles, Omaha's new name | released |
 | `v0.9.0` | Omaha, the partner: buybacks and the margin of safety in the checklist (#218, #219), its character (#213), retained earnings and margin steadiness (#215), the owner profile (#214) | released |
 | `v0.10.0` | Figures to trust (#235, #236, #237), reasons (#238), decisions (#239), values over time (#240), funds (#241), kept report text (#216), the yearly letter (#9), Omaha speaking first with alerts (#217, #10) | released |
-| `v0.11.0` | Comparing companies (#231), what is missing (#232), news ahead of time (#233) | next |
-| later | SEC EDGAR history with an optional contact email | waiting |
+| `v0.11.0` | Comparing companies (#231), what is missing (#232) | released |
+| later | News ahead of time (#233), which would spend AI credits every week; SEC EDGAR history with an optional contact email | waiting |
 
 ## Product principles
 
