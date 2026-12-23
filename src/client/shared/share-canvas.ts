@@ -1,6 +1,8 @@
 // The drawing kit for shared images: a 1080x1350 sheet in the light theme's
 // colours (app/styles/tokens.css), fixed so a dark device still shares a
 // light image, with Archivo text and white cards.
+import { initials } from './asset-mark.js'
+
 export const W = 1080
 export const H = 1350
 export const M = 60
@@ -65,6 +67,30 @@ export function wrapText(g: CanvasRenderingContext2D, value: string, style: stri
     if (lines.length === maxLines) break
   }
   return lines
+}
+
+// An asset's logo on a rounded tile, or its initials.
+export async function drawLogo(g: CanvasRenderingContext2D, logo: string | null, symbol: string, x: number, y: number, size: number): Promise<void> {
+  g.save()
+  g.beginPath()
+  g.roundRect(x, y, size, size, 14)
+  g.fillStyle = '#e9e9e4'
+  g.fill()
+  g.clip()
+  let drawn = false
+  if (logo) {
+    try {
+      const image = new Image()
+      image.src = logo
+      await image.decode()
+      g.fillStyle = C.surface
+      g.fillRect(x, y, size, size)
+      g.drawImage(image, x + 6, y + 6, size - 12, size - 12)
+      drawn = true
+    } catch { /* initials below */ }
+  }
+  g.restore()
+  if (!drawn) text(g, initials(symbol), x + size / 2, y + size / 2 + 9, { font: font(700, 24), color: C.muted, align: 'center' })
 }
 
 export function sheet(height = H): { canvas: HTMLCanvasElement, g: CanvasRenderingContext2D } {

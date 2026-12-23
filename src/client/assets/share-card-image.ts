@@ -1,9 +1,8 @@
 // The shared asset card: 1080x608 (16:9, shown whole on X), light theme.
 // The asset, your words, the price against your value, a few facts, and
 // where they come from. instruction.md 10.3.
-import { initials } from '../shared/asset-mark.js'
 import { shortDate } from '../shared/money.js'
-import { C, W, fitText, font, loadFonts, sheet, text, toFile, wrapText } from '../shared/share-canvas.js'
+import { C, W, drawLogo, fitText, font, loadFonts, sheet, text, toFile, wrapText } from '../shared/share-canvas.js'
 import type { CardContent } from './share-post.js'
 
 export const CARD_HEIGHT = 608
@@ -101,29 +100,6 @@ function factGrid(g: CanvasRenderingContext2D, facts: Stat[], left: number, top:
   })
 }
 
-async function mark(g: CanvasRenderingContext2D, logo: string | null, symbol: string, x: number, y: number, size: number): Promise<void> {
-  g.save()
-  g.beginPath()
-  g.roundRect(x, y, size, size, 14)
-  g.fillStyle = '#e9e9e4'
-  g.fill()
-  g.clip()
-  let drawn = false
-  if (logo) {
-    try {
-      const image = new Image()
-      image.src = logo
-      await image.decode()
-      g.fillStyle = C.surface
-      g.fillRect(x, y, size, size)
-      g.drawImage(image, x + 6, y + 6, size - 12, size - 12)
-      drawn = true
-    } catch { /* initials below */ }
-  }
-  g.restore()
-  if (!drawn) text(g, initials(symbol), x + size / 2, y + size / 2 + 9, { font: font(700, 24), color: C.muted, align: 'center' })
-}
-
 export async function assetCardImage(content: CardContent, logo: string | null): Promise<File> {
   await loadFonts()
   const { canvas, g } = sheet(CARD_HEIGHT)
@@ -136,7 +112,7 @@ export async function assetCardImage(content: CardContent, logo: string | null):
   g.stroke()
 
   // The asset and what the card is.
-  await mark(g, logo, content.symbol, X, 68, 60)
+  await drawLogo(g, logo, content.symbol, X, 68, 60)
   // Without your words the card says only where the asset stands for you.
   const heading = content.thesis ? (content.held ? 'Why I own it' : 'Why I would buy it') : content.held ? 'In my portfolio' : content.watched ? 'On my watchlist' : ''
   g.font = font(600, 24)
