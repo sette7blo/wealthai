@@ -15,6 +15,7 @@ import { getProfile, getSummary, getYears, listAccounts, type Account, type Summ
 import { businessesPanel } from './businesses.js'
 import { incomePanel } from './income.js'
 import { letterPanel } from './letter.js'
+import { momentsPanel } from './moments.js'
 import { returnPanel } from './return-panel.js'
 import { ownedPanel } from './owned.js'
 import { valuePanel } from './value-chart.js'
@@ -100,8 +101,9 @@ export function renderOverview(main: HTMLElement, context: PageContext): void {
         warningsNote(data.warnings) ?? '',
         entryChecksNote(account),
         hero(data, yearData, account === null ? null : accounts.find((entry) => entry.id === account)?.name ?? 'Account value', longView),
-        // The letter is on the whole portfolio.
+        // The letter and what is worth a look are on the whole portfolio.
         account === null ? letterPanel(letters) : '',
+        account === null ? momentsPanel({ adviser: context.capabilities.adviser && profile.adviser }) : '',
         // The long view: the record first, then the businesses, then results.
         ...(longView
           ? [years, value, businessesPanel(account), incomePanel({ account }), returnPanel(data)]

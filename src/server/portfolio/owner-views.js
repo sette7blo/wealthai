@@ -21,6 +21,18 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     today: today()
   }))
 
+  // Each asset's price beside the owner's value, and why the value needs
+  // checking; results: the days of its results, estimated ones left out.
+  function valueStates() {
+    const [figures, earnings, estimated, prices] = [allFigures(), earningsDates(), estimatedEarnings(), quotes()]
+    return assetRows().map(toAsset).map((asset) => ({
+      asset,
+      price: prices.get(asset.id)?.price ?? null,
+      review: reviewOf(asset, figures.get(asset.id), earnings, estimated),
+      results: (earnings.get(asset.id) ?? []).filter((date) => !estimated.has(`${asset.id}:${date}`))
+    }))
+  }
+
   // A fund's own check, or null for anything else. instruction.md 9.17.
   function fundView(asset, known = null) {
     if (asset.kind !== 'etf' && asset.kind !== 'fund') return null
@@ -214,5 +226,5 @@ export function createOwnerViews({ compute, assetRows, toAsset, quotes, fxTable,
     return { rows, bondYield: bond }
   }
 
-  return { ownerView, lookThrough, watchlist, fundChecks }
+  return { ownerView, lookThrough, watchlist, fundChecks, valueStates }
 }

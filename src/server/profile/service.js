@@ -11,15 +11,17 @@ import { createSettingsRepository } from '../db/repositories/settings.js'
 import { currencyCode, id } from '../shared/fields.js'
 import { httpError } from '../shared/http.js'
 
-const KEYS = { baseCurrency: 'profile.baseCurrency', benchmark: 'profile.benchmarkAssetId', longView: 'profile.longView', adviser: 'profile.adviser', adviserAmounts: 'profile.adviserAmounts', marginWanted: 'profile.marginWanted', goals: 'profile.goals', horizon: 'profile.horizon', circle: 'profile.circle', rules: 'profile.rules', cashCushion: 'profile.cashCushion', notes: 'profile.notes', proposals: 'profile.proposals', reasons: 'profile.reasonDrafts' }
+const KEYS = { baseCurrency: 'profile.baseCurrency', benchmark: 'profile.benchmarkAssetId', longView: 'profile.longView', adviser: 'profile.adviser', adviserAmounts: 'profile.adviserAmounts', marginWanted: 'profile.marginWanted', goals: 'profile.goals', horizon: 'profile.horizon', circle: 'profile.circle', rules: 'profile.rules', cashCushion: 'profile.cashCushion', largestShare: 'profile.largestShare', notes: 'profile.notes', proposals: 'profile.proposals', reasons: 'profile.reasonDrafts' }
 const DEFAULT_CURRENCY = 'EUR'
 // The discount below the owner's value the price test wants: a quarter by
 // default, up to nine tenths. instruction.md 9.11.
 const MARGIN_WANTED = 0.25
 const MARGIN_MAX = 0.9
 const TEXTS = ['goals', 'horizon', 'circle', 'rules']
+const SHARES = ['cashCushion', 'largestShare']
 const TEXT_MAX = 2000
-const CUSHION_MAX = 0.9
+// The cash cushion wanted and the largest share for one holding.
+const SHARE_MAX = 0.9
 const NOTE_MAX = 300
 const NOTES_MAX = 50
 const PROPOSALS_MAX = 20
@@ -42,7 +44,7 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
       adviserAmounts: values[KEYS.adviserAmounts] === true,
       marginWanted: Number.isFinite(values[KEYS.marginWanted]) ? values[KEYS.marginWanted] : MARGIN_WANTED,
       ...Object.fromEntries(TEXTS.map((name) => [name, typeof values[KEYS[name]] === 'string' ? values[KEYS[name]] : ''])),
-      cashCushion: Number.isFinite(values[KEYS.cashCushion]) ? values[KEYS.cashCushion] : null,
+      ...Object.fromEntries(SHARES.map((name) => [name, Number.isFinite(values[KEYS[name]]) ? values[KEYS[name]] : null])),
       notes: Array.isArray(values[KEYS.notes]) ? values[KEYS.notes] : [],
       proposals: Array.isArray(values[KEYS.proposals]) ? values[KEYS.proposals] : []
     }
@@ -73,10 +75,11 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
       if (text.length > TEXT_MAX) throw httpError(`${name} is at most ${TEXT_MAX} characters`, 400)
       changes.push([KEYS[name], text])
     }
-    if (input.cashCushion !== undefined) {
-      const cushion = input.cashCushion
-      if (cushion !== null && (typeof cushion !== 'number' || !Number.isFinite(cushion) || cushion < 0 || cushion > CUSHION_MAX)) throw httpError(`cashCushion must be a number from 0 to ${CUSHION_MAX}, or null`, 400)
-      changes.push([KEYS.cashCushion, cushion === null ? null : Math.round(cushion * 1000) / 1000])
+    for (const name of SHARES) {
+      const share = input[name]
+      if (share === undefined) continue
+      if (share !== null && (typeof share !== 'number' || !Number.isFinite(share) || share < 0 || share > SHARE_MAX)) throw httpError(`${name} must be a number from 0 to ${SHARE_MAX}, or null`, 400)
+      changes.push([KEYS[name], share === null ? null : Math.round(share * 1000) / 1000])
     }
     // Notes are only removed here: the ids to keep.
     if (input.notes !== undefined) {

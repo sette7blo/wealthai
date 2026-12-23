@@ -184,3 +184,21 @@
 .overview-letter p { margin: 4px 0 0; color: var(--color-muted-strong); line-height: 1.45; }
 .overview-letters { margin: 0; color: var(--color-muted-strong); }
 .overview-letters a { color: var(--color-text); font-weight: var(--weight-medium); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Worth a look: a few lines, each with what to do and a way to dismiss it. */
+.moments-holder:empty { display: none; }
+.moments ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.moment { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.moment + .moment { border-top: var(--border-subtle); }
+.moment:last-child { padding-bottom: 0; }
+.moment__body { display: grid; flex: 1; justify-items: start; gap: 10px; min-width: 0; }
+.moment__body p { margin: 0; line-height: 1.45; }
+.moment__body a { font-weight: var(--weight-bold); text-decoration: underline; text-underline-offset: 3px; }
+.moment__body .field-error:empty { display: none; }
+.moment__dismiss { flex: none; margin-top: -8px; }
+.moments > .link-button { justify-self: start; margin-top: 12px; text-align: left; }
+@media (min-width: 720px) {
+  .moment { align-items: center; }
+  .moment__body { grid-template-columns: 1fr auto; align-items: center; gap: 16px; }
+  .moment__dismiss { margin-top: 0; }
+}

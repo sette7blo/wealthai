@@ -963,6 +963,34 @@ included (`usage` on the message; `complete` false when a part is not known).
 `GET /api/ai/usage` answers this month and the last, by purpose. The chat shows
 an answer's under it; Settings, Omaha, the months.
 
+### 9.21 Worth a look
+
+What deserves the owner's attention, told on the Overview by rules over
+figures Wealthai has. No AI is asked, so it costs nothing and works without
+Omaha; nothing leaves the server and nothing is sent to the owner elsewhere.
+There is no alert on a day's move: that is the market's noise.
+
+- `priceBelow`, `priceAbove`, `share`: a limit of the owner's was crossed. An
+  asset has its own (`GET`, `PUT /api/assets/:id/limits` `{ priceBelow?,
+  priceAbove?, shareAbove? }`, prices in its currency, the share a fraction of
+  the portfolio; PUT replaces all three). `largestShare` in the profile (up to
+  0.9, or null) is for every holding that is not a fund and has no share limit
+  of its own.
+- `reported`: a held or watched company's results, from the day after for 30
+  days, estimated dates left out; it says when the owner's value is older.
+- `belowValue`: a held or watched asset's price is below the owner's value by
+  the margin of safety they want (9.11), unless that value needs checking (9.10).
+- `reason`: held without a reason written. `valueAge`: a value set or
+  confirmed more than a year ago. These two and
+  `belowValue` are one card each, whatever the number of assets.
+
+`GET /api/moments` gives the cards, the owner's limits first.
+`POST /api/moments/dismiss` `{ keys }` puts away a card's keys. A dismissed
+crossing is told again only after the figure went back 2% past the limit and
+crossed once more, checked at each price refresh and each price set by hand;
+one whose limit changed is a new one. The others come back only as something
+new: other results, another holding, a value set and grown old again.
+
 ## 10. Web app
 
 Five destinations, in this order: Overview, Holdings, Watchlist, Income,
@@ -1043,7 +1071,11 @@ together, and All holdings. No switch: how it is spread is on Holdings (10.2). W
 benchmark, the chart also draws the same money in it (Growth: its growth of
 100) and its return sits next to the portfolio's. The long view (3) opens on
 Max and Growth, puts the years right under the total and the businesses
-before the results, and leaves the day's change out of it. Empty states lead
+before the results, and leaves the day's change out of it. Under the value card,
+Worth a look (9.21), for all accounts only: three cards at most and the rest on
+request, each with links to its assets, Ask Omaha when it is on (a question is
+sent only when it is pressed) and a cross to dismiss it; hidden when there is
+none. Empty states lead
 to adding an account, then a first transaction.
 
 ### 10.2 Holdings (`/holdings`)

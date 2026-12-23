@@ -58,6 +58,13 @@ export function profileSection(start: Profile, onSaved: (profile: Profile) => vo
     if (!Number.isFinite(wanted) || wanted < 0 || wanted > 90) status.textContent = 'Enter a percentage from 0 to 90, or leave it blank'
     else void save({ cashCushion: Math.round(wanted) / 100 })
   })
+  const largest = percentInput(profile.largestShare)
+  largest.addEventListener('change', () => {
+    if (largest.value === '') return void save({ largestShare: null })
+    const wanted = Number(largest.value)
+    if (!Number.isFinite(wanted) || wanted < 1 || wanted > 90) status.textContent = 'Enter a percentage from 1 to 90, or leave it blank'
+    else void save({ largestShare: Math.round(wanted) / 100 })
+  })
   const margin = percentInput(profile.marginWanted)
   margin.addEventListener('change', () => {
     const wanted = Number(margin.value)
@@ -101,6 +108,8 @@ export function profileSection(start: Profile, onSaved: (profile: Profile) => vo
     el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'Cash cushion I want, % of the portfolio' }), cushion),
     el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'Margin of safety I want, %' }), margin),
     el('p', { class: 'field-hint', text: 'The checklist\'s "Price below your value" passes only when the price is at least this far below the value you set: 25% by default, within the range Graham and Buffett used.' }),
+    el('label', { class: 'field' }, el('span', { class: 'field-label', text: 'Largest share for one holding, % of the portfolio' }), largest),
+    el('p', { class: 'field-hint', text: 'The Overview tells you when a holding that is not a fund grows past it. Blank for none; a holding can have its own on its page.' }),
     status,
     lists)
 }

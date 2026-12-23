@@ -54,8 +54,8 @@ order:
 | `v0.7.0` | The checklist's eighth test, return on assets, with banks and insurers judged apart; the checklist first on an asset's page with the figure behind each test; the checklist on a share card; Omaha reads it | released |
 | `v0.8.0` | The annual report reader, the company's own announcements, the Income Results view, a fund's split from its holdings spreadsheet, the checklist as the Buffett guide's two-stage funnel, owner earnings with maintenance spending and IFRS leases, OTC receipts' profiles, Omaha's new name | released |
 | `v0.9.0` | Omaha, the partner: buybacks and the margin of safety in the checklist (#218, #219), its character (#213), retained earnings and margin steadiness (#215), the owner profile (#214) | released |
-| `v0.10.0` | Figures to trust (#235, #236, #237), reasons (#238), decisions (#239), values over time (#240), funds (#241), kept report text (#216), the yearly letter (#9) | next |
-| after | Omaha speaking first with alerts (#217, #10), comparing companies (#231), what is missing (#232), news ahead of time (#233) | planned |
+| `v0.10.0` | Figures to trust (#235, #236, #237), reasons (#238), decisions (#239), values over time (#240), funds (#241), kept report text (#216), the yearly letter (#9), Omaha speaking first with alerts (#217, #10) | next |
+| after | comparing companies (#231), what is missing (#232), news ahead of time (#233) | planned |
 | later | SEC EDGAR history with an optional contact email | waiting |
 
 ## Product principles

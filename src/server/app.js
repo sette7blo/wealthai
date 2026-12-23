@@ -26,6 +26,8 @@ import { createEtfSplitProvider } from './market-data/etf-splits.js'
 import { createAnnouncementProvider } from './market-data/announcements.js'
 import { createPortfolioService } from './portfolio/service.js'
 import { createPortfolioRoutes } from './portfolio/routes.js'
+import { createMomentService } from './moments/service.js'
+import { createMomentRoutes } from './moments/routes.js'
 import { createDecisionService } from './decisions/service.js'
 import { createDecisionRoutes } from './decisions/routes.js'
 import { createIncomeService } from './income/service.js'
@@ -85,6 +87,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
   let transactionService
   let marketDataService
   let decisionService
+  let momentService
   const accountService = createAccountService(db, { countTransactions: (id) => transactionService.countForAccount(id) })
   const assetService = createAssetService(db, {
     describe: (provider, providerId, currency) => marketDataService.describe(provider, providerId, currency),
@@ -139,6 +142,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     benchmarkAssetId: () => profileService.getProfile().benchmarkAssetId,
     watchedAssetIds: () => assetService.rows().filter((row) => row.watched_since).map((row) => Number(row.id)),
     pauseMs,
+    // A limit the owner dismissed may be told again once the price went back.
+    onPrices: () => momentService.rearm(),
     today: clock
   })
   const portfolioService = createPortfolioService({
@@ -166,6 +171,20 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     // The day's price, value, checklist and weights, never the request's.
     review: (assetId, quantity) => portfolioService.purchase(assetId, quantity),
     buysOf: (decisionId) => transactionService.fromDecision(decisionId),
+    today: clock
+  })
+  // What is worth telling the owner, by rules alone: no AI is asked.
+  momentService = createMomentService(db, {
+    assets: () => {
+      const weights = new Map(portfolioService.holdings().holdings.map((holding) => [holding.asset.id, holding.weight]))
+      return portfolioService.valueStates().map(({ asset, price, review, results }) => ({
+        id: asset.id, symbol: asset.symbol, name: asset.name, kind: asset.kind, currency: asset.currency, watched: asset.watched,
+        held: weights.has(asset.id), weight: weights.get(asset.id) ?? null, price, value: asset.valueEstimate, review, thesis: asset.thesis, reports: results
+      }))
+    },
+    assetExists: (id) => Boolean(assetService.getRow(id)),
+    largestShare: () => profileService.getProfile().largestShare,
+    marginWanted: () => profileService.getProfile().marginWanted,
     today: clock
   })
   const incomeService = createIncomeService(db, {
@@ -265,6 +284,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createTransactionRoutes(transactionService),
     createPortfolioRoutes(portfolioService),
     createDecisionRoutes(decisionService),
+    createMomentRoutes(momentService),
     createIncomeRoutes(incomeService),
     createAdviserRoutes(adviserService),
     createLetterRoutes(letterService),

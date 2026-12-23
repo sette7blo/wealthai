@@ -18,6 +18,7 @@ import { errorText, openEditAsset, openSetMer, openSetPrice } from './asset-shee
 import { dividendRecordSection } from './dividend-record.js'
 import { decisionsSection } from './decisions.js'
 import { announcementsSection } from './announcements.js'
+import { limitsLine } from './limits.js'
 import { ownerSections } from './owner.js'
 import { positionPanel } from './position.js'
 import { factSheetSection } from './fact-sheet.js'
@@ -87,7 +88,8 @@ function chartPanel(asset: Asset, source: HTMLElement): HTMLElement {
   return el('section', { class: 'panel' },
     el('div', { class: 'panel-head' }, el('h2', { text: 'Price' }), ranges),
     holder,
-    source)
+    source,
+    limitsLine(asset))
 }
 
 // Where this asset's other transactions are: in accounts left out of All

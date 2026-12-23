@@ -25,7 +25,7 @@ const SOURCES = new Set(['yahoo', 'coingecko'])
 const LOOKBACK_DAYS = { yahoo: 5 * 365 + 1, coingecko: 365 }
 const SLACK_MS = 7 * 86_400_000
 
-export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, benchmarkAssetId = () => null, watchedAssetIds = () => [], pauseMs = 2500, today = () => isoDate(Date.now()) }) {
+export function createMarketDataService(db, { providers, enabled = true, listAssets, getAsset, unprofiledAssets = () => [], fillProfile = () => {}, unlogoedAssets = () => [], saveLogo = () => {}, firstTradeDates, earliestTradeDate, benchmarkAssetId = () => null, watchedAssetIds = () => [], onPrices = () => {}, pauseMs = 2500, today = () => isoDate(Date.now()) }) {
   const prices = createPriceRepository(db)
   const fxRates = createFxRateRepository(db)
   const settings = createSettingsRepository(db)
@@ -254,6 +254,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     if (!assetIds) await refreshBondYield(errors)
     const status = { startedAt, finishedAt: new Date().toISOString(), assets: assets.length, updated, errors }
     if (!assetIds) settings.setMany([[STATUS_KEY, status]])
+    onPrices()
     return status
   }
 
@@ -350,6 +351,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
     const close = Number(input.close)
     if (!Number.isFinite(close) || close < 0) throw httpError('close must be a number of at least 0', 400)
     prices.upsert(assetId, [{ date, close }], 'manual')
+    onPrices()
     return { date, close, source: 'manual' }
   }
 

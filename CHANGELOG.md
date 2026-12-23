@@ -25,6 +25,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Added
 
+- Worth a look, on the Overview: a few cards when something deserves your attention. A company you own or watch reported; prices are below your values by the margin of safety you want; a price or a share of the portfolio crossed a limit you set (on an asset's page, or in Settings for every holding that is not a fund); a holding has no reason written down; a value is more than a year old. Dismiss a card, or ask Omaha about it. The cards themselves use no AI. The database gains two tables (migration 31).
 - See what Omaha costs: under each new answer, its cost, tokens and web searches, and in Settings, the month's total by what it was for. The figures are your AI provider's own (xAI gives a cost; others only tokens). The database gains a table (migration 30).
 - Omaha writes you a letter once a year, from December: how your businesses did, your decisions and whether their reasons hold, what you thought each was worth, the mistakes, and what to watch next year. Add a note of your own first if you like. It rests only on what Wealthai recorded, is kept to read again in later years, and prints. The database gains a table (migration 29).
 - Keep the text of a company's reports, and Omaha looks up what management said in them: on a stock's page, "Keep a report for Omaha" takes a PDF. Omaha answers with the report, section and page. Only the text is kept, on your server; a question sends the few passages that match it. The database gains two tables (migration 28).
