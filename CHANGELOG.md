@@ -11,17 +11,16 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.10.0] - 2026-12-23
+
 ### Changed
 
-- Omaha's web searches cost less: each one reads in two steps at most and thinks less, where it had no limit before. An answer may find a little less.
 - The watchlist shows how many of each stage's tests pass ("2/4") and marks a stage with an X as soon as one fails, as its page does. A mix of passed and failed tests used to show a dash, like an unknown. On a phone the table now fits the screen: it shows the tests, or the earnings yield when sorted by it.
 - Omaha finishes and keeps an answer when you close the page or lose the connection: open the conversation again to see it. A Stop button ends an answer, and stops what it costs; closing the page no longer does.
 
 ### Fixed
 
-- When Omaha helps you write why you own something, the draft now really appears for you to edit and save. It used to say one was waiting when it had made none.
 - On a phone, the business section of a stock with a year read from its report no longer runs past its card.
-- An Omaha answer that searched the web for a minute or more could be cut off on a phone or behind a proxy: the stream now sends a keep-alive every 15 seconds, and the waiting dots stay under the first lines until the answer is done.
 
 ### Added
 
@@ -34,7 +33,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Review a purchase before you make it: on an asset's page, look at the checklist, the price against your value and the weight it would have, write why in a sentence, and choose Buy it or Not now. The decision is kept with what was known that day, and a buy can name the one it came from. The database gains a table (migration 26).
 - The Overview and Activity point out entries that make your returns wrong: a trade recorded far from the market price of its day, and cash that was below zero for a while because a deposit is dated too late. Fix it, or press "It is right". The database gains a column (migration 25).
 - Omaha helps you write why you own something: "Let Omaha ask you" on an asset without a reason asks a few questions, one at a time, and puts your answers together for you to edit and save. It adds nothing of its own.
-- Omaha checks facts on the web (xAI's web search) instead of relying on what it remembers: recent results, news, financing, management. What it finds about a company is kept with the source, the date the source gives and the day it checked, listed on the stock's page where you can delete it, and used again in later conversations with its age. Only the search query is sent. xAI charges per search; `AI_WEB_SEARCH=false` turns it off.
+- Omaha checks facts on the web (xAI's web search) instead of relying on what it remembers: recent results, news, financing, management. What it finds about a company is kept with the source, the date the source gives and the day it checked, listed on the stock's page where you can delete it, and used again in later conversations with its age. Only the search query is sent. With xAI it is on after you upgrade, and xAI charges for each search and the pages it reads; a search takes two steps at most. `AI_WEB_SEARCH=false` turns it off.
 
 ## [v0.9.0] - 2026-12-20
 
@@ -263,7 +262,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.10.0...HEAD
+[v0.10.0]: https://github.com/sette7blo/wealthai/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/sette7blo/wealthai/compare/v0.8.0...v0.9.0
 [v0.8.0]: https://github.com/sette7blo/wealthai/compare/v0.7.0...v0.8.0
 [v0.7.0]: https://github.com/sette7blo/wealthai/compare/v0.6.0...v0.7.0
