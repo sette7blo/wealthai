@@ -1,116 +1,287 @@
 # Wealthai
 
-A portfolio tracker on your own server: stocks, ETFs, funds and crypto across
-brokers, exchanges and wallets, with average cost or FIFO, realized and
-unrealized results, fees, dividends, allocation and a REST API that scripts and
-agents can use. No login and no cloud: data stays in your SQLite database.
+A self-hosted portfolio tracker for people who own businesses rather than trade
+tickers. It keeps your stocks, ETFs, funds and crypto across brokers and
+wallets, shows how you are really doing against the S&P 500, and helps you
+judge each company the way Warren Buffett does: by what it earns, what it
+owes, and what you pay for it.
 
-> Wealthai is in early development; see the [roadmap](ROADMAP.md).
+One container, one SQLite file, no account and no cloud.
 
-**Three tracks (do not mix them):**
+![The Overview: total value, and each year's return next to the S&P 500's](docs/images/overview.png)
 
-| Track | What you do |
-|-------|-------------|
-| **Install / self-host** | Empty folder + the two files below -> published Docker image |
-| **Develop** | Git clone -> `npm start` (no Docker required) |
-| **Ship** | Version tag -> CI publishes `dockersette/wealthai` |
+<sub>All screenshots are a demo: the portfolio, amounts and notes are made up and belong to no one.</sub>
 
----
+- [What it does](#what-it-does)
+- [Install with Docker Compose](#install-with-docker-compose)
+- [Omaha, the optional AI partner](#omaha-the-optional-ai-partner)
+- [Where the figures come from](#where-the-figures-come-from)
+- [Privacy and security](#privacy-and-security)
+- [API](#api)
+- [Development](#development)
 
-## Install (Docker Compose)
+## What it does
 
-Create an empty directory with two files. No Node.js and no git checkout.
+**Track what you own**
 
-**compose.yaml**: copy [`deploy/compose.yaml`](deploy/compose.yaml).
+- Accounts with their own currency and cost method (average or FIFO), added up
+  in one base currency at the European Central Bank's rate for each day.
+- Buys, sells, transfers, splits, staking rewards, dividends with withheld tax,
+  interest, fees, deposits and withdrawals. CSV import with a preview and
+  duplicate detection.
+- Your return, time-weighted and money-weighted, year by year next to the
+  S&P 500 with its dividends, or another benchmark you choose.
+- Realized and unrealized results, fees and dividends for each year.
+- Allocation by class, account, currency, country and sector, seeing through
+  your funds where their holdings are known.
 
-**.env**
+**Judge a business**
+
+- A company's last fiscal years, usually four: revenue, earnings before one-time
+  items, estimated owner earnings, return on equity and on invested capital,
+  margins and debt.
+- A two-stage checklist: is it a good business, then is it a fair price.
+- Your own words on why you own it, your own estimate of what a share is worth,
+  and the margin of safety between that and the price. Wealthai never makes an
+  estimate for you.
+- A watchlist run through the same tests, and two to four companies side by
+  side over the years they have in common.
+- A record of your decisions to buy or pass, and why.
+
+![A company's tests, today's figures and its yearly table](docs/images/business.png)
+
+![The watchlist, with the tests each company passes](docs/images/watchlist.png)
+
+**Follow the income**
+
+- A calendar of dividends received and expected, with yields and results dates.
+- Dividends paid on units you held are suggested, ready to record.
+
+![A year of dividends, received and expected](docs/images/income.png)
+
+**Share a view, not your wallet**
+
+- Make an image of a company, or of a comparison, with text for a post. It never
+  shows how much you own. The portfolio chart can be shared too, with amounts
+  off unless you add them.
+
+<img src="docs/images/comparison-card.png" alt="A shared card comparing three companies" width="560">
+
+It also has a light and a dark theme, works on a phone, and has a switch that
+hides amounts on screen.
+
+## Install with Docker Compose
+
+You need Docker with the Compose plugin. The published image,
+[`dockersette/wealthai`](https://hub.docker.com/r/dockersette/wealthai), runs on
+`amd64` and `arm64`. There is nothing to build and no need to clone this
+repository.
+
+**1. Make a folder** and go into it:
 
 ```bash
-# Pin a release instead of latest for controlled upgrades, e.g.
-# WEALTHAI_IMAGE=dockersette/wealthai:0.1
+mkdir wealthai && cd wealthai
+```
+
+**2. Create `compose.yaml`** with this content (the same file as
+[`deploy/compose.yaml`](deploy/compose.yaml)):
+
+```yaml
+services:
+  wealthai:
+    image: ${WEALTHAI_IMAGE:-dockersette/wealthai:latest}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      WEALTHAI_HOST: 0.0.0.0
+      WEALTHAI_PORT: "3193"
+      WEALTHAI_DATA_DIR: /data
+      WEALTHAI_DB_PATH: /data/wealthai.db
+    ports:
+      - "${WEALTHAI_BIND_ADDRESS:-127.0.0.1}:${WEALTHAI_HTTP_PORT:-3193}:3193"
+    volumes:
+      - wealthai_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  wealthai_data:
+```
+
+Or download it:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/sette7blo/wealthai/main/deploy/compose.yaml
+```
+
+**3. Create `.env`** beside it. The file must exist:
+
+```bash
 WEALTHAI_IMAGE=dockersette/wealthai:latest
 WEALTHAI_BIND_ADDRESS=127.0.0.1
 WEALTHAI_HTTP_PORT=3193
 ```
 
-Then:
+`127.0.0.1` means only this computer can open Wealthai. To use it from your
+phone or another computer, set `WEALTHAI_BIND_ADDRESS=0.0.0.0`.
+
+> **Wealthai has no login.** Anyone who can reach the port can see and change
+> everything. Keep it on a home network or VPN you trust, or behind a reverse
+> proxy that asks for a password. Never expose it directly to the internet.
+
+**4. Start it:**
 
 ```bash
-chmod 600 .env
+docker compose up -d --wait
+```
+
+Open <http://localhost:3193>. Pick your base currency in Settings, add an
+account, then add your first transaction or import a CSV.
+
+### Upgrade
+
+Download a backup first (Settings, Backup), then:
+
+```bash
 docker compose pull
 docker compose up -d --wait
 ```
 
-Open `http://localhost:3193`. Data lives in the `wealthai_data` volume and
-survives upgrades (`docker compose pull && docker compose up -d --wait`).
+The database is updated when the new version starts. An older version refuses a
+database written by a newer one, so to go back you restore the backup. To choose
+when you upgrade, pin a version, such as
+`WEALTHAI_IMAGE=dockersette/wealthai:0.12.0`. What changed is in the
+[changelog](CHANGELOG.md).
 
-Wealthai has no login: keep it on a trusted LAN or VPN, or behind an
-authenticating reverse proxy. See [security](docs/security.md) and
-[configuration](docs/configuration.md).
+### Your data
 
-## What it does
+Everything is in the `wealthai_data` Docker volume and survives upgrades and
+`docker compose down`. **`docker compose down -v` deletes it.** Settings,
+Backup downloads the whole database, and restores one. Your `.env` is not in the
+backup.
 
-- Accounts with their own currency and cost method (average or FIFO), added
-  together on the overview.
-- Assets found at Yahoo Finance (stocks, ETFs, funds) or CoinGecko (coins), or
-  described and priced by hand.
-- Buys, sells, transfers, splits, staking rewards, dividends with withheld tax,
-  interest, fees, deposits and withdrawals; CSV import with a preview and
-  duplicate detection.
-- Holdings, average cost, unrealized and realized results, fees, dividends and
-  income, in one base currency at ECB rates of each day.
-- Allocation by asset class, account, currency, country and sector; a price
-  chart per asset.
-- Privacy mode hides amounts on screen. Read-only API keys for agents.
+### Settings in `.env`
 
-Prices come from free public sources, which can be late or change; any price
-can be set by hand. Wealthai tracks, it does not advise.
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `WEALTHAI_IMAGE` | `dockersette/wealthai:latest` | The image and version to run |
+| `WEALTHAI_BIND_ADDRESS` | `127.0.0.1` | The address it can be reached on |
+| `WEALTHAI_HTTP_PORT` | `3193` | The port on your computer |
+| `MARKET_DATA_ENABLED` | `true` | `false` fetches nothing: you type the prices |
+| `COINGECKO_API_KEY` | none | An optional free key, for a higher request limit |
+| `AI_ENABLED` and other `AI_` settings | off | Omaha, below |
+
+The full list is in [docs/configuration.md](docs/configuration.md).
+
+## Omaha, the optional AI partner
+
+Omaha is a chat that reads your portfolio and thinks like Buffett: the business
+first, then the price, against the rules you wrote for yourself. Everything else
+in Wealthai works without it.
+
+It can test your reason for owning a company, make the case against it, compare
+businesses, look up facts on the web with their sources, read a year's figures
+from an annual report, help you put your reason into words, and write you a
+yearly letter. It gives opinions, not price predictions, and it never records,
+changes or deletes a transaction. You decide.
+
+It needs your own API key for a service that speaks the OpenAI chat format and
+supports tool calls; xAI is the default. **The service charges you for what you
+use.** Settings shows what it has cost where the service reports it. Add to
+`.env`:
+
+```bash
+AI_ENABLED=true
+AI_BASE_URL=https://api.x.ai/v1
+AI_API_KEY=your-key
+AI_TEXT_MODEL=grok-4.7
+```
+
+Run `docker compose up -d --wait` again, then turn Omaha on in Settings. Nothing
+is sent until you do.
+
+**What it sends.** Your question, the conversation, the profile you wrote, and
+the figures it reads to answer. With *Ratios only*, the default, those are
+weights, returns, prices, company figures, and your reasons and values per
+share, but never what you hold in money or units. *Amounts too* adds those.
+How Omaha is meant to think is in [docs/omaha.md](docs/omaha.md).
+
+## Where the figures come from
+
+All free, with no account needed:
+
+| Source | What it gives |
+| --- | --- |
+| Yahoo Finance | Prices, dividends, and company figures for some listings |
+| Nasdaq | US company figures, sectors, dividend and results dates |
+| TMX Money | Toronto listings: figures, dividends, dates and announcements |
+| CoinGecko | Coin prices |
+| European Central Bank, through Frankfurter | Exchange rates |
+| Wikidata | A company's country |
+
+These sources can be late, wrong, missing or change without notice, and some
+are unofficial. Company figures are best for US and Canadian listings. You can
+type any price by hand, and add a missing year from the company's own report.
+
+Wealthai is a record and a way of thinking, not financial advice.
+
+## Privacy and security
+
+- Your transactions stay in your database. Price lookups send symbols, coin ids,
+  dates and sometimes a company's name or website, never quantities or values.
+- No telemetry. The browser talks only to your server, logos included.
+- The container runs as a non-root user with a read-only filesystem and no
+  extra privileges.
+
+The details are in [docs/security.md](docs/security.md).
 
 ## API
 
-Every action in the web app is a REST endpoint, listed in
-[docs/modules.md](docs/modules.md). Create a key in Settings and send it as
-`Authorization: Bearer wealthai_...`. A read-only key can see everything and
-change nothing:
+Everything the web app does is a REST endpoint, listed in
+[docs/modules.md](docs/modules.md). Create a key in Settings; a read-only key can
+see everything and change nothing, which suits scripts and AI agents:
 
 ```bash
 curl -H "Authorization: Bearer $KEY" http://localhost:3193/api/portfolio/summary
 ```
 
----
+A key limits the program that uses it. It does not lock the API: requests
+without a key are still answered, which is why the network warning above matters.
 
-## Develop from source
+## Development
+
+Node.js 22 or newer, with no framework and SQLite built in:
 
 ```bash
 git clone https://github.com/sette7blo/wealthai.git
 cd wealthai
 cp .env.example .env
 npm ci
-npm run check
+npm run build
 npm start
 ```
 
-`npm run dev` starts the Vite dev server with the API proxied to `npm start`.
-
-Before working on the code, read [AGENTS.md](AGENTS.md). The product spec is
-[docs/instruction.md](docs/instruction.md); ownership is in
-[docs/modules.md](docs/modules.md); boundaries in
-[docs/architecture.md](docs/architecture.md).
-
----
-
-## Roadmap
-
-Direction and order: [ROADMAP.md](ROADMAP.md). Work items:
-[GitHub issues](https://github.com/sette7blo/wealthai/issues).
-
-## Publish
-
-CI (`.github/workflows/docker.yml`) runs `npm run check`, smoke-tests the image,
-and pushes multi-arch images to `dockersette/wealthai`: `latest` from `main`,
-semver tags from `vX.Y.Z` tags, which also create a GitHub Release from
-`CHANGELOG.md`.
+`npm run dev` starts the client's dev server beside `npm start`, and
+`npm run check` runs every test. Read [AGENTS.md](AGENTS.md) first, then the
+[product spec](docs/instruction.md), [who owns what](docs/modules.md) and the
+[architecture](docs/architecture.md). Building the image yourself is in
+[docs/deployment.md](docs/deployment.md). What comes next is in the
+[roadmap](ROADMAP.md) and the
+[issues](https://github.com/sette7blo/wealthai/issues).
 
 ## License
 
-MIT
+[MIT](LICENSE)
