@@ -28,7 +28,7 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** `v0.11.0` (2026-12-23).
+**Released:** `v0.12.0` (2026-12-28).
 
 **Next:** not chosen yet.
 
@@ -47,6 +47,7 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 | `v0.9.0` | Omaha, the partner: buybacks and the margin of safety in the checklist (#218, #219), its character (#213), retained earnings and margin steadiness (#215), the owner profile (#214) | released |
 | `v0.10.0` | Figures to trust (#235, #236, #237), reasons (#238), decisions (#239), values over time (#240), funds (#241), kept report text (#216), the yearly letter (#9), Omaha speaking first with alerts (#217, #10) | released |
 | `v0.11.0` | Comparing companies (#231), what is missing (#232) | released |
+| `v0.12.0` | The business card and What Omaha knows (#257), sharing a comparison (#259, #261) | released |
 | later | News ahead of time (#233), which would spend AI credits every week; SEC EDGAR history with an optional contact email | waiting |
 
 ## Product principles

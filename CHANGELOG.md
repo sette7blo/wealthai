@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.12.0] - 2026-12-28
+
 ### Added
 
 - Share a comparison as an image, with text for a post: the companies side by side with their logos, the main figures of the business and the price, and, if you choose, your value and how many of your tests each passes.
@@ -284,7 +286,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.12.0...HEAD
+[v0.12.0]: https://github.com/sette7blo/wealthai/compare/v0.11.0...v0.12.0
 [v0.11.0]: https://github.com/sette7blo/wealthai/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/sette7blo/wealthai/compare/v0.9.0...v0.10.0
 [v0.9.0]: https://github.com/sette7blo/wealthai/compare/v0.8.0...v0.9.0
