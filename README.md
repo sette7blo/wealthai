@@ -26,9 +26,8 @@ One container, one SQLite file, no account and no cloud.
 
 - Accounts with their own currency and cost method (average or FIFO), added up
   in one base currency at the European Central Bank's rate for each day.
-- Buys, sells, transfers, splits, staking rewards, dividends with withheld tax,
-  interest, fees, deposits and withdrawals. CSV import with a preview and
-  duplicate detection.
+- Buys, sells, transfers, splits, dividends with withheld tax, interest, fees,
+  deposits and withdrawals. CSV import with a preview and duplicate detection.
 - Your return, time-weighted and money-weighted, year by year next to the
   S&P 500 with its dividends, or another benchmark you choose.
 - Realized and unrealized results, fees and dividends for each year.
