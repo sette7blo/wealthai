@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Fixed
+- The printed or saved yearly letter uses the full width of the page. It was squeezed into a narrow strip on the left.
+
 ## [v0.12.0] - 2026-12-28
 
 ### Added
