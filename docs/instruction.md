@@ -1368,8 +1368,10 @@ It opens on ink in both themes, with the year and those figures; the text is in
 Newsreader, in one column under its headings, and the PDF looks the same. Privacy mode hides amounts, in the PDF too. It prints as a page of its own; on
 iPhone and iPad, where an app opened from the Home Screen cannot print, the
 button makes the PDF on the device and opens the share sheet. The Overview shows
-a card while a letter is due or being written, and otherwise links to the ones
-kept.
+the letter's cover, a link in the same ink with links to earlier letters under
+it: near the top while one is due, being written or at most 30 days old, then
+below the year by year table. It shows no returns: the letter's are of the day it
+was written, the page's are live.
 
 ### 10.12 Compare (`/compare`)
 

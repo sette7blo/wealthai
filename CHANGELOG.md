@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Changed
 - The yearly letter has a new look, on the page, on paper and as a PDF: an ink opening with the year and its figures, then the letter in a book typeface.
+- The Overview shows the yearly letter as a cover to open, in place of a line of text: near the top while it is due, being written or new, then below the year by year table.
 
 ### Fixed
 - The printed or saved yearly letter uses the full width of the page. It was squeezed into a narrow strip on the left.

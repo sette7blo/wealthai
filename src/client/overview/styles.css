@@ -178,12 +178,30 @@
 
 .income-table .income-group th, .income-table .income-group td { font-weight: var(--weight-bold); }
 
-/* Omaha's yearly letter: due, being written, or kept. */
-.overview-letter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
-.overview-letter > div { flex: 1 1 280px; }
-.overview-letter p { margin: 4px 0 0; color: var(--color-muted-strong); line-height: 1.45; }
-.overview-letters { margin: 0; color: var(--color-muted-strong); }
-.overview-letters a { color: var(--color-text); font-weight: var(--weight-medium); text-decoration: underline; text-underline-offset: 3px; }
+/* Omaha's yearly letter: its cover, in the letter's ink and brass (adviser/letter.css)
+   whatever the theme. */
+.letter-cover { overflow: hidden; border-radius: var(--radius-lg); background: #15171c; color: #fff; }
+:root[data-theme="dark"] .letter-cover { box-shadow: inset 0 0 0 1px #3a3d44; }
+.letter-cover a { color: inherit; text-decoration: none; }
+.letter-cover__link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 24px; padding: 22px 24px 24px; border-radius: inherit; }
+.letter-cover__mark { position: relative; grid-area: 1 / 2; align-self: start; justify-self: end; margin-right: -4px; color: #e3b35a; line-height: 0; }
+.letter-cover h2 { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px 20px; font-size: inherit; line-height: 1; }
+.letter-cover__year { margin-left: -0.03em; font-size: 72px; font-stretch: 80%; letter-spacing: -0.02em; line-height: 0.8; }
+.letter-cover__title { color: #e3b35a; font: italic 24px/1.1 Letter, Georgia, serif; letter-spacing: 0; }
+.letter-cover__line { grid-area: 2 / 1; max-width: 56ch; padding-top: 20px; color: #c3c5c0; line-height: 1.45; }
+.letter-cover__action { grid-area: 2 / 2; display: inline-flex; align-items: center; gap: 4px; margin-right: -5px; font-weight: var(--weight-medium); white-space: nowrap; }
+.letter-cover__link:hover .letter-cover__action { text-decoration: underline; text-underline-offset: 4px; }
+.letter-cover__link:focus-visible { outline-color: #e3b35a; outline-offset: -4px; }
+.letter-cover__earlier { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0 24px; padding-block: 4px; border-top: 1px solid #3a3d44; color: #a9aba6; font-size: var(--text-meta); }
+.letter-cover__earlier a { padding: 12px 8px; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.letter-cover__earlier a:focus-visible { outline-color: #e3b35a; outline-offset: -4px; }
+@media (max-width: 560px) {
+  .letter-cover__link { padding: 20px 20px 18px; }
+  .letter-cover h2 { flex-direction: column; }
+  .letter-cover__line { grid-column: 1 / -1; padding-top: 14px; }
+  .letter-cover__action { grid-area: 3 / 1 / auto / -1; padding-top: 16px; }
+  .letter-cover__earlier { margin-inline: 20px; }
+}
 
 /* Worth a look: a few lines, each with what to do and a way to dismiss it. */
 .moments-holder:empty { display: none; }
