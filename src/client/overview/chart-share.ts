@@ -4,7 +4,7 @@
 import { el, icon } from '../shared/dom.js'
 import { ICONS } from '../shared/icons.js'
 import { privacyOn } from '../shared/money.js'
-import { shareImage } from '../shared/share-image.js'
+import { shareFile } from '../shared/share-file.js'
 import { choiceGroup, openSheet } from '../shared/sheet.js'
 import { getHistory, type History, type HistoryRange } from '../shared/wealth-api.js'
 import { chartImage, type ChartMode } from './chart-image.js'
@@ -60,7 +60,7 @@ export function openChartShare(start: { mode: ChartMode, range: HistoryRange, ac
   amounts.input.addEventListener('change', () => { void render() })
   submit.addEventListener('click', async () => {
     if (!file) return
-    status.textContent = (await shareImage(file)) === 'downloaded' ? 'Saved to your downloads.' : ''
+    status.textContent = (await shareFile(file)) === 'downloaded' ? 'Saved to your downloads.' : ''
   })
 
   openSheet({
