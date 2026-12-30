@@ -22,6 +22,7 @@ const MIME_TYPES = new Map([
   ['.jpeg', 'image/jpeg'],
   ['.webp', 'image/webp'],
   ['.woff2', 'font/woff2'],
+  ['.ttf', 'font/ttf'],
   ['.mp4', 'video/mp4'],
   ['.webm', 'video/webm'],
   ['.txt', 'text/plain; charset=utf-8']

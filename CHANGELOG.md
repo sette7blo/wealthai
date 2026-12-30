@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Changed
+- The yearly letter has a new look, on the page, on paper and as a PDF: an ink opening with the year and its figures, then the letter in a book typeface.
+
 ### Fixed
 - The printed or saved yearly letter uses the full width of the page. It was squeezed into a narrow strip on the left.
 - On iPhone and iPad the letter's button makes a PDF and opens the share sheet, to save, print or send it. Opened from the Home Screen, the app has no print window there and the button did nothing.

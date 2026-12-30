@@ -23,6 +23,18 @@ export function letterBlocks(text: string): LetterBlock[] {
   return out
 }
 
+// "Dear partner," on a line of its own opens the letter in larger type; one
+// that opens otherwise has no such line.
+export function salutation(text: string): { greeting: string | null, rest: string } {
+  const found = /^\s*([^\n#*-][^\n]{0,50},)[ \t]*\n([\s\S]*)$/.exec(text)
+  return found ? { greeting: found[1], rest: found[2] } : { greeting: null, rest: text }
+}
+
+// Quotes and apostrophes as a book sets them.
+export const typeset = (text: string): string => text
+  .replace(/(^|[\s([{\u2013\u2014-])"/gm, '$1\u201c').replace(/"/g, '\u201d')
+  .replace(/(^|[\s([{\u201c\u2013\u2014])'(?!\d\ds?\b)/gm, '$1\u2018').replace(/'/g, '\u2019')
+
 // What Omaha has to go on this year, in one sentence.
 export function basisLine(basis: LetterBasis): string {
   const { holdings, decisions } = basis
