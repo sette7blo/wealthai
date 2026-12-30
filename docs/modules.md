@@ -86,7 +86,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Overview | `src/client/overview/` | `/`, `/results`, `/income`; `income.ts` (the Overview panel), `years.ts` (year by year) |
 | Holdings | `src/client/holdings/` | `/holdings`, `/watchlist` (`watchlist.ts`), `/compare` (`compare.ts`, its rows in `compare-rows.ts`, its shared card in `compare-share.ts`, `compare-card.ts` and `compare-card-image.ts`) |
 | Assets | `src/client/assets/` | `/assets/:id`; `asset-picker.ts`, `asset-sheets.ts`, `owner.ts` (with `business.ts`, the tests and figures, and `omaha-knows.ts`, the reports and what was found online), `report-year.ts` (checking a year read from an annual report), `dividend-record.ts`, `value-history.ts`, `fund-check.ts`, `kept-reports.ts` (adding a report), `decisions.ts` (with `purchase-review.ts`), `share-card.ts` (with `share-card-image.ts`, `share-post.ts`) |
-| Omaha | `src/client/adviser/` | the dock and its sheet; `/letters`, `/letters/:year` (`letter-page.ts`, and `letter-pdf.ts` for iPhone and iPad) |
+| Omaha | `src/client/adviser/` | the dock and its sheet; `/letters`, `/letters/:year` (`letter-page.ts`; the written letter in `letter-sheet.ts`, and `letter-pdf.ts` for iPhone and iPad, with the fonts and measures in `public/fonts/letter-*`) |
 | Transactions | `src/client/transactions/` | `/transactions`, `/transactions/import`; `transaction-sheet.ts`, `transaction-list.ts` |
 | Accounts | `src/client/accounts/` | `/accounts` |
 | Settings | `src/client/settings/` | `/settings`; `benchmark.ts` |

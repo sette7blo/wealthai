@@ -2,76 +2,45 @@
 // note from the owner before it is written, the text as it comes, then the
 // letter under Wealthai's own figures for the year.
 import type { PageContext } from '../app/pages.js'
-import { benchmarkName } from '../shared/benchmark-name.js'
 import { el } from '../shared/dom.js'
-import { pct } from '../shared/figures.js'
 import { ApiError } from '../shared/http.js'
 import { deleteLetter, getLetter, listLetters, stopLetter, writeLetter, type LetterView, type Letters } from '../shared/letters-api.js'
 import { onPrivacyChange, privacyOn, shortDate } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
 import { shareFile } from '../shared/share-file.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
-import { letterFile, sharesPdf, type LetterCell } from './letter-pdf.js'
-import { basisLine, letterBlocks } from './letter-text.js'
+import { letterFile, letterFonts, sharesPdf } from './letter-pdf.js'
+import { drawText, letterParts, letterSheet } from './letter-sheet.js'
+import { basisLine } from './letter-text.js'
 import { maskAmounts } from './persona.js'
-import { adviserAvatar } from './sheet.js'
 import { waiting } from './waiting.js'
 
 const LOOK_EVERY_MS = 1500
 const message = (error: unknown, otherwise: string): string => (error instanceof ApiError ? error.message : otherwise)
 
-function drawText(target: HTMLElement, text: string): void {
-  target.replaceChildren(...letterBlocks(privacyOn() ? maskAmounts(text) : text).map((block) => block.kind === 'list'
-    ? el('ul', {}, ...block.items.map((item) => el('li', { text: item })))
-    : el(block.kind === 'heading' ? 'h2' : 'p', { text: block.text })))
-}
-
-// The year's return beside the benchmark's, as they were that day.
-function recordCells(view: NonNullable<LetterView['letter']>): (LetterCell & { shown: HTMLElement })[] {
-  const { portfolio, benchmark, difference, benchmarkSymbol, partial } = view.record
-  if (portfolio === null) return []
-  const cell = (label: string, figure: number, toned: boolean): LetterCell & { shown: HTMLElement } => {
-    const shown = pct(figure, { signed: true, toned })
-    return { label, value: shown.textContent ?? '', tone: toned ? Math.sign(figure) : 0, shown }
-  }
-  return [
-    cell(`Your ${view.year}${partial ? ' (part)' : view.complete ? '' : ' to date'}`, portfolio, true),
-    ...(benchmark !== null && benchmarkSymbol ? [cell(benchmarkName({ symbol: benchmarkSymbol }), benchmark, false)] : []),
-    ...(difference !== null ? [cell('Gap', difference, true)] : [])
-  ]
-}
-
-function record(view: NonNullable<LetterView['letter']>): HTMLElement | '' {
-  const cells = recordCells(view)
-  return cells.length ? el('dl', { class: 'letter-record' }, ...cells.map((cell) => el('div', {}, el('dt', { text: cell.label }), el('dd', {}, cell.shown)))) : ''
-}
-
-const dated = (view: NonNullable<LetterView['letter']>): string =>
-  `Written ${shortDate(view.writtenOn)} by an AI model from what Wealthai recorded${view.complete ? '' : `, with figures to ${shortDate(view.through)}`}. It can be wrong; the figures at the top are Wealthai's own.`
-
-function letterSheet(view: NonNullable<LetterView['letter']>): { element: HTMLElement, redraw: () => void } {
-  const text = el('div', { class: 'letter-text' })
-  const redraw = (): void => drawText(text, view.content)
-  redraw()
-  const element = el('article', { class: 'panel letter' }, record(view), text,
-    el('p', { class: 'letter-signature' }, adviserAvatar(), el('strong', { text: 'Omaha' })),
-    el('p', { class: 'letter-dated', text: dated(view) }))
-  return { element, redraw }
-}
-
 export function renderLetter(main: HTMLElement, context: PageContext): () => void {
   const asked = Number(context.params.year) || null
   const print = el('button', { type: 'button', class: 'button button--small', text: sharesPdf() ? 'Save or share as PDF' : 'Print or save as PDF', hidden: true })
   let shown: LetterView['letter'] = null
-  // Shared straight from the tap: the device allows it only then.
+  const problem = el('p', { class: 'field-error', role: 'alert' })
+  // The fonts are here before the tap: the device lets a page share only
+  // straight after one.
+  const share = async (letter: NonNullable<LetterView['letter']>): Promise<void> => {
+    problem.textContent = ''
+    try {
+      await shareFile(letterFile(letterParts(letter), await letterFonts(), navigator.language))
+    } catch {
+      problem.textContent = 'The PDF could not be made. Check the connection to Wealthai and try again.'
+    }
+  }
   print.addEventListener('click', () => {
-    if (!sharesPdf() || !shown) { window.print(); return }
-    void shareFile(letterFile(shown, { cells: recordCells(shown), text: privacyOn() ? maskAmounts(shown.content) : shown.content, dated: dated(shown) }, navigator.language))
+    if (sharesPdf() && shown) void share(shown)
+    else window.print()
   })
   const body = el('div', { class: 'letter-page' }, loadingRegion('Loading the letter', 'letter-page', skeleton({ height: 88 }), skeleton({ height: 420 })))
   const heading = (year: number | null): HTMLElement => pageHeading(context, { title: year ? `Your ${year} letter` : 'Yearly letters', back: { href: '/', label: 'Overview' }, actions: [print] })
   let title = heading(asked)
-  main.append(title, body)
+  main.append(title, problem, body)
   let gone = false
   let timer = 0
   let redraw: (() => void) | null = null
@@ -193,6 +162,8 @@ export function renderLetter(main: HTMLElement, context: PageContext): () => voi
       title = next
       redraw = null
       shown = view.letter
+      problem.textContent = ''
+      if (shown && sharesPdf()) letterFonts().catch(() => {})
       print.hidden = !view.letter || Boolean(view.writing)
       const sheet = view.letter && !view.writing ? letterSheet(view.letter) : null
       if (sheet) redraw = sheet.redraw

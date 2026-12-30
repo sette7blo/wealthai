@@ -11,6 +11,7 @@ import '../transactions/styles.css'
 import '../accounts/styles.css'
 import '../settings/styles.css'
 import '../adviser/styles.css'
+import '../adviser/letter.css'
 
 import { loadCapabilities } from './capabilities.js'
 import type { PageRoute } from './pages.js'
