@@ -1,5 +1,5 @@
 /* The yearly letter: an ink opening with the year and its figures, then a book
-   face with the headings in the margin. letter-pdf.ts draws the same. */
+   face, all on one column. letter-pdf.ts draws the same. */
 @font-face { font-family: Letter; font-display: swap; src: url('/fonts/letter-text.woff2') format('woff2'); }
 @font-face { font-family: Letter; font-style: italic; font-display: swap; src: url('/fonts/letter-italic.woff2') format('woff2'); }
 
@@ -11,10 +11,10 @@
 .letter { padding: clamp(20px, 5vw, 48px); }
 .letter > .field-hint { margin-block: 12px 0; }
 .letter-ask > *, .letter-after { width: 100%; max-width: 640px; margin-inline: auto; }
-.letter--written { overflow: hidden; padding: 0; }
+.letter--written { --letter-side: max(clamp(24px, 6vw, 52px), (100% - 660px) / 2); overflow: hidden; padding: 0; }
 
 /* Ink in both themes, so its colours are its own. */
-.letter-opening { display: grid; gap: 28px 48px; padding: clamp(24px, 6vw, 52px); background: #15171c; color: #fff; }
+.letter-opening { display: grid; gap: 28px 48px; padding: clamp(24px, 6vw, 52px) var(--letter-side); background: #15171c; color: #fff; }
 .letter-opening p { margin: 0; }
 .letter-opening__top { display: flex; align-items: center; justify-content: space-between; margin-left: -5px; color: #e3b35a; }
 .letter-opening__top span { color: #a9aba6; font-size: var(--text-meta); }
@@ -34,10 +34,10 @@
 .letter-text ul { padding-left: 1.05em; list-style: square; }
 .letter-text li::marker { color: var(--color-accent); font-size: 0.8em; }
 .letter-text li + li { margin-top: 0.5em; }
-.letter-text h2 { margin: 1.9em 0 0.55em; font-family: var(--font-sans); font-size: 20px; font-stretch: 84%; font-weight: var(--weight-bold); line-height: 1.2; text-wrap: balance; }
+.letter-text h2 { margin: 1.6em 0 0.4em; font-family: var(--font-sans); font-size: 25px; font-stretch: 84%; font-weight: var(--weight-bold); line-height: 1.2; text-wrap: balance; }
 .letter-text .letter-greeting { margin-bottom: 0.5em; font-size: 31px; font-style: italic; line-height: 1.25; }
-.letter--written > .letter-text { padding: clamp(28px, 7vw, 56px) clamp(24px, 6vw, 52px) 0; }
-.letter-end { padding: 20px clamp(24px, 6vw, 52px) clamp(28px, 6vw, 52px); }
+.letter--written > .letter-text { padding: clamp(28px, 7vw, 56px) var(--letter-side) 0; }
+.letter-end { padding: 20px var(--letter-side) clamp(28px, 6vw, 52px); }
 .letter-signature { display: flex; align-items: center; gap: 9px; margin: 0 0 0 -4px; font: italic 36px/1 Letter, Georgia, serif; }
 .letter-signature svg { flex: none; color: var(--color-accent); }
 .letter-dated { max-width: 56ch; margin: 18px 0 0; color: var(--color-muted); font-size: var(--text-meta); line-height: 1.5; }
@@ -46,14 +46,6 @@
 @media (min-width: 1060px), print {
   .letter-opening { grid-template-columns: minmax(0, 1fr) 250px; }
   .letter-opening__top { grid-column: 1 / -1; }
-}
-/* Room for the headings beside the text. */
-@media (min-width: 1000px), print {
-  .letter--written > .letter-text { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 620px); column-gap: 40px; }
-  .letter--written > .letter-text > * { grid-column: 2; }
-  .letter--written > .letter-text > h2 { grid-column: 1; margin: 1.95em 0 0; }
-  .letter--written > .letter-text > h2 + * { margin-top: 1.95em; }
-  .letter--written > .letter-end { padding-left: calc(clamp(24px, 6vw, 52px) + 230px); }
 }
 
 .letter-ask, .letter-after, .letter-form { display: grid; gap: var(--space-4); }
@@ -73,10 +65,10 @@
   /* The frame's sidebar column would stay behind, empty, and squeeze the letter. */
   body:has(.letter) :is(.app-frame, .app-content, .app-main, .letter-page) { display: block; min-height: 0; max-width: none; padding: 0 !important; }
   .letter { border: 0; border-radius: 0; background: none; box-shadow: none; }
-  .letter-opening { grid-template-columns: minmax(0, 1fr) 190pt; padding: 24pt 28pt 28pt; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .letter-opening { grid-template-columns: minmax(0, 1fr) 190pt; padding: 24pt 42pt 28pt; break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .letter-year { font-size: 118pt; }
-  .letter--written > .letter-text { grid-template-columns: 118pt minmax(0, 1fr); column-gap: 24pt; padding: 28pt 0 0; font-size: 11.6pt; line-height: 1.5; orphans: 3; widows: 3; }
-  .letter-text h2 { font-size: 13pt; break-after: avoid; }
+  .letter--written > .letter-text { padding: 28pt 42pt 0; font-size: 12pt; line-height: 1.5; orphans: 3; widows: 3; }
+  .letter-text h2 { font-size: 18pt; break-after: avoid; }
   .letter-text .letter-greeting { font-size: 22pt; }
-  .letter--written > .letter-end { padding: 14pt 0 0 142pt; break-inside: avoid; }
+  .letter--written > .letter-end { padding: 14pt 42pt 0; break-inside: avoid; }
 }

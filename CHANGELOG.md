@@ -12,7 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 ## [Unreleased]
 
 ### Changed
-- The yearly letter has a new look, on the page, on paper and as a PDF: an ink opening with the year and its figures, a book typeface, and the headings in the margin.
+- The yearly letter has a new look, on the page, on paper and as a PDF: an ink opening with the year and its figures, then the letter in a book typeface.
 
 ### Fixed
 - The printed or saved yearly letter uses the full width of the page. It was squeezed into a narrow strip on the left.

@@ -22,7 +22,7 @@ test('a letter becomes a PDF whose text can be read back', () => {
 })
 
 test('every offset points at its object, and nothing falls off a page', () => {
-  const section = `## A heading long enough to take several lines beside its text\n${'A line of words. '.repeat(30)}\n\n- ${'Point. '.repeat(20)}\n`
+  const section = `## A heading long enough to take several lines over the text\n${'A line of words. '.repeat(30)}\n\n- ${'Point. '.repeat(20)}\n`
   const pages = letterPages(parts(section.repeat(12)), fonts, US_LETTER)
   const file = new TextDecoder('latin1').decode(pdfFile('T', pages))
   const start = Number(/startxref\n(\d+)/.exec(file)![1])
