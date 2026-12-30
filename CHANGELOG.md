@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ### Fixed
 - The printed or saved yearly letter uses the full width of the page. It was squeezed into a narrow strip on the left.
+- On iPhone and iPad the letter's button makes a PDF and opens the share sheet, to save, print or send it. Opened from the Home Screen, the app has no print window there and the button did nothing.
 
 ## [v0.12.0] - 2026-12-28
 

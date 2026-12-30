@@ -9,7 +9,9 @@ import { ApiError } from '../shared/http.js'
 import { deleteLetter, getLetter, listLetters, stopLetter, writeLetter, type LetterView, type Letters } from '../shared/letters-api.js'
 import { onPrivacyChange, privacyOn, shortDate } from '../shared/money.js'
 import { pageHeading } from '../shared/page-chrome.js'
+import { shareFile } from '../shared/share-file.js'
 import { loadingRegion, pageEmpty, pageError, skeleton } from '../shared/page-states.js'
+import { letterFile, sharesPdf, type LetterCell } from './letter-pdf.js'
 import { basisLine, letterBlocks } from './letter-text.js'
 import { maskAmounts } from './persona.js'
 import { adviserAvatar } from './sheet.js'
@@ -25,15 +27,27 @@ function drawText(target: HTMLElement, text: string): void {
 }
 
 // The year's return beside the benchmark's, as they were that day.
-function record(view: NonNullable<LetterView['letter']>): HTMLElement | '' {
+function recordCells(view: NonNullable<LetterView['letter']>): (LetterCell & { shown: HTMLElement })[] {
   const { portfolio, benchmark, difference, benchmarkSymbol, partial } = view.record
-  if (portfolio === null) return ''
-  const cell = (label: string, value: HTMLElement): HTMLElement => el('div', {}, el('dt', { text: label }), el('dd', {}, value))
-  return el('dl', { class: 'letter-record' },
-    cell(`Your ${view.year}${partial ? ' (part)' : view.complete ? '' : ' to date'}`, pct(portfolio, { signed: true, toned: true })),
-    benchmark !== null && benchmarkSymbol ? cell(benchmarkName({ symbol: benchmarkSymbol }), pct(benchmark, { signed: true })) : '',
-    difference !== null ? cell('Gap', pct(difference, { signed: true, toned: true })) : '')
+  if (portfolio === null) return []
+  const cell = (label: string, figure: number, toned: boolean): LetterCell & { shown: HTMLElement } => {
+    const shown = pct(figure, { signed: true, toned })
+    return { label, value: shown.textContent ?? '', tone: toned ? Math.sign(figure) : 0, shown }
+  }
+  return [
+    cell(`Your ${view.year}${partial ? ' (part)' : view.complete ? '' : ' to date'}`, portfolio, true),
+    ...(benchmark !== null && benchmarkSymbol ? [cell(benchmarkName({ symbol: benchmarkSymbol }), benchmark, false)] : []),
+    ...(difference !== null ? [cell('Gap', difference, true)] : [])
+  ]
 }
+
+function record(view: NonNullable<LetterView['letter']>): HTMLElement | '' {
+  const cells = recordCells(view)
+  return cells.length ? el('dl', { class: 'letter-record' }, ...cells.map((cell) => el('div', {}, el('dt', { text: cell.label }), el('dd', {}, cell.shown)))) : ''
+}
+
+const dated = (view: NonNullable<LetterView['letter']>): string =>
+  `Written ${shortDate(view.writtenOn)} by an AI model from what Wealthai recorded${view.complete ? '' : `, with figures to ${shortDate(view.through)}`}. It can be wrong; the figures at the top are Wealthai's own.`
 
 function letterSheet(view: NonNullable<LetterView['letter']>): { element: HTMLElement, redraw: () => void } {
   const text = el('div', { class: 'letter-text' })
@@ -41,14 +55,19 @@ function letterSheet(view: NonNullable<LetterView['letter']>): { element: HTMLEl
   redraw()
   const element = el('article', { class: 'panel letter' }, record(view), text,
     el('p', { class: 'letter-signature' }, adviserAvatar(), el('strong', { text: 'Omaha' })),
-    el('p', { class: 'letter-dated', text: `Written ${shortDate(view.writtenOn)} by an AI model from what Wealthai recorded${view.complete ? '' : `, with figures to ${shortDate(view.through)}`}. It can be wrong; the figures at the top are Wealthai's own.` }))
+    el('p', { class: 'letter-dated', text: dated(view) }))
   return { element, redraw }
 }
 
 export function renderLetter(main: HTMLElement, context: PageContext): () => void {
   const asked = Number(context.params.year) || null
-  const print = el('button', { type: 'button', class: 'button button--small', text: 'Print or save as PDF', hidden: true })
-  print.addEventListener('click', () => window.print())
+  const print = el('button', { type: 'button', class: 'button button--small', text: sharesPdf() ? 'Save or share as PDF' : 'Print or save as PDF', hidden: true })
+  let shown: LetterView['letter'] = null
+  // Shared straight from the tap: the device allows it only then.
+  print.addEventListener('click', () => {
+    if (!sharesPdf() || !shown) { window.print(); return }
+    void shareFile(letterFile(shown, { cells: recordCells(shown), text: privacyOn() ? maskAmounts(shown.content) : shown.content, dated: dated(shown) }, navigator.language))
+  })
   const body = el('div', { class: 'letter-page' }, loadingRegion('Loading the letter', 'letter-page', skeleton({ height: 88 }), skeleton({ height: 420 })))
   const heading = (year: number | null): HTMLElement => pageHeading(context, { title: year ? `Your ${year} letter` : 'Yearly letters', back: { href: '/', label: 'Overview' }, actions: [print] })
   let title = heading(asked)
@@ -173,6 +192,7 @@ export function renderLetter(main: HTMLElement, context: PageContext): () => voi
       title.replaceWith(next)
       title = next
       redraw = null
+      shown = view.letter
       print.hidden = !view.letter || Boolean(view.writing)
       const sheet = view.letter && !view.writing ? letterSheet(view.letter) : null
       if (sheet) redraw = sheet.redraw

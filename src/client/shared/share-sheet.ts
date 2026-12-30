@@ -3,7 +3,7 @@
 // and by a comparison's.
 import { el, icon } from './dom.js'
 import { ICONS } from './icons.js'
-import { shareImage } from './share-image.js'
+import { shareFile } from './share-file.js'
 import { choiceGroup, openSheet } from './sheet.js'
 
 export interface ShareChoice { row: HTMLElement, input: HTMLInputElement }
@@ -71,7 +71,7 @@ export function openShareSheet({ title, alt, readyHint, choices, make }: ShareSh
     const text = post.value.trim()
     // Not awaited before sharing: the share menu must open within the tap.
     const copying = text && canCopy ? navigator.clipboard.writeText(text).then(() => true, () => false) : Promise.resolve(false)
-    const result = await shareImage(file, text || undefined)
+    const result = await shareFile(file, text || undefined)
     const copied = await copying
     if (result !== 'downloaded') {
       status.textContent = copied ? 'The text is copied: paste it in the post if it is missing.' : ''

@@ -1364,7 +1364,9 @@ time so far and Stop; leaving the page does not stop it. Written: the year's
 return, the benchmark's and the gap as Wealthai had them, the letter, when it
 was written and that a model wrote it, the owner's note, Write it again (for
 the year in turn) and Delete. Links to the other years when there are any.
-Privacy mode hides amounts; it prints as a page of its own. The Overview shows
+Privacy mode hides amounts, in the PDF too. It prints as a page of its own; on
+iPhone and iPad, where an app opened from the Home Screen cannot print, the
+button makes the PDF on the device and opens the share sheet. The Overview shows
 a card while a letter is due or being written, and otherwise links to the ones
 kept.
 
