@@ -91,10 +91,13 @@ export function createCompanyRefresh({ providers, listAssets, dividends, financi
         const found = await providers.financials.lookup(asset)
         const home = await homeListing(asset)
         // Without a Nasdaq or TMX share count, an ADR's is its company's shares
-        // over the shares per receipt.
-        if (found && home?.shares && !found.current?.shares && !found.current?.marketValue) {
-          found.current = { ...found.current, shares: home.shares, sharesPerReceipt: home.ratio }
-          found.currentSource = 'yahoo'
+        // over the shares per receipt, from its home listing or its others.
+        if (found && !found.current?.shares && !found.current?.marketValue) {
+          const count = home?.shares ? home : await providers.homeListing?.shareCount?.(asset).catch(() => null)
+          if (count?.shares) {
+            found.current = { ...found.current, shares: count.shares, sharesPerReceipt: count.ratio }
+            found.currentSource = 'yahoo'
+          }
         }
         // Without a share count no per-share figure can be shown: dated so
         // that tomorrow's refresh asks again.
