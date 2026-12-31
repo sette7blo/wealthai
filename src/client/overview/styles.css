@@ -154,6 +154,8 @@
 .businesses-total .muted { font-weight: var(--weight-regular, 400); }
 .businesses-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--text-body); }
 .businesses-facts .num { font-weight: var(--weight-bold); }
+/* The long column title takes two lines on the narrowest phones. */
+.businesses-table thead th { vertical-align: bottom; white-space: normal; }
 .businesses-table th:first-child a { color: var(--color-text); font-weight: var(--weight-bold); }
 .businesses-table tfoot th, .businesses-table tfoot td { padding-top: 12px; border-top: var(--border-subtle); font-weight: var(--weight-bold); }
 .overview-businesses .field-hint { margin: 0; }
