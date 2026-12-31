@@ -181,6 +181,9 @@ computed, which are judgment, and which figures are missing.
 - Its own general knowledge of a business, without a source, labelled as
   such and as possibly out of date. It never invents a figure.
 
+When the owner turns it on, Wealthai looks up news on the stocks held at night
+(`instruction.md` 9.23), so that most questions need no search.
+
 It searches through xAI's web search; only the search query leaves the
 server, never the owner's amounts, positions or profile.
 

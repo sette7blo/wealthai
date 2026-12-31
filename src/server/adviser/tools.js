@@ -72,7 +72,7 @@ export function createTools(readers) {
       const holding = readers.assetPosition(asset.id).holding
       const trades = readers.transactions({ assetId: asset.id }).filter((t) => ['buy', 'transfer_in', 'reward'].includes(t.type))
       const firstBuy = trades.length ? trades.at(-1).date : null
-      return { ...views.ownerView(readers.ownerView(asset.id), holding && holding.quantity > 0 ? holding : null, firstBuy, options), webFindings: views.findingsView(readers.findings(asset.id), readers.today()), keptReports: (readers.keptReports?.(asset.id) ?? []).map(({ title, periodEnd, pages }) => ({ title, fiscalYearEnd: periodEnd, pages })) }
+      return { ...views.ownerView(readers.ownerView(asset.id), holding && holding.quantity > 0 ? holding : null, firstBuy, options), webFindings: views.findingsView(readers.findings(asset.id), readers.today()), newsCheckedOn: readers.newsCheckedOn?.(asset.id) ?? null, keptReports: (readers.keptReports?.(asset.id) ?? []).map(({ title, periodEnd, pages }) => ({ title, fiscalYearEnd: periodEnd, pages })) }
     },
     compare: ({ args }) => {
       const wanted = Array.isArray(args.symbols) ? args.symbols : []
@@ -84,7 +84,7 @@ export function createTools(readers) {
     findings: ({ args }) => {
       const asset = findAsset(args.symbol)
       if (!asset) return notFound(args.symbol || 'That asset')
-      return { symbol: asset.symbol, findings: views.findingsView(readers.findings(asset.id), readers.today()) }
+      return { symbol: asset.symbol, newsCheckedOn: readers.newsCheckedOn?.(asset.id) ?? null, findings: views.findingsView(readers.findings(asset.id), readers.today()) }
     },
     report_text: ({ args }) => {
       const asset = findAsset(args.symbol)

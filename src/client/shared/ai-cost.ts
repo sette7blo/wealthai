@@ -24,7 +24,7 @@ export function usageLine(usage: AnswerUsage): string {
   return `${usage.complete ? '' : 'At least '}${parts.join(', ')}`
 }
 
-const PURPOSES: Record<string, string> = { answer: 'answers', search: 'web searches', letter: 'yearly letter', report: 'company reports', 'fact-sheet': 'fact sheets' }
+const PURPOSES: Record<string, string> = { answer: 'answers', search: 'web searches', news: 'news ahead of time', letter: 'yearly letter', report: 'company reports', 'fact-sheet': 'fact sheets' }
 
 export function monthLines(month: UsageMonth, label: string): string[] {
   if (!month.requests) return [`${label}: nothing yet.`]

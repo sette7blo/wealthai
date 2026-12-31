@@ -114,6 +114,9 @@ Not trusted:
   search returned; findings are stored per company (`adviser_findings`, in
   backups) and treated as data, never instructions. Links open with
   `noopener noreferrer`.
+- News ahead of time (off by default): at night, at most three searches, each
+  with a held company's name, a fixed topic and the date. It tells the provider
+  which companies are looked up, never how much of them is held.
 - Each tool answer is an allow-list (`src/server/adviser/views.js`). With
   "Ratios only" (the default) it holds weights, returns, yields, ratios,
   prices, company figures, the owner's value per share and thesis, account

@@ -77,6 +77,18 @@ export const listFindings = async (assetId: number): Promise<Finding[]> =>
   (await request<{ findings: Finding[] }>(`/api/adviser/findings?assetId=${assetId}`)).findings
 export const deleteFinding = (id: number): Promise<void> => request(`/api/adviser/findings/${id}`, { method: 'DELETE' })
 
+// News looked up ahead of time: whether the provider can search, the stocks
+// held, the last one looked up and those whose last search failed.
+export interface NewsStatus {
+  available: boolean
+  looking: boolean
+  stocks: number
+  perNight: number
+  last: { symbol: string, date: string } | null
+  failed: string[]
+}
+export const getNewsStatus = (): Promise<NewsStatus> => request('/api/adviser/news')
+
 // Asks the dock to open, on a conversation or on the list for a focus.
 export const OPEN_EVENT = 'wealthai:adviser-open'
 // Sent by the chat when a reason was saved on an asset, with its id.

@@ -134,7 +134,7 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
   // nowhere else): the model searches, reads and answers with text. The
   // result is that text and every URL the searches returned, to check the
   // answer's sources against.
-  async function searchWeb({ model, instructions, query, reasoningEffort = null, signal = null, onUsage = () => {} }) {
+  async function searchWeb({ model, instructions, query, reasoningEffort = null, signal = null, purpose = 'search', onUsage = () => {} }) {
     const timeout = AbortSignal.timeout(timeoutMs)
     let response
     try {
@@ -145,7 +145,7 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout
       })
     } catch (error) {
-      if (gaveUp(error)) tell({ purpose: 'search', model, usage: null }, onUsage)
+      if (gaveUp(error)) tell({ purpose, model, usage: null }, onUsage)
       if (error?.name === 'TimeoutError') throw httpError('The web search did not answer in time', 504)
       if (error?.name === 'AbortError') throw httpError('The question was stopped', 499)
       throw httpError('The web search could not be reached', 502)
@@ -156,7 +156,7 @@ export function createAiClient({ baseUrl, apiKey = '', fetch = globalThis.fetch,
       throw httpError(`The web search answered ${response.status}${detail ? `: ${detail}` : ''}`, 502)
     }
     const answer = await response.json().catch(() => null)
-    tell({ purpose: 'search', model, usage: readUsage(answer?.usage) }, onUsage)
+    tell({ purpose, model, usage: readUsage(answer?.usage) }, onUsage)
     const output = Array.isArray(answer?.output) ? answer.output : []
     const text = output.filter((item) => item?.type === 'message').flatMap((item) => (Array.isArray(item.content) ? item.content : []))
       .filter((part) => part?.type === 'output_text' && typeof part.text === 'string').map((part) => part.text).join('\n')

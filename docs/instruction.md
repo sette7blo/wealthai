@@ -954,7 +954,7 @@ hold, the values and why they moved, the mistakes, and what to watch next.
 ### 9.20 What the AI costs
 
 Every request the AI provider takes is recorded: the day, what it was for
-(`answer`, `search`, `letter`, `report`, `fact-sheet`), the model, the tokens
+(`answer`, `search`, `news`, `letter`, `report`, `fact-sheet`), the model, the tokens
 in and out, and the cost the provider reports (xAI's `cost_in_usd_ticks`).
 There is no price list: a provider that gives no cost shows tokens only. A
 request that was stopped or failed midway is counted as not known, never as
@@ -1010,6 +1010,29 @@ over all its years. Debt, invested capital, margins and revenue growth
 are left out for banks and insurers, whose borrowing and revenue do not
 compare. Ratios and per-share figures only, each in its own currency. No
 score, no winner. Omaha's `compare` tool answers the same, by symbol.
+
+### 9.23 News ahead of time
+
+Web searches are most of the wait in a long answer. With "News ahead of time"
+on (Settings, Omaha; off by default, offered only where Omaha can search),
+Wealthai looks up news on the stocks held, so a question finds it kept.
+
+- Once an hour from 1 to 6 in the morning by the server's clock (UTC in the
+  container unless `TZ` says otherwise), one search at most, three a night, each
+  stock at most once in seven days: the one waiting longest first, then the
+  largest. Funds, coins and stocks only watched are left out.
+- The query is the company's name and the topic, the same for all. What it finds
+  is checked and kept like Omaha's own findings (9.12), and shown on the stock's
+  page.
+- A search counts as failed until it has worked, also when the server stops
+  midway. It is tried again after 1, 2, 4, then 7 days, as a search that timed
+  out may have been charged.
+- Omaha gets the day a company's news was last looked up (`newsCheckedOn`) and
+  does not search for general news again within 30 days of it, even when nothing
+  was found. A question about something else can still search.
+- `GET /api/adviser/news` answers whether it is available, how many stocks are
+  held, the last one looked up and those whose last search failed. Its cost is
+  counted as `news` (9.20). Nothing tells the owner what was found.
 
 ## 10. Web app
 
@@ -1264,7 +1287,7 @@ Accounts, base currency, the benchmark (what it is now; the S&P 500 with
 dividends in one tap, another asset from the picker, or none), the Overview's
 layout (long view or chart first), prices and rates (last run, errors,
 refresh now), Omaha (on or off, ratios only or amounts too, with what
-each sends), on this device (theme and hidden amounts, kept in the browser),
+each sends, news ahead of time), on this device (theme and hidden amounts, kept in the browser),
 API keys (read only or full access), backup and restore, about. Choices here
 are chips (10), each with its note right under it.
 

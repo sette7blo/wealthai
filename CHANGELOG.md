@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Added
+- News ahead of time (Settings, Omaha; off by default): Wealthai looks up news on each stock you hold once a week, at night, three a night at most, so Omaha's answers wait less for searches. Your AI provider charges for each search; only the company's name is sent. Works where Omaha can search the web (xAI).
+
 ### Changed
 - The yearly letter has a new look, on the page, on paper and as a PDF: an ink opening with the year and its figures, then the letter in a book typeface.
 - The Overview shows the yearly letter as a cover to open, in place of a line of text: near the top while it is due, being written or new, then below the year by year table.

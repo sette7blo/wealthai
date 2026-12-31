@@ -1,17 +1,28 @@
-// Omaha's two switches: on or off, and whether amounts are sent.
+// Omaha's switches: on or off, whether amounts are sent, and whether news is
+// looked up ahead of time.
 // instruction.md, Omaha; security.md says the same about what is sent.
 import { errorText } from '../assets/asset-sheets.js'
 import { el } from '../shared/dom.js'
 import { shortDate } from '../shared/money.js'
 import { choiceGroup } from '../shared/sheet.js'
 import { monthLines } from '../shared/ai-cost.js'
-import { getAiUsage, PROFILE_EVENT } from '../shared/adviser-api.js'
+import { getAiUsage, getNewsStatus, PROFILE_EVENT, type NewsStatus } from '../shared/adviser-api.js'
 import { updateProfile, type Profile, type ProfileChanges } from '../shared/wealth-api.js'
 
 export function adviserSummary(profile: Profile, available: boolean): string {
   if (!available) return 'Not set up'
   if (!profile.adviser) return 'Off'
   return profile.adviserAmounts ? 'On · amounts sent' : 'On · ratios only'
+}
+
+// What turning the news on means, and how it went once it is on.
+export function newsLines(news: NewsStatus, on: boolean): string[] {
+  const { stocks, perNight, last, failed } = news
+  const often = stocks === 1 ? 'one search a week' : `up to ${stocks} searches a week`
+  const lines = [`Omaha looks up news on each stock you hold once a week, at most ${perNight} a night, so your questions wait less. Only the company's name is sent. Your AI provider charges for each search${stocks ? `: with what you hold now, ${often}` : ''}.`]
+  if (on) lines.push(last ? `Last looked up: ${last.symbol}, ${shortDate(last.date)}.` : 'Nothing looked up yet; it starts tonight.')
+  if (on && failed.length) lines.push(`The last search failed for ${failed.join(', ')}. It is tried again in a day or more.`)
+  return lines
 }
 
 export function adviserSection(profile: Profile, options: { available: boolean, onSaved: (profile: Profile) => void }): HTMLElement {
@@ -43,6 +54,7 @@ export function adviserSection(profile: Profile, options: { available: boolean, 
       status.textContent = errorText(error)
     }
   }
+  let news: NewsStatus | null = null
   const draw = (): void => {
     holder.replaceChildren(
       choiceGroup('Omaha', [['off', 'Off'], ['on', 'On']], current.adviser ? 'on' : 'off', (value) => { void save({ adviser: value === 'on' }) }),
@@ -51,8 +63,13 @@ export function adviserSection(profile: Profile, options: { available: boolean, 
       el('p', { class: 'field-hint', text: current.adviserAmounts
         ? 'Amounts too: also your values, costs, units, cash, dividends received, transaction amounts and notes, in your currency.'
         : 'Ratios only: weights, returns, yields, the companies\' figures, prices, your value per share and why you own each one; never your values, costs, units, cash, dividends received, transaction amounts or notes.' }),
+      ...(news?.available && current.adviser
+        ? [choiceGroup('News ahead of time', [['off', 'Off'], ['on', 'On']], current.adviserNews ? 'on' : 'off', (value) => { void save({ adviserNews: value === 'on' }) }),
+            ...newsLines(news, current.adviserNews).map((text) => el('p', { class: 'field-hint', text }))]
+        : []),
       status, cost)
   }
   draw()
+  getNewsStatus().then((answer) => { news = answer; draw() }, () => {})
   return holder
 }

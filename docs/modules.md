@@ -19,6 +19,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | Decisions | `src/server/decisions/` | `createDecisionService` (`list`, `create`, `remove`, `find`); the review itself is portfolio's `purchase` | 9.16 |
 | Worth a look | `src/server/moments/` | `createMomentService` (`list`, `missing`, `dismiss`, `rearm`, `limits`, `setLimits`), `rules.js` (pure) | 9.21 |
 | Omaha's letters | `src/server/adviser/` | `createLetterService` (`letters.js`), `letter-facts.js`, `letter-prompt.js`, `letter-routes.js` | 9.19 |
+| News ahead of time | `src/server/adviser/` | `createNewsLookups` (`news.js`: `lookUp`, `status`, `checkedOn`), run hourly by `index.js` | 9.23 |
 | Income | `src/server/income/` | `createIncomeService` (`suggestions`, `dismiss`, `summary`, `calendar`, `assetRecord`); pure `dividends.js`, `record.js` | 9.8 |
 | Backup | `src/server/backup/` | `createBackupService` | security.md 9 |
 | Auth | `src/server/auth/` | `createAuthService`, `authenticate` | 11 |
@@ -61,6 +62,7 @@ Where things are. Read the entry for the feature you change, then only its folde
 | GET | `/api/adviser/letters` | Omaha's yearly letters, which can be written and which is due (9.19) |
 | GET, POST, DELETE | `/api/adviser/letters/:year` | POST `{ note? }` starts writing, 202 |
 | DELETE | `/api/adviser/letters/:year/writing` | stops it |
+| GET | `/api/adviser/news` | the news looked up ahead of time: available, stocks held, the last one, failures (9.23) |
 | GET | `/api/ai/usage` | what the AI's requests used and cost, this month and last (9.20) |
 | GET | `/api/income/assets/:id` | one asset's dividend record and coming dates |
 | GET | `/api/portfolio/watchlist` | watched assets against your value (9.11) |
