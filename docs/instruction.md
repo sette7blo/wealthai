@@ -182,7 +182,13 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   then TMX's, or Nasdaq's market value over its last close, never Yahoo's (an
   ADR's price is for a bundle of the shares Yahoo counts); for an ADR with
   neither, the home listing's ordinary shares over the shares per receipt
-  (Lenovo: 20); without one, per-share figures are left out. Per-share figures then come from the last
+  (Lenovo: 20). Without its home listing (Yahoo's search leaves out Inditex's
+  in Madrid), a US listing not known to be a US company's takes the ratio from
+  the company's listings of the same name on European exchanges that trade
+  ordinary shares: at least two must agree, and one at the receipt's own price
+  is not counted, as it may be the receipt again (IDEXY: a quarter). Names are
+  searched and matched without accents; without a share count, per-share
+  figures are left out. Per-share figures then come from the last
   fiscal year, as for US listings. A Yahoo failure leaves TMX's current
   figures. A fetch replaces what was known, except a fiscal year read from the
   company's report (9.10) that it does not have (no year ending within a

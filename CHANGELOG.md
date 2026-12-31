@@ -22,6 +22,7 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - The printed or saved yearly letter uses the full width of the page. It was squeezed into a narrow strip on the left.
 - On iPhone and iPad the letter's button makes a PDF and opens the share sheet, to save, print or send it. Opened from the Home Screen, the app has no print window there and the button did nothing.
 - On the narrowest phones (320 pixels wide) the Overview no longer runs off the side: the title of a column in Your businesses takes two lines.
+- Foreign companies with an accent in their name, such as Inditex (IDEXY), are found again, and a US receipt whose home listing cannot be found gets its share count from the company's other European listings. Its price tests said "Not enough figures".
 
 ## [v0.12.0] - 2026-12-28
 

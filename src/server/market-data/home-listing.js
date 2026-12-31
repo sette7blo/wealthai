@@ -29,8 +29,16 @@ export function homeExchangeCountry(symbol) {
   return countries.length === 1 ? countries[0] : null
 }
 
+// A name without its accents: Yahoo's search finds "Diseno", not "Diseño".
+const LETTERS = { ø: 'o', Ø: 'O', æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ł: 'l', Ł: 'L', ß: 'ss', đ: 'd', Đ: 'D' }
+export const plainName = (name) => String(name ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[øØæÆœŒłŁßđĐ]/g, (letter) => LETTERS[letter])
+
 // A company's name by its letters and digits: "Leonardo SpA" is "Leonardo S.p.a.".
-export const nameKey = (name) => String(name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
+export const nameKey = (name) => plainName(name).toLowerCase().replace(/[^a-z0-9]/g, '')
+
+// The name without its legal form: with ", S.A." Yahoo leaves listings out.
+const LEGAL_FORM = /[\s,]+(s\.?\s?a\.?|s\.?\s?p\.?\s?a\.?|a\.?\s?g\.?|s\.?\s?e\.?|n\.?\s?v\.?|a\/s|a\.?s\.?a\.?|ab|oyj|plc|ltd\.?|limited|inc\.?|corp\.?|corporation)(\s*\(publ\))?$/i
+const withoutLegalForm = (name) => plainName(name).trim().replace(LEGAL_FORM, '') || plainName(name)
 
 // The receipt's price over the home price, in dollars, to a whole number of
 // shares per receipt (or receipts per share) within 5%; else null.
@@ -42,6 +50,14 @@ export function receiptRatio(receiptPrice, homePriceUsd) {
   const part = Math.round(1 / raw)
   if (part >= 2 && Math.abs(raw * part - 1) <= 0.05) return 1 / part
   return null
+}
+
+// The ratios to a company's listings abroad -> the one they agree on, or null.
+// A listing at the receipt's own price may be the receipt again (Stuttgart
+// has Inditex's), so it says nothing; at least two others must agree.
+export function agreedRatio(ratios) {
+  const others = ratios.filter((ratio) => ratio && ratio !== 1)
+  return others.length >= 2 && others.every((ratio) => ratio === others[0]) ? others[0] : null
 }
 
 // Search results -> the home listing's symbol, or null.
@@ -57,6 +73,15 @@ export function pickHomeListing(quotes, name, country) {
 // A US listing (no exchange suffix) of a company based elsewhere.
 export const isForeignReceipt = (asset) => asset.kind === 'stock' && asset.provider === 'yahoo' &&
   !String(asset.provider_id ?? '').includes('.') && Boolean(SUFFIXES[asset.country])
+
+// A US listing whose company may be foreign: its country is not known, or is not the US.
+const mayBeReceipt = (asset) => asset.kind === 'stock' && asset.provider === 'yahoo' &&
+  !String(asset.provider_id ?? '').includes('.') && asset.country !== 'United States'
+const MAX_LISTINGS = 6
+// Exchanges that trade a foreign company's ordinary shares: Germany's floors,
+// Cboe Europe and Europe's main markets. Not Toronto's Cboe, São Paulo, Buenos
+// Aires or Bangkok, whose listings are receipts with ratios of their own.
+const ORDINARY = new Set(['DE', 'F', 'SG', 'HM', 'HA', 'MU', 'DU', 'BE', 'XC', 'L', 'PA', 'AS', 'BR', 'LS', 'MI', 'MC', 'SW', 'VI', 'ST', 'CO', 'HE', 'OL'])
 
 export function createHomeListingProvider(fetchImpl = fetch) {
   const json = (url) => fetchJson(fetchImpl, SOURCE, url)
@@ -77,7 +102,7 @@ export function createHomeListingProvider(fetchImpl = fetch) {
   // home currency } or null when the home listing or the ratio is not found.
   async function lookup(asset) {
     if (!isForeignReceipt(asset)) return null
-    const found = await json(`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(asset.name)}&quotesCount=15&newsCount=0`)
+    const found = await json(`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(plainName(asset.name))}&quotesCount=15&newsCount=0`)
     const symbol = pickHomeListing(found?.quotes, asset.name, asset.country)
     if (!symbol) return null
     const [home, receipt] = [await chart(symbol, 5 * 366), await chart(asset.provider_id, 7)]
@@ -94,7 +119,34 @@ export function createHomeListingProvider(fetchImpl = fetch) {
     }
   }
 
-  return { lookup }
+  // { ratio, shares (receipts) } from the company's other listings when its
+  // home listing is not found (Yahoo's search leaves out Inditex's in Madrid),
+  // or null. The count is the company's ordinary shares, which Yahoo gives
+  // for the receipt too.
+  async function shareCount(asset) {
+    if (!mayBeReceipt(asset)) return null
+    const key = nameKey(asset.name)
+    if (!key) return null
+    const found = await json(`https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(withoutLegalForm(asset.name))}&quotesCount=15&newsCount=0`)
+    const listings = (found?.quotes ?? []).filter((quote) => quote?.quoteType === 'EQUITY' && ORDINARY.has(String(quote.symbol ?? '').split('.')[1]) &&
+      nameKey(quote.longname || quote.shortname) === key).slice(0, MAX_LISTINGS)
+    if (listings.length < 2) return null
+    const receiptPrice = lastClose(await chart(asset.provider_id, 7))
+    const rates = new Map([['USD', 1]])
+    const ratios = []
+    for (const { symbol } of listings) {
+      const other = await chart(symbol, 7).catch(() => null)
+      const price = other?.currency ? lastClose(other) : null
+      if (!price) continue
+      if (!rates.has(other.currency)) rates.set(other.currency, lastClose(await chart(`${other.currency}USD=X`, 7)))
+      ratios.push(receiptRatio(receiptPrice, price * rates.get(other.currency)))
+    }
+    const ratio = agreedRatio(ratios)
+    const ordinary = ratio ? await ordinaryShares(asset.provider_id) : null
+    return ordinary ? { ratio, shares: Math.round(ordinary / ratio) } : null
+  }
+
+  return { lookup, shareCount }
 }
 
 // Home dividends converted to the receipt's currency at the ex-date, for the

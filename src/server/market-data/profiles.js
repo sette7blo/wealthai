@@ -9,7 +9,7 @@
 // name that Yahoo's search gives (ENEL.MI), with Yahoo's sector.
 import { eventSource } from './events.js'
 import { fetchJson } from './fetch-json.js'
-import { homeExchangeCountry, nameKey } from './home-listing.js'
+import { homeExchangeCountry, nameKey, plainName } from './home-listing.js'
 
 // Wikidata asks for a client name that says what is calling.
 const AGENT = { 'User-Agent': 'wealthai (self-hosted portfolio tracker)' }
@@ -159,7 +159,7 @@ export function createProfileProvider(fetchImpl = fetch) {
   // The company behind a US ticker Wikidata does not know, through a
   // listing of the same name elsewhere.
   async function namesake(asset) {
-    const url = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(asset.name)}&quotesCount=15&newsCount=0`
+    const url = `https://query2.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(plainName(asset.name))}&quotesCount=15&newsCount=0`
     const { own, listings } = namesakes((await fetchJson(fetchImpl, 'Yahoo Finance', url))?.quotes, asset)
     for (const quote of listings) {
       const company = await wikidata({ provider_id: quote.symbol, isin: null }, null)

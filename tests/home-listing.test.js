@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import { createDividendRepository } from '../src/server/db/repositories/dividends.js'
 import { runMigrations } from '../src/server/db/migrations.js'
-import { createHomeListingProvider, isForeignReceipt, missingDividends, pickHomeListing, receiptRatio } from '../src/server/market-data/home-listing.js'
+import { agreedRatio, createHomeListingProvider, isForeignReceipt, missingDividends, nameKey, pickHomeListing, receiptRatio } from '../src/server/market-data/home-listing.js'
 import { DatabaseSync } from 'node:sqlite'
 import { fakeProviders, withApp } from './helpers/app.js'
 
@@ -67,6 +67,41 @@ test("the provider finds Toyota's home listing, its ratio, shares and dividends"
   assert.equal(await createHomeListingProvider(none).lookup({ kind: 'stock', provider: 'yahoo', provider_id: 'TM', name: 'Toyota Motor Corporation', country: 'Japan' }), null)
 })
 
+test('names match without their accents', () => {
+  assert.equal(nameKey('Industria de Diseño Textil, S.A.'), nameKey('Industria De Diseno Textil SA'))
+  assert.equal(nameKey('A.P. Møller - Mærsk A/S'), nameKey('AP Moller Maersk AS'))
+})
+
+test('two ordinary listings must agree on the ratio; one at the receipt\'s price says nothing', () => {
+  assert.equal(agreedRatio([0.25, 1, 0.25, null]), 0.25)
+  assert.equal(agreedRatio([0.25, 1]), null)
+  assert.equal(agreedRatio([0.25, 0.25, 0.5]), null)
+  assert.equal(agreedRatio([1, 1, 1]), null)
+})
+
+test("without its home listing, a receipt's shares come from the company's other listings", async () => {
+  const name = 'Industria de Diseño Textil, S.A.'
+  const quote = (symbol, longname = name) => ({ symbol, quoteType: 'EQUITY', longname })
+  const routes = (quotes) => routedFetch([
+    [/search\?q=Industria%20de%20Diseno%20Textil&/, { quotes }],
+    [/chart\/IDEXY\?/, chart(15.58, 'USD')],
+    [/chart\/EURUSD%3DX\?/, chart(1.0542, 'USD')],
+    [/chart\/IXD1\.(HM|SG)\?/, chart(59.8, 'EUR')],
+    [/chart\/IXD2\.SG\?/, chart(14.6, 'EUR')],
+    [/chart\/ITXR\.(NE|SA)\?/, chart(2, 'EUR')],
+    [/timeseries\/IDEXY\?/, { timeseries: { result: [{ annualOrdinarySharesNumber: [{ asOfDate: '2026-01-31', reportedValue: { raw: 3116e6 } }] }] } }]
+  ])
+  const asset = { kind: 'stock', provider: 'yahoo', provider_id: 'IDEXY', name, country: null }
+  const count = (quotes, change = {}) => createHomeListingProvider(routes(quotes)).shareCount({ ...asset, ...change })
+  const listings = [quote('IDEXY'), quote('IXD1.HM', 'Industria De Diseno Textil SA'), quote('IXD2.SG'), quote('IXD1.SG')]
+  assert.deepEqual(await count(listings), { ratio: 0.25, shares: 12464e6 })
+  // Receipts listed elsewhere have ratios of their own: not counted.
+  assert.equal(await count([quote('IDEXY'), quote('ITXR.NE'), quote('ITXR.SA')]), null)
+  assert.equal(await count(listings.slice(0, 3)), null)
+  assert.equal(await count(listings, { country: 'United States' }), null)
+  assert.equal(await count(listings, { provider_id: 'ITX.MC' }), null)
+})
+
 test("an estimated dividend gives way to the receipt's own", () => {
   const db = new DatabaseSync(':memory:')
   db.exec('PRAGMA foreign_keys = OFF')
@@ -101,5 +136,22 @@ test('a watched ADR gets its missing dividends and, without another count, its s
     assert.equal(view.figures.current.shares, 130)
     assert.equal(view.figures.current.sharesPerReceipt, 10)
     assert.ok(close(view.figures.current.eps, 20))
+  })
+})
+
+test('a watched receipt of unknown country gets per-share figures from its other listings', () => {
+  const providers = fakeProviders({
+    closes: { TM: [{ date: '2026-12-07', close: 16 }] },
+    financials: { TM: { source: 'yahoo', currency: 'USD', years: [{ periodEnd: '2026-01-31', figures: { netIncome: 6400, equity: 20000 } }], current: {} } }
+  })
+  providers.homeListing = { lookup: async () => null, shareCount: async () => ({ ratio: 0.25, shares: 12800 }) }
+  return withApp({ providers }, async ({ ok, server }) => {
+    const { asset } = await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'TM' })
+    await ok('PATCH', `/api/assets/${asset.id}`, { watched: true })
+    await server.refreshMarketData()
+    const { current } = (await ok('GET', `/api/portfolio/assets/${asset.id}/owner`)).figures
+    assert.equal(current.sharesPerReceipt, 0.25)
+    assert.ok(close(current.eps, 0.5))
+    assert.ok(close(current.earningsYield, 0.5 / 16))
   })
 })
