@@ -16,11 +16,16 @@ export const UNLISTED_KEY = 'marketData.earningsUnlisted'
 // Company figures change quarterly: asked at most once a month per stock;
 // figures without a share count or market value, again the next day.
 const FINANCIAL_DAYS = 30
+// The days a close may be old to take a share count from a market value.
+const CLOSE_DAYS = 5
+// Asked again early when the price is this far from the one the share count
+// was taken at: a split, or a move large enough for new figures.
+const FAR = { below: 0.7, above: 1.4 }
 // TSX ETFs' splits: one request for all of them, at most once a week.
 const SPLIT_DAYS = 7
 export const SPLITS_KEY = 'marketData.etfSplits'
 
-export function createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause, pauseMs, fxTable = () => null }) {
+export function createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause, pauseMs, fxTable = () => null, lastClose = () => null }) {
   // Followed: held at some point, or on the watchlist.
   async function refreshEvents(assetIds, followed, errors) {
     if (!providers.events) return
@@ -80,15 +85,32 @@ export function createCompanyRefresh({ providers, listAssets, dividends, financi
     settings.setMany([[EARNINGS_KEY, today()], [UNLISTED_KEY, unlisted]])
   }
 
+  const recentClose = (asset) => lastClose(asset.id, isoDate(Date.parse(today()) - CLOSE_DAYS * 86_400_000))
+
+  // Whether a share count from Nasdaq's market value has to be taken (again):
+  // none was kept with it, or the price has moved far since.
+  function countIsOff(asset) {
+    const { marketValue, shares } = financials.nasdaqCount(asset.id)
+    const price = marketValue ? recentClose(asset) : null
+    if (!price) return false
+    if (!shares) return true
+    const moved = price / (marketValue / shares)
+    return moved < FAR.below || moved > FAR.above
+  }
+
   // Each stock's business figures, monthly, for stocks held or watched.
   async function refreshFinancials(assetIds, followed, errors) {
     if (!providers.financials) return
     const wanted = listAssets().filter((asset) => asset.kind === 'stock' && eventSource(asset) && (!assetIds || assetIds.includes(asset.id)) && followed.has(asset.id))
     for (const asset of wanted) {
       const checked = financials.checkedAt(asset.id)
-      if (checked && Date.parse(today()) - Date.parse(checked) < FINANCIAL_DAYS * 86_400_000) continue
+      if (checked && Date.parse(today()) - Date.parse(checked) < FINANCIAL_DAYS * 86_400_000 && !countIsOff(asset)) continue
       try {
         const found = await providers.financials.lookup(asset)
+        // Nasdaq's market value is at the latest price: over that day's close it
+        // gives the share count, kept, so later prices do not change it.
+        const close = found?.source === 'nasdaq' && found.current?.marketValue && !found.current.shares ? recentClose(asset) : null
+        if (close) found.current = { ...found.current, shares: Math.round(found.current.marketValue / close) }
         const home = await homeListing(asset)
         // Without a Nasdaq or TMX share count, an ADR's is its company's shares
         // over the shares per receipt, from its home listing or its others.

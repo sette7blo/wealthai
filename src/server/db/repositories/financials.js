@@ -44,7 +44,10 @@ export function createFinancialsRepository(db) {
     `).run(assetId, date)
   }
 
+  // Nasdaq's market value and the share count taken from it: { marketValue, shares }.
+  const nasdaqCount = (assetId) => Object.fromEntries(db.prepare("SELECT field, value FROM asset_financials WHERE asset_id = ? AND period_end = 'current' AND source = 'nasdaq' AND field IN ('marketValue', 'shares')").all(assetId).map((row) => [row.field, row.value]))
+
   const all = () => db.prepare('SELECT asset_id, period_end, field, value, currency, source FROM asset_financials ORDER BY asset_id, period_end').all()
 
-  return { replace, saveReportYear, removeReportYear, checkedAt, setChecked, all }
+  return { replace, saveReportYear, removeReportYear, checkedAt, setChecked, nasdaqCount, all }
 }

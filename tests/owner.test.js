@@ -500,3 +500,39 @@ test('one-time items that move income the same way every year are not one-time',
   const parsed = parseYahooFinancials({ timeseries: { result: [series('annualNetIncomeCommonStockholders', [1682, 3438, 7016, 4225]), series('annualNormalizedIncome', [-22038, -1, 2702, 590])] } })
   assert.ok(parsed.years.every((year) => year.figures.normalizedIncome === undefined))
 })
+
+test('a US share count is taken at the price of its day, and again when the price moves far', () => {
+  const closes = { AAPL: [{ date: '2026-12-07', close: 20 }] }
+  const figures = { source: 'nasdaq', currency: 'USD', years: [{ periodEnd: '2026-09-30', figures: { revenue: 1000, netIncome: 200, equity: 500 } }], current: { marketValue: 2000 } }
+  const providers = fakeProviders({ closes, financials: { AAPL: figures } })
+  let asked = 0
+  const lookup = providers.financials.lookup
+  providers.financials.lookup = async (asset) => { asked += 1; return structuredClone(await lookup(asset)) }
+  return withApp({ providers }, async ({ ok, server, db }) => {
+    const { asset } = await ok('POST', '/api/assets', { provider: 'yahoo', providerId: 'AAPL' })
+    await ok('PATCH', `/api/assets/${asset.id}`, { watched: true })
+    const now = async () => {
+      await server.refreshMarketData()
+      return (await ok('GET', `/api/portfolio/assets/${asset.id}/owner`)).figures.current
+    }
+    assert.equal((await now()).shares, 100)
+    const before = asked
+    // The price rises by a quarter: the count, and so the earnings per share, stay.
+    closes.AAPL.push({ date: '2026-12-08', close: 25 })
+    const later = await now()
+    assert.equal(later.shares, 100)
+    assert.equal(later.eps, 2)
+    assert.equal(later.priceEarnings, 12.5)
+    assert.equal(asked, before)
+    // Split ten for one: asked again at once, with ten times the shares.
+    closes.AAPL[1].close = 2
+    assert.equal((await now()).shares, 1000)
+    assert.equal(asked, before + 1)
+    // Figures kept by an earlier version have no count: taken at the next update.
+    db.exec("DELETE FROM asset_financials WHERE period_end = 'current' AND field = 'shares'")
+    assert.equal((await now()).shares, 1000)
+    assert.equal(asked, before + 2)
+    await now()
+    assert.equal(asked, before + 2)
+  })
+})

@@ -11,6 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+### Fixed
+- The per-share figures of US stocks (earnings per share, price to earnings, the earnings yields) no longer drift between monthly updates. The share count was a market value up to a month old over today's price; it is now taken once, at the price of the same day. The figures correct themselves at the first market data update after upgrading.
+
 ## [v0.13.0] - 2026-12-31
 
 ### Added

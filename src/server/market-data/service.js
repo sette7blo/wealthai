@@ -32,7 +32,7 @@ export function createMarketDataService(db, { providers, enabled = true, listAss
   const dividends = createDividendRepository(db)
   const financials = createFinancialsRepository(db)
   const fundSplits = createFundSplitRepository(db)
-  const { refreshEvents, refreshUsEarnings, refreshFinancials, refreshEtfSplits } = createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause: (ms) => pause(ms), pauseMs, fxTable: () => fxTable() })
+  const { refreshEvents, refreshUsEarnings, refreshFinancials, refreshEtfSplits } = createCompanyRefresh({ providers, listAssets, dividends, financials, fundSplits, settings, today, pause: (ms) => pause(ms), pauseMs, fxTable: () => fxTable(), lastClose: (assetId, from) => prices.history(assetId, from).at(-1)?.close ?? null })
   let running = null
   let fxCache = null
   let fxKey = null
