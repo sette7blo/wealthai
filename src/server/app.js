@@ -37,6 +37,7 @@ import { createAiRoutes } from './ai/routes.js'
 import { createTally, createUsageLog } from './ai/usage.js'
 import { createAdviserService } from './adviser/service.js'
 import { createAdviserRoutes } from './adviser/routes.js'
+import { createNewsLookups } from './adviser/news.js'
 import { createLetterService } from './adviser/letters.js'
 import { createLetterRoutes } from './adviser/letter-routes.js'
 import { createFactSheetService } from './fact-sheets/service.js'
@@ -71,7 +72,7 @@ export function defaultProviders(config, fetchImpl = fetch) {
 // Builds the HTTP server for an open database. Feature routes are tried in
 // order; each returns true when it handled the request. Features meet only
 // here: one gets another's functions passed in, never imports its internals.
-export function createApp({ config, db, clientDist, providers = defaultProviders(config), today, pauseMs, aiFetch = fetch, documentFetch = fetchDocument }) {
+export function createApp({ config, db, clientDist, providers = defaultProviders(config), today, pauseMs, aiFetch = fetch, documentFetch = fetchDocument, now }) {
   const authRoutes = createAuthRoutes(createAuthService(db))
   // The benchmark is priced from the first trade, like a holding.
   const profileService = createProfileService(db, {
@@ -249,6 +250,18 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     searchReports: (id, query, options) => keptReports.search(id, query, options),
     today: clock
   }
+  const newsLookups = createNewsLookups(db, {
+    ai,
+    model: config.ai.textModel,
+    reasoningEffort: config.ai.reasoningEffort,
+    webSearch: config.ai.webSearch,
+    profile: () => profileService.getProfile(),
+    stocks: () => portfolioService.holdings().holdings.filter(({ asset, quantity }) => asset.kind === 'stock' && quantity > 0)
+      .map(({ asset, weight }) => ({ id: asset.id, symbol: asset.symbol, name: asset.name, weight: weight ?? 0 })),
+    log: profileService.newsLog,
+    today: clock,
+    now
+  })
   const adviserService = createAdviserService(db, {
     ai,
     model: config.ai.textModel,
@@ -260,7 +273,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     reasons: { list: () => profileService.reasonDrafts(), propose: (assetId, text, conversationId) => profileService.draftReason(assetId, text, conversationId) },
     webSearch: config.ai.webSearch,
     createTally,
-    readers
+    readers: { ...readers, newsCheckedOn: (id) => newsLookups.checkedOn(id) }
   })
   // The yearly letter: one request with the year's facts, and no tools.
   const letterService = createLetterService(db, {
@@ -288,7 +301,7 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
     createDecisionRoutes(decisionService),
     createMomentRoutes(momentService),
     createIncomeRoutes(incomeService),
-    createAdviserRoutes(adviserService),
+    createAdviserRoutes(adviserService, { news: newsLookups }),
     createLetterRoutes(letterService),
     createAiRoutes(usageLog),
     createFactSheetRoutes(factSheetService, reportReader, keptReports),
@@ -349,6 +362,8 @@ export function createApp({ config, db, clientDist, providers = defaultProviders
 
   // Prices and rates are fetched at startup and every few hours by index.js.
   server.refreshMarketData = () => marketDataService.refresh()
+  // One company's news at most, at night, when the owner turned it on.
+  server.lookUpNews = () => newsLookups.lookUp()
   server.marketDataEnabled = config.marketData.enabled
 
   return server

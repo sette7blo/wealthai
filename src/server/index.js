@@ -4,6 +4,7 @@ import { createApp } from './app.js'
 
 const config = loadConfig()
 const REFRESH_EVERY_MS = 4 * 60 * 60 * 1000
+const NEWS_EVERY_MS = 60 * 60 * 1000
 
 let db
 try {
@@ -29,6 +30,17 @@ if (server.marketDataEnabled) {
   setTimeout(refreshMarketData, 5_000).unref()
   setInterval(refreshMarketData, REFRESH_EVERY_MS).unref()
 }
+
+// Once an hour, one company at most; it does nothing by day or while the
+// owner has it off.
+setInterval(async () => {
+  try {
+    const done = await server.lookUpNews()
+    if (done) console.log(`News: ${done.symbol}, ${done.found} finding(s)`)
+  } catch (error) {
+    console.error('News lookup failed:', error.message)
+  }
+}, NEWS_EVERY_MS).unref()
 
 server.listen(config.server.port, config.server.host, () => {
   console.log(`Wealthai listening on http://${config.server.host}:${config.server.port}`)

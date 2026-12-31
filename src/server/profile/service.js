@@ -11,7 +11,7 @@ import { createSettingsRepository } from '../db/repositories/settings.js'
 import { currencyCode, id } from '../shared/fields.js'
 import { httpError } from '../shared/http.js'
 
-const KEYS = { baseCurrency: 'profile.baseCurrency', benchmark: 'profile.benchmarkAssetId', longView: 'profile.longView', adviser: 'profile.adviser', adviserAmounts: 'profile.adviserAmounts', marginWanted: 'profile.marginWanted', goals: 'profile.goals', horizon: 'profile.horizon', circle: 'profile.circle', rules: 'profile.rules', cashCushion: 'profile.cashCushion', largestShare: 'profile.largestShare', notes: 'profile.notes', proposals: 'profile.proposals', reasons: 'profile.reasonDrafts' }
+const KEYS = { baseCurrency: 'profile.baseCurrency', benchmark: 'profile.benchmarkAssetId', longView: 'profile.longView', adviser: 'profile.adviser', adviserAmounts: 'profile.adviserAmounts', adviserNews: 'profile.adviserNews', newsLog: 'profile.newsLog', marginWanted: 'profile.marginWanted', goals: 'profile.goals', horizon: 'profile.horizon', circle: 'profile.circle', rules: 'profile.rules', cashCushion: 'profile.cashCushion', largestShare: 'profile.largestShare', notes: 'profile.notes', proposals: 'profile.proposals', reasons: 'profile.reasonDrafts' }
 const DEFAULT_CURRENCY = 'EUR'
 // The discount below the owner's value the price test wants: a quarter by
 // default, up to nine tenths. instruction.md 9.11.
@@ -42,6 +42,8 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
       longView: values[KEYS.longView] !== false,
       adviser: values[KEYS.adviser] === true,
       adviserAmounts: values[KEYS.adviserAmounts] === true,
+      // News looked up ahead of time: the provider charges, so off until asked.
+      adviserNews: values[KEYS.adviserNews] === true,
       marginWanted: Number.isFinite(values[KEYS.marginWanted]) ? values[KEYS.marginWanted] : MARGIN_WANTED,
       ...Object.fromEntries(TEXTS.map((name) => [name, typeof values[KEYS[name]] === 'string' ? values[KEYS[name]] : ''])),
       ...Object.fromEntries(SHARES.map((name) => [name, Number.isFinite(values[KEYS[name]]) ? values[KEYS[name]] : null])),
@@ -58,7 +60,7 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
       if (assetId !== null && !assetExists(assetId)) throw httpError('benchmarkAssetId does not name an asset', 400)
       changes.push([KEYS.benchmark, assetId])
     }
-    for (const name of ['longView', 'adviser', 'adviserAmounts']) {
+    for (const name of ['longView', 'adviser', 'adviserAmounts', 'adviserNews']) {
       if (input[name] === undefined) continue
       if (typeof input[name] !== 'boolean') throw httpError(`${name} must be true or false`, 400)
       changes.push([KEYS[name], input[name]])
@@ -153,5 +155,11 @@ export function createProfileService(db, { assetExists = () => true, onBenchmark
     settings.setMany([[KEYS.reasons, drafts.filter((entry) => entry.assetId !== assetId)]])
   }
 
-  return { reasonDrafts, draftReason, dismissReason, getProfile, updateProfile, propose, acceptProposal, dismissProposal }
+  // When each stock's news was last looked up ahead of time, by asset id.
+  const newsLog = {
+    read: () => settings.getMany([KEYS.newsLog])[KEYS.newsLog] ?? {},
+    write: (entries) => settings.setMany([[KEYS.newsLog, entries]])
+  }
+
+  return { newsLog, reasonDrafts, draftReason, dismissReason, getProfile, updateProfile, propose, acceptProposal, dismissProposal }
 }

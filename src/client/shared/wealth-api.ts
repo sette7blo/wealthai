@@ -175,6 +175,8 @@ export interface Profile {
   longView: boolean
   adviser: boolean
   adviserAmounts: boolean
+  // News on the held stocks, looked up at night.
+  adviserNews: boolean
   // The margin of safety the checklist wants below the owner's value, 0 to 0.9.
   marginWanted: number
   // The owner's profile for Omaha, in their own words; blank when not given.

@@ -4,6 +4,7 @@ const LIST = '/api/adviser/conversations'
 const ONE = /^\/api\/adviser\/conversations\/(\d+)$/
 const MESSAGES = /^\/api\/adviser\/conversations\/(\d+)\/messages$/
 const ANSWER = /^\/api\/adviser\/conversations\/(\d+)\/answer$/
+const NEWS = '/api/adviser/news'
 const FINDINGS = '/api/adviser/findings'
 const FINDING = /^\/api\/adviser\/findings\/(\d+)$/
 
@@ -31,7 +32,7 @@ function eventStream(res, every = KEEP_ALIVE) {
   return send
 }
 
-export function createAdviserRoutes(service, { keepAlive = KEEP_ALIVE } = {}) {
+export function createAdviserRoutes(service, { keepAlive = KEEP_ALIVE, news = null } = {}) {
   async function handle(req, res, url) {
     if (!url.pathname.startsWith('/api/adviser/')) return false
     const params = url.searchParams
@@ -42,6 +43,13 @@ export function createAdviserRoutes(service, { keepAlive = KEEP_ALIVE } = {}) {
         sendJson(res, 200, { conversations: service.list({ focusKind: params.get('focus') || null, focusId: Number.isInteger(id) && id > 0 ? id : null }) })
       } else if (req.method === 'POST') sendJson(res, 201, { conversation: service.create(await readJsonBody(req)) })
       else if (req.method === 'DELETE') sendJson(res, 200, service.removeAll())
+      else sendJson(res, 405, { error: 'Method not allowed' })
+      return true
+    }
+
+    // The news looked up ahead of time: whether it can be, and how it went.
+    if (news && url.pathname === NEWS) {
+      if (req.method === 'GET') sendJson(res, 200, news.status())
       else sendJson(res, 405, { error: 'Method not allowed' })
       return true
     }
