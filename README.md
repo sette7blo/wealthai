@@ -212,6 +212,9 @@ AI_TEXT_MODEL=grok-4.7
 Run `docker compose up -d --wait` again, then turn Omaha on in Settings. Nothing
 is sent until you do.
 
+With xAI, *News ahead of time* in Settings can look up news on each stock you
+hold once a week, at night. It is off by default, as each search is charged.
+
 **What it sends.** Your question, the conversation, the profile you wrote, and
 the figures it reads to answer. With *Ratios only*, the default, those are
 weights, returns, prices, company figures, and your reasons and values per

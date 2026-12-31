@@ -28,7 +28,7 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 
 ## Where we are
 
-**Released:** `v0.12.0` (2026-12-28).
+**Released:** `v0.13.0` (2026-12-31).
 
 **Next:** not chosen yet.
 
@@ -48,7 +48,8 @@ issue, one PR, squash-merged with `Closes #N`. Milestones are releases, so
 | `v0.10.0` | Figures to trust (#235, #236, #237), reasons (#238), decisions (#239), values over time (#240), funds (#241), kept report text (#216), the yearly letter (#9), Omaha speaking first with alerts (#217, #10) | released |
 | `v0.11.0` | Comparing companies (#231), what is missing (#232) | released |
 | `v0.12.0` | The business card and What Omaha knows (#257), sharing a comparison (#259, #261) | released |
-| later | News ahead of time (#233), which would spend AI credits every week; SEC EDGAR history with an optional contact email | waiting |
+| `v0.13.0` | The yearly letter's new look, its PDF on iPhone and its cover on the Overview (#266 to #269), news ahead of time (#233), share counts for more receipts (#272) | released |
+| later | SEC EDGAR history with an optional contact email | waiting |
 
 ## Product principles
 

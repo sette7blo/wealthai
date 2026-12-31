@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 
 ## [Unreleased]
 
+## [v0.13.0] - 2026-12-31
+
 ### Added
 - News ahead of time (Settings, Omaha; off by default): Wealthai looks up news on each stock you hold once a week, at night, three a night at most, so Omaha's answers wait less for searches. Your AI provider charges for each search; only the company's name is sent. Works where Omaha can search the web (xAI).
 
@@ -299,7 +301,8 @@ Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`
 - Privacy mode hides amounts on screen, per device.
 - REST API for everything, with read-only API keys for agents. Backup and restore.
 
-[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/sette7blo/wealthai/compare/v0.13.0...HEAD
+[v0.13.0]: https://github.com/sette7blo/wealthai/compare/v0.12.0...v0.13.0
 [v0.12.0]: https://github.com/sette7blo/wealthai/compare/v0.11.0...v0.12.0
 [v0.11.0]: https://github.com/sette7blo/wealthai/compare/v0.10.0...v0.11.0
 [v0.10.0]: https://github.com/sette7blo/wealthai/compare/v0.9.0...v0.10.0
