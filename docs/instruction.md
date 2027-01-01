@@ -179,7 +179,9 @@ An asset is anything held: a stock, ETF, fund, bond, coin, commodity or other.
   Finance's fundamentals (up to five: the same figures, in the company's
   reporting currency, so Bombardier's are in USD; shares bought back are the
   common stock's; plus net income without one-time items), keyless and unofficial like its prices. Its share count is
-  then TMX's, or Nasdaq's market value over its last close, never Yahoo's (an
+  then TMX's, or Nasdaq's market value over its last close, kept with it and
+  taken again before the month is out when the price has since fallen by 30% or
+  risen by 40%, as after a split; never Yahoo's (an
   ADR's price is for a bundle of the shares Yahoo counts); for an ADR with
   neither, the home listing's ordinary shares over the shares per receipt
   (Lenovo: 20). Without its home listing (Yahoo's search leaves out Inditex's
@@ -481,7 +483,8 @@ guide's two stages and each test:
   them, a year without depreciation or without the year before (the oldest
   year shown) has no owner earnings, so a column never mixes the two.
 - Per share at today's price (converted to the figures' currency): the share
-  count is TMX's, or the market value over the price for US listings;
+  count is TMX's, or for US listings the market value over the price on the day
+  both were fetched (6), so a later price does not change it;
   earnings per share is TMX's, or the last year's net income over the shares,
   without one-time items (a gain on debt, a write-off) when Yahoo gives that
   figure. For Nasdaq's years, Yahoo's one-time items of the fiscal year ending

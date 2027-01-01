@@ -84,7 +84,7 @@ function shareCountNote(source: FigureSource, shares: number | null, perReceipt:
   if (shares === null) return 'No share count is known, so per-share figures are left out.'
   if (perReceipt !== null) return `Per-share figures are per receipt: Yahoo Finance's count of the company's shares, ${perReceipt >= 1 ? `${perReceipt} to a receipt` : `${Math.round(1 / perReceipt)} receipts to a share`}.`
   if (source === 'tmx') return 'Per-share figures use TMX Money\'s share count.'
-  return `Per-share figures use the share count implied by ${FIGURE_SOURCES[source]}'s market value today.`
+  return `Per-share figures use the share count implied by ${FIGURE_SOURCES[source]}'s market value.`
 }
 
 
