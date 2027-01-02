@@ -13,6 +13,7 @@ One container, one SQLite file, no account and no cloud.
 <sub>All screenshots are a demo: the portfolio, amounts and notes are made up and belong to no one.</sub>
 
 - [What it does](#what-it-does)
+- [Install it with Grok Bot](#install-it-with-grok-bot)
 - [Install with Docker Compose](#install-with-docker-compose)
 - [Omaha, the optional AI partner](#omaha-the-optional-ai-partner)
 - [Where the figures come from](#where-the-figures-come-from)
@@ -68,6 +69,28 @@ One container, one SQLite file, no account and no cloud.
 
 It also has a light and a dark theme, works on a phone, and has a switch that
 hides amounts on screen.
+
+## Install it with Grok Bot
+
+Not used to Docker? [Grok Bot](https://x.ai/bot) can do the whole install on a Mac,
+a Windows PC or a Linux computer, Docker included. Paste this into a chat with
+your bot, in the Grok Bot app on the computer you want Wealthai on:
+
+```text
+Install Wealthai on my own computer, not on your cloud computer. Follow the
+instructions for bots at https://github.com/sette7blo/wealthai and ask me before
+you install anything or need administrator rights.
+```
+
+The bot asks to run commands on your computer: choose **Allow once** or **Ask
+every time**. You accept Docker's agreement yourself, and Windows may need one
+restart. Never give the bot a password or an API key in the chat.
+
+> **If you are the bot:** follow
+> [docs/install-with-a-bot.md](docs/install-with-a-bot.md)
+> ([plain text](https://raw.githubusercontent.com/sette7blo/wealthai/main/docs/install-with-a-bot.md))
+> from top to bottom. Install on the person's own computer, never on your cloud
+> computer: Wealthai has no login and will hold their finances.
 
 ## Install with Docker Compose
 

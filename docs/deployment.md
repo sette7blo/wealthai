@@ -1,5 +1,8 @@
 # Wealthai Deployment
 
+An AI assistant installing it for someone follows
+[install-with-a-bot.md](install-with-a-bot.md).
+
 ## Install from the published image
 
 Use [`deploy/compose.yaml`](../deploy/compose.yaml) in an empty directory with a
